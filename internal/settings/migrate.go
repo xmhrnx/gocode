@@ -1,7 +1,7 @@
 package settings
 
 // currentVersion is the settings format written by this build.
-const currentVersion = 8
+const currentVersion = 9
 
 // migrate updates settings written by older builds.
 func (s *Settings) migrate() {
@@ -38,6 +38,11 @@ func (s *Settings) migrate() {
 	}
 	if s.Version < 8 {
 		s.Browser = Default().Browser // new: on, so the extension just works
+	}
+	if s.Version < 9 && s.Appearance.TitleBarStyle == "windows" {
+		// "windows" was the default everywhere, Macs included; the default
+		// now follows the system.
+		s.Appearance.TitleBarStyle = TitleBarSystem
 	}
 	s.Version = currentVersion
 }

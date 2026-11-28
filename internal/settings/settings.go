@@ -44,7 +44,7 @@ type Appearance struct {
 	CodeFontSize  int    `json:"code_font_size"`
 	ChatWidth     int    `json:"chat_width"`
 	Compact       bool   `json:"compact"`
-	TitleBarStyle string `json:"title_bar_style"` // "windows" or "mac"
+	TitleBarStyle string `json:"title_bar_style"` // "system", "windows" or "mac"
 	// MaxFPS caps the frame rate; NoFrameCap draws at the display's rate.
 	MaxFPS int `json:"max_fps"`
 }

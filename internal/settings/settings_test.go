@@ -139,3 +139,14 @@ func TestMigrateTurnsOnTheBrowserBridge(t *testing.T) {
 		t.Fatalf("browser %+v", s.Browser)
 	}
 }
+
+func TestOldWindowsTitleBarDefaultFollowsTheSystem(t *testing.T) {
+	s := Settings{Version: 8, Appearance: Appearance{TitleBarStyle: "windows"}}
+	s.migrate()
+	if s.Appearance.TitleBarStyle != TitleBarSystem {
+		t.Errorf("style = %q", s.Appearance.TitleBarStyle)
+	}
+	if !MacTitleBar(TitleBarMac) || MacTitleBar(TitleBarWindows) {
+		t.Error("an explicit style isn't kept")
+	}
+}

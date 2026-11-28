@@ -16,7 +16,8 @@ func appearanceEntries(s *core.Services) []entry {
 		}
 		return fmt.Sprintf("%d dp", v)
 	}
-	barStyles := []option[string]{{"windows", "Buttons on the right"}, {"mac", "Buttons on the left"}}
+	barStyles := []option[string]{{settings.TitleBarSystem, "Like the system"},
+		{settings.TitleBarWindows, "Buttons on the right"}, {settings.TitleBarMac, "Buttons on the left"}}
 	fps := func(v int) string {
 		if v == settings.NoFrameCap {
 			return "No cap"

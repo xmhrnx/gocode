@@ -8,6 +8,7 @@ import (
 
 	"gocode/internal/catalog"
 	"gocode/internal/session"
+	"gocode/internal/settings"
 	"gocode/ui/chat"
 	"gocode/ui/components"
 	"gocode/ui/core"
@@ -77,7 +78,7 @@ func (r *Root) applyAppearance() {
 	theme.Apply(appearance.Theme)
 	theme.SetBaseSize(appearance.UIFontSize, appearance.CodeFontSize)
 	r.services.App.SetMaxFPS(max(appearance.MaxFPS, 0)) // NoFrameCap (-1) is Giode's 0: no cap
-	if appearance.TitleBarStyle == "mac" {
+	if settings.MacTitleBar(appearance.TitleBarStyle) {
 		r.bar.Variant(giode.TitleBarMac)
 	} else {
 		r.bar.Variant(giode.TitleBarWindows)

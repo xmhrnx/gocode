@@ -7,7 +7,7 @@ func Default() Settings {
 		General: General{RestoreTabs: true, ConfirmCloseBusy: true, AutoTitle: true},
 		Appearance: Appearance{
 			Theme: "system", UIFontSize: 14, CodeFontSize: 13, ChatWidth: 820,
-			TitleBarStyle: "windows", MaxFPS: 120,
+			TitleBarStyle: TitleBarSystem, MaxFPS: 120,
 		},
 		Chat: Chat{
 			SendKey: SendEnter, ShowReasoning: true, ShowTokenUsage: true,
