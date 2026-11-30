@@ -68,7 +68,7 @@ func (r *Root) newTitleBar() *titlebar.TitleBar {
 		Background: theme.Panel, Color: theme.Muted, Height: 40, BorderWidth: 1, BorderColor: theme.SoftBorder,
 	}).
 		Icon(giode.Box(giode.Styles{Padding: giode.Inset{Left: 4}}, theme.Icon("square-terminal", 18, theme.Primary))).
-		Leading(workspace.NewTabStrip(r.workspace)).
+		Leading(giode.TitleBarFlex(workspace.NewTabStrip(r.workspace), 0)).
 		Trailing(remoteButton, historyButton, settingsButton).
 		OnClose(func() bool {
 			return r.closing.allow(r.workspace.AnyBusy() && r.services.Settings.General.ConfirmCloseBusy)

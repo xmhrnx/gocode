@@ -6,7 +6,7 @@ require (
 	github.com/flynn/noise v1.1.0
 	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
 	github.com/psanford/wormhole-william v1.0.8
-	github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261129202650-a6d0e9a5aedd
+	github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261130150304-31f45aebcd0d
 	golang.org/x/image v0.26.0
 	golang.org/x/net v0.50.0
 )

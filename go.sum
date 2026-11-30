@@ -36,8 +36,8 @@ github.com/psanford/wormhole-william v1.0.8 h1:P8s4eQVzZ19cw9N/+HndP6w9lW11UrIUz
 github.com/psanford/wormhole-william v1.0.8/go.mod h1:vMkLY+1bamCEnxfzruo06QqtY1fbrL3PibfQbyv4RgI=
 github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef h1:Ch6Q+AZUxDBCVqdkI8FSpFyZDtCVBc2VmejdNrm5rRQ=
 github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef/go.mod h1:nXTWP6+gD5+LUJ8krVhhoeHjvHTutPxMYl5SvkcnJNE=
-github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261129202650-a6d0e9a5aedd h1:QnJpSXX6wXIA2z90k6LSyvyNFO/8wEM6A27jn5qdOEw=
-github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261129202650-a6d0e9a5aedd/go.mod h1:H2sQubwKdux6+WuVEX1TDeR2w+uJ3wdldGIt4YFt2gU=
+github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261130150304-31f45aebcd0d h1:qAKwxqc8xiWY+NkxNzTP6Ei2DdN2cR2YwbKqMa3KX4o=
+github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261130150304-31f45aebcd0d/go.mod h1:H2sQubwKdux6+WuVEX1TDeR2w+uJ3wdldGIt4YFt2gU=
 github.com/yuin/goldmark v1.4.13 h1:fVcFKWvrslecOb/tg+Cc05dkeYx540o0FuFt3nUVDoE=
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
 golang.org/x/crypto v0.0.0-20210322153248-0c34fe9e7dc2/go.mod h1:T9bdIzuCu7OtxOm1hfPfRQxPLYneinmdGuTeoZ9dtd4=

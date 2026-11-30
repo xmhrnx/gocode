@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/ui/styles/properties"
 
 	"gocode/ui/components"
 	"gocode/ui/theme"
@@ -10,6 +11,7 @@ import (
 // tabChip is one tab in the strip: icon, title and a close button.
 type tabChip struct {
 	workspace *Workspace
+	strip     *TabStrip
 	id        int
 	press     *giode.PressableElement
 	closer    *components.IconButton
@@ -19,7 +21,7 @@ type tabChip struct {
 
 func newTabChip(s *TabStrip, id int) *tabChip {
 	w := s.workspace
-	c := &tabChip{workspace: w, id: id}
+	c := &tabChip{workspace: w, strip: s, id: id}
 	c.closer = components.NewIconButton("x", "Close tab", func() { w.Close(id) }).SetSize(13)
 	c.press = giode.Pressable(c.content).Label("Tab").
 		OnClick(func(giode.ClickEvent) { w.activate(id) }).
@@ -65,12 +67,24 @@ func (c *tabChip) content(state giode.PressState) giode.Element {
 		// Only the title's width is capped: a cap on the whole tab could
 		// cut off the close button once each part is rounded to pixels at
 		// fractional display scaling.
-		giode.Box(giode.Styles{MaxWidth: 150}, giode.Text(tab.Title(), giode.Styles{
-			Color: color, FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightMedium,
-			TextOverflow: giode.TextOverflowEllipsis,
-		})),
+		c.title(tab.Title(), color),
 		c.closer,
 	)
+}
+
+// minTitleWidth is the narrowest a title is shown; narrower, the tab
+// shows only its icon.
+const minTitleWidth = 16
+
+// title is the tab's title, as wide as the strip allows.
+func (c *tabChip) title(text, color string) giode.Element {
+	if c.strip.titleWidth < minTitleWidth {
+		return giode.Box(giode.Styles{})
+	}
+	return giode.Box(giode.Styles{MaxWidth: properties.MaxWidth(c.strip.titleWidth)}, giode.Text(text, giode.Styles{
+		Color: color, FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightMedium,
+		TextOverflow: giode.TextOverflowEllipsis,
+	}))
 }
 
 func (c *tabChip) icon(busy bool, name, color string) giode.Element {
