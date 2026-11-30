@@ -62,7 +62,7 @@ func run() error {
 	}
 	root = ui.New(services)
 	if phoneErr != nil {
-		services.Error("The phone remote is off: " + phoneErr.Error())
+		services.Error("Remote access is off: " + phoneErr.Error())
 	}
 	if settingsErr != nil {
 		services.Error(settingsErr.Error() + " Using defaults.")
@@ -73,7 +73,7 @@ func run() error {
 	return root.SaveTabsBeforeExit()
 }
 
-// startPhoneHost sets up the phone remote: the desktop's identity, the
+// startPhoneHost sets up remote access: the desktop's identity, the
 // paired phones, and listening as the settings say.
 func startPhoneHost(services *core.Services, dir string, tabs func() []core.Tab) error {
 	key, room, err := phone.LoadIdentity(services.Keys)

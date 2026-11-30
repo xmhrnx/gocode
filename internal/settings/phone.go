@@ -1,9 +1,10 @@
 package settings
 
-// Phone sets up the phone remote: the GoCode mobile app following and
-// steering this desktop's chats.
+// Phone sets up remote access: GoCode on a phone or another computer
+// following and steering this computer's chats. (The JSON key stays
+// "phone" from when only phones could connect.)
 type Phone struct {
-	// Enabled makes the desktop listen for paired phones on the local
+	// Enabled makes the desktop listen for paired devices on the local
 	// network.
 	Enabled bool `json:"enabled"`
 	// Port is where it listens (TCP) and answers discovery (UDP).

@@ -1,4 +1,4 @@
-package mobile
+package remoteui
 
 import (
 	"github.com/xmhrnx/giode"
@@ -105,7 +105,7 @@ func linkLabel(l *link) string {
 		if l.route == client.RouteRelay {
 			return "Connected through the relay"
 		}
-		return "Connected on your Wi-Fi"
+		return "Connected on your local network"
 	case linkFailed:
 		return "Not connected"
 	}

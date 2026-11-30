@@ -17,6 +17,8 @@ type entry struct {
 type Factory struct {
 	Chat     func(workDir, prompt string) core.Tab
 	Settings func(category string) core.Tab
+	// Remote is the remote control for other computers.
+	Remote func() core.Tab
 }
 
 // Workspace is the ordered set of open tabs and which one is shown.
@@ -25,8 +27,10 @@ type Workspace struct {
 	entries  []entry
 	activeID int
 	nextID   int
-	// settingsID is the settings tab's ID, or 0 when it is closed.
+	// settingsID is the settings tab's ID, or 0 when it is closed; so is
+	// remoteID the remote control's.
 	settingsID int
+	remoteID   int
 	// onChange runs after tabs open, close or switch.
 	onChange func()
 }
@@ -49,6 +53,16 @@ func (w *Workspace) OpenSettings(category string) {
 	}
 	w.Add(w.factory.Settings(category))
 	w.settingsID = w.nextID
+}
+
+// OpenRemote shows the remote control tab, opening it on first use.
+func (w *Workspace) OpenRemote() {
+	if w.indexOf(w.remoteID) >= 0 {
+		w.activate(w.remoteID)
+		return
+	}
+	w.Add(w.factory.Remote())
+	w.remoteID = w.nextID
 }
 
 // Add opens tab and shows it.

@@ -8,7 +8,7 @@ import (
 	_ "github.com/xmhrnx/giode/ui/formula" // typesets the math in replies
 
 	"gocode/assets"
-	"gocode/ui/mobile"
+	"gocode/ui/remoteui"
 	"gocode/ui/theme"
 )
 
@@ -23,5 +23,5 @@ func run() error {
 	theme.Apply(theme.SystemID)
 	theme.SetBaseSize(15, 13)
 	app := giode.New(giode.Config{Title: "GoCode", Background: "theme.background", Icon: assets.AppIcon})
-	return app.Run(mobile.New(app).View)
+	return app.Run(remoteui.New(app).View)
 }

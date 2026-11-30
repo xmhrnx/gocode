@@ -40,7 +40,7 @@ func (h *Host) Pair(ctx context.Context, server string) (string, <-chan PairResu
 	port, listening, relay := h.port, h.listener != nil, h.relayURL
 	h.mu.Unlock()
 	if !listening {
-		return "", nil, errors.New("turn on the phone remote first")
+		return "", nil, errors.New("turn on remote access first")
 	}
 	p := &pending{token: pair.NewSecret(), expires: time.Now().Add(pairingWindow), result: make(chan PairResult, 1)}
 	offer := pair.Offer{

@@ -133,9 +133,10 @@ button offers the right one. They list the system libraries they need, so
 ## Phones
 
 GoCode on Android and iOS is the same app, with the same ID. On a phone it
-doesn't run the agent: it pairs with GoCode on a desktop and follows and
-steers the agent there (`mobile_app.go` and `ui/mobile`; desktops build
-`desktop_app.go` instead). A release builds both:
+doesn't run the agent: it pairs with GoCode on a computer and follows and
+steers the agent there (`mobile_app.go` and `ui/remoteui`; desktops build
+`desktop_app.go`, which has the same remote screens in its Remote tab, for
+controlling one computer from another). A release builds both:
 
 | Where | What the release gets | Needs |
 | --- | --- | --- |

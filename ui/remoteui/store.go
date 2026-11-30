@@ -1,8 +1,9 @@
-package mobile
+package remoteui
 
 import (
 	"encoding/json"
 	"errors"
+	"os"
 	"slices"
 
 	"github.com/xmhrnx/giode/system/device"
@@ -13,8 +14,9 @@ import (
 	"gocode/internal/remote/secure"
 )
 
-// identityName is where the phone's key pair is kept in secure storage.
-const identityName = "phone.identity"
+// identityName is where this device's key pair as a remote is kept in
+// secure storage; a desktop's identity as a host is kept apart.
+const identityName = "remote.identity"
 
 // desktopsKey is where the paired desktops are kept in the settings.
 const desktopsKey = "desktops"
@@ -74,10 +76,17 @@ func (s *store) find(key string) *client.Desktop {
 	return nil
 }
 
-// phoneName is what desktops call this phone.
+// phoneName is what desktops call this device: a phone by its model, a
+// computer by its name.
 func phoneName() string {
-	if model := device.Get().Model; model != "" {
-		return model
+	info := device.Get()
+	if info.Class == device.Desktop {
+		if name, err := os.Hostname(); err == nil && name != "" {
+			return name
+		}
+	}
+	if info.Model != "" {
+		return info.Model
 	}
 	return "Phone"
 }

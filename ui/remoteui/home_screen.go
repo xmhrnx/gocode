@@ -1,4 +1,4 @@
-package mobile
+package remoteui
 
 import (
 	"github.com/xmhrnx/giode"
@@ -33,7 +33,7 @@ func (h *homeScreen) Layout(gtx giode.Context) giode.Dimensions {
 		body = note("triangle-alert", "Can't start", h.app.loadErr)
 	case len(h.app.store.desktops) == 0:
 		body = note("monitor", "No desktops yet",
-			"In GoCode on your computer, open Settings → Phone, turn it on and choose “Pair a phone”. Then pair here with the code it shows.")
+			"In GoCode on the computer you want to control, open Settings → Remote access, turn it on and choose “Pair a device”. Then pair here with the code it shows.")
 	}
 	return screen(nil, "GoCode", "Your desktops", nil,
 		body,
@@ -99,7 +99,7 @@ func (r *desktopRow) content(state giode.PressState) giode.Element {
 // reachLabel says how a desktop can be reached.
 func reachLabel(d client.Desktop) string {
 	if d.Relay != "" {
-		return "On your Wi-Fi, or through the relay while it works"
+		return "On your local network, or through the relay while it works"
 	}
-	return "On your Wi-Fi"
+	return "On your local network"
 }

@@ -1,4 +1,4 @@
-// Package host is the desktop side of the phone remote: it listens on the
+// Package host is the side of remote access that is controlled: it listens on the
 // local network, holds the relay room while the agent works, pairs
 // phones and serves each connected phone.
 package host

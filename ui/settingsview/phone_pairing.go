@@ -33,7 +33,7 @@ const pairingWindow = 10 * time.Minute
 
 func newPairingControl(s *core.Services) *pairingControl {
 	p := &pairingControl{services: s}
-	p.start = giode.Button("Pair a phone", giode.Styles{Background: theme.Primary, Color: theme.OnPrimary, BorderRadius: 8,
+	p.start = giode.Button("Pair a device", giode.Styles{Background: theme.Primary, Color: theme.OnPrimary, BorderRadius: 8,
 		FontSize: theme.Sizes.Small}).OnClick(p.begin)
 	p.cancel = giode.Button("Cancel", giode.Styles{BorderColor: theme.Border, Color: theme.Text, BorderRadius: 8,
 		FontSize: theme.Sizes.Small}).Variant(giode.VariantOutlined).OnClick(p.end)
@@ -47,7 +47,7 @@ func (p *pairingControl) begin() {
 		return
 	}
 	if !p.services.Settings.Phone.Enabled {
-		p.services.Error("Turn on “Let the GoCode phone app connect” first.")
+		p.services.Error("Turn on “Let other devices connect” first.")
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -108,7 +108,7 @@ func (p *pairingControl) Layout(gtx giode.Context) giode.Dimensions {
 			giode.Text(p.code, giode.Styles{Color: theme.Text, FontSize: theme.Sizes.Heading, FontWeight: giode.FontWeightSemiBold,
 				FontFamily: "JetBrains Mono"}),
 			p.copy),
-		giode.Text("Type this code in the GoCode phone app, on the same Wi-Fi as this computer. It works for "+
+		giode.Text("Type this code in GoCode on the other device, on the same network as this computer. It works for "+
 			fmt.Sprintf("%d:%02d", int(left.Minutes()), int(left.Seconds())%60)+" more.", theme.Caption()),
 		giode.Row(giode.Styles{}, p.cancel),
 	).Layout(gtx)

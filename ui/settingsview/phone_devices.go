@@ -21,7 +21,7 @@ func newPairedPhones(s *core.Services) *pairedPhones {
 func (p *pairedPhones) Layout(gtx giode.Context) giode.Dimensions {
 	h := p.services.Phone
 	if h == nil || len(h.Devices().List()) == 0 {
-		return giode.Text("No phones paired yet.", theme.Caption()).Layout(gtx)
+		return giode.Text("No devices paired yet.", theme.Caption()).Layout(gtx)
 	}
 	var rows []giode.Element
 	for _, dev := range h.Devices().List() {
@@ -30,7 +30,7 @@ func (p *pairedPhones) Layout(gtx giode.Context) giode.Dimensions {
 			key := dev.Key
 			button = components.NewIconButton("trash-2", "Unpair "+dev.Name, func() {
 				if err := h.Unpair(key); err != nil {
-					p.services.Error("Couldn't unpair the phone: " + err.Error())
+					p.services.Error("Couldn't unpair the device: " + err.Error())
 				}
 			}).SetSize(14)
 			p.remove[key] = button

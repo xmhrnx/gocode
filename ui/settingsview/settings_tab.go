@@ -43,12 +43,12 @@ func allEntries(s *core.Services) []entry {
 		"Permissions": func() []entry { return permissionEntries(s) }, "Prompts": func() []entry { return promptEntries(s) },
 		"Providers": func() []entry { return providerEntries(s) }, "Models": func() []entry { return modelEntries(s) },
 		"Skills": func() []entry { return skillEntries(s) }, "MCP servers": func() []entry { return mcpEntries(s) },
-		"Web search": func() []entry { return webSearchEntries(s) },
-		"Browser":    func() []entry { return browserEntries(s) },
-		"Phone":      func() []entry { return phoneEntries(s) },
-		"Sounds":     func() []entry { return soundEntries(s) },
-		"Network":    func() []entry { return networkEntries(s) },
-		"Shortcuts":  shortcutEntries, "About": func() []entry { return aboutEntries(s) },
+		"Web search":    func() []entry { return webSearchEntries(s) },
+		"Browser":       func() []entry { return browserEntries(s) },
+		"Remote access": func() []entry { return phoneEntries(s) },
+		"Sounds":        func() []entry { return soundEntries(s) },
+		"Network":       func() []entry { return networkEntries(s) },
+		"Shortcuts":     shortcutEntries, "About": func() []entry { return aboutEntries(s) },
 	}
 	var all []entry
 	for _, c := range categories {

@@ -13,6 +13,7 @@ import (
 	"gocode/ui/components"
 	"gocode/ui/core"
 	"gocode/ui/history"
+	"gocode/ui/remoteui"
 	"gocode/ui/settingsview"
 	"gocode/ui/theme"
 	"gocode/ui/workspace"
@@ -33,6 +34,7 @@ func New(services *core.Services) *Root {
 	r.workspace = workspace.New(workspace.Factory{
 		Chat:     func(workDir, prompt string) core.Tab { return chat.New(services, workDir, prompt) },
 		Settings: func(category string) core.Tab { return settingsview.New(services, category) },
+		Remote:   func() core.Tab { return remoteui.NewTab(services.App) },
 	})
 	services.SetOpenFactory(r.workspace)
 	r.history = history.New(services, func(sess *session.Session) { r.workspace.Open(chat.Open(services, sess)) })
@@ -60,13 +62,14 @@ func (r *Root) refreshModelLists() {
 
 func (r *Root) newTitleBar() *titlebar.TitleBar {
 	historyButton := components.NewIconButton("history", "Chat history  ("+giode.FormatShortcut("Mod+H")+")", r.history.Open)
+	remoteButton := components.NewIconButton("monitor", "Control another computer", r.workspace.OpenRemote)
 	settingsButton := components.NewIconButton("settings", "Settings  ("+giode.FormatShortcut("Mod+,")+")", func() { r.workspace.OpenSettings("") })
 	return giode.TitleBar(r.services.App, "", giode.Styles{
 		Background: theme.Panel, Color: theme.Muted, Height: 40, BorderWidth: 1, BorderColor: theme.SoftBorder,
 	}).
 		Icon(giode.Box(giode.Styles{Padding: giode.Inset{Left: 4}}, theme.Icon("square-terminal", 18, theme.Primary))).
 		Leading(workspace.NewTabStrip(r.workspace)).
-		Trailing(historyButton, settingsButton).
+		Trailing(remoteButton, historyButton, settingsButton).
 		OnClose(func() bool {
 			return r.closing.allow(r.workspace.AnyBusy() && r.services.Settings.General.ConfirmCloseBusy)
 		})
@@ -94,7 +97,7 @@ func (r *Root) DropFiles(paths []string) {
 }
 
 // View builds the window's content; it runs every frame.
-// Tabs returns the open tabs, for the phone remote.
+// Tabs returns the open tabs, for remote access.
 func (r *Root) Tabs() []core.Tab { return r.workspace.Tabs() }
 
 func (r *Root) View() giode.Element {

@@ -1,6 +1,7 @@
-// Package mobile is GoCode on a phone: pair with desktops, see
+// Package remoteui is GoCode as a remote control, on a phone or another
+// computer: pair with desktops, see
 // their chats, follow the agent and steer it.
-package mobile
+package remoteui
 
 import (
 	"github.com/xmhrnx/giode"
@@ -48,7 +49,7 @@ func New(gapp *giode.App) *App {
 		a.post(func() {
 			a.ready = err == nil
 			if err != nil {
-				a.loadErr = "Couldn't open this phone's key store: " + err.Error()
+				a.loadErr = "Couldn't open this device's key store: " + err.Error()
 			}
 			a.store.key = key
 		})
