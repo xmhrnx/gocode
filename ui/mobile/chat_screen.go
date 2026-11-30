@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/input"
-	"github.com/xmhrnx/giode/components/lazylist"
+	"github.com/xmhrnx/giode/ui/components/input"
+	"github.com/xmhrnx/giode/ui/components/lazylist"
 
 	"gocode/internal/remote/wire"
 	"gocode/ui/components"

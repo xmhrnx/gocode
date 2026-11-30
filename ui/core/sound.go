@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/xmhrnx/giode"
+	giodesound "github.com/xmhrnx/giode/media/sound"
 
 	"gocode/internal/chime"
 )
@@ -19,9 +20,9 @@ func (s *Services) PlaySound(sound chime.Sound) {
 
 // PreviewSound plays sound at the set volume, whatever the switches say.
 func (s *Services) PreviewSound(sound chime.Sound) {
-	wav := giode.EncodeWAV(chime.Samples(sound, float64(s.Settings.Sounds.Volume)/100), chime.SampleRate)
+	wav := giodesound.EncodeWAV(chime.Samples(sound, float64(s.Settings.Sounds.Volume)/100), chime.SampleRate)
 	go func() {
-		err := s.App.PlaySound(wav)
+		err := giodesound.Play(wav)
 		if err == nil {
 			return
 		}

@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/toggle"
+	"github.com/xmhrnx/giode/ui/components/toggle"
 
 	"gocode/internal/mcp"
 	"gocode/internal/settings"

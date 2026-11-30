@@ -7,8 +7,9 @@ import (
 	"strings"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/input"
-	"github.com/xmhrnx/giode/components/segmented"
+	"github.com/xmhrnx/giode/system/open"
+	"github.com/xmhrnx/giode/ui/components/input"
+	"github.com/xmhrnx/giode/ui/components/segmented"
 
 	"gocode/internal/catalog"
 	"gocode/internal/providers"
@@ -191,7 +192,7 @@ func (p *providersPage) test(id string) {
 
 func (p *providersPage) openURL(url string) {
 	go func() {
-		if err := p.services.App.OpenURL(context.Background(), url); err != nil {
+		if err := open.URL(context.Background(), p.services.App, url); err != nil {
 			p.services.Error("Couldn't open the link: " + err.Error())
 		}
 	}()

@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/input"
+	"github.com/xmhrnx/giode/ui/components/input"
 
 	"gocode/internal/skills"
 	"gocode/ui/core"

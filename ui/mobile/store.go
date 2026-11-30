@@ -5,8 +5,9 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/settings"
+	"github.com/xmhrnx/giode/system/device"
+	"github.com/xmhrnx/giode/system/securestore"
+	"github.com/xmhrnx/giode/system/settings"
 
 	"gocode/internal/remote/client"
 	"gocode/internal/remote/secure"
@@ -29,18 +30,18 @@ type store struct {
 // can block on the platform's key store: call it off the UI goroutine.
 func loadIdentity() (secure.KeyPair, error) {
 	var key secure.KeyPair
-	raw, err := giode.SecureStore.Get(identityName)
+	raw, err := securestore.Get(identityName)
 	if err == nil && json.Unmarshal(raw, &key) == nil && key.Valid() {
 		return key, nil
 	}
-	if err != nil && !errors.Is(err, giode.ErrNotFound) {
+	if err != nil && !errors.Is(err, securestore.ErrNotFound) {
 		return key, err
 	}
 	if key, err = secure.NewKeyPair(); err != nil {
 		return key, err
 	}
 	data, _ := json.Marshal(key)
-	return key, giode.SecureStore.Set(identityName, data)
+	return key, securestore.Set(identityName, data)
 }
 
 func loadDesktops() []client.Desktop {
@@ -75,7 +76,7 @@ func (s *store) find(key string) *client.Desktop {
 
 // phoneName is what desktops call this phone.
 func phoneName() string {
-	if model := giode.Device().Model; model != "" {
+	if model := device.Get().Model; model != "" {
 		return model
 	}
 	return "Phone"

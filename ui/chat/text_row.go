@@ -4,7 +4,8 @@ import (
 	"context"
 
 	"github.com/xmhrnx/giode"
-	_ "github.com/xmhrnx/giode/formula" // typesets the math in replies
+	"github.com/xmhrnx/giode/system/open"
+	_ "github.com/xmhrnx/giode/ui/formula" // typesets the math in replies
 
 	"gocode/ui/components"
 	"gocode/ui/theme"
@@ -58,7 +59,7 @@ func markdown(tab *ChatTab, text string) giode.Element {
 		Math:           true,
 		OnLink: func(url string) {
 			go func() {
-				if err := tab.services.App.OpenURL(context.Background(), url); err != nil {
+				if err := open.URL(context.Background(), tab.services.App, url); err != nil {
 					tab.services.Error("Couldn't open the link: " + err.Error())
 				}
 			}()

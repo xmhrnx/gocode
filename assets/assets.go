@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/styles/properties"
+	"github.com/xmhrnx/giode/ui/styles/properties"
 )
 
 // fontFile names an embedded font and the family and weight it provides.

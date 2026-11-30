@@ -2,8 +2,8 @@ package settingsview
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/checkbox"
-	"github.com/xmhrnx/giode/components/input"
+	"github.com/xmhrnx/giode/ui/components/checkbox"
+	"github.com/xmhrnx/giode/ui/components/input"
 
 	"gocode/internal/catalog"
 	"gocode/ui/core"

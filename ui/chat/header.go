@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
+	"github.com/xmhrnx/giode/system/open"
 
 	"gocode/ui/components"
 )
@@ -54,7 +56,7 @@ func (h *header) openButton() giode.Element {
 func (h *header) openFolder() {
 	services, dir := h.tab.services, h.tab.session.WorkDir
 	go func() {
-		if err := services.App.OpenFolder(context.Background(), dir); err != nil {
+		if err := open.Folder(context.Background(), services.App, dir); err != nil {
 			services.Error("Couldn't open the folder: " + err.Error())
 		}
 	}()
@@ -70,7 +72,7 @@ func (h *header) pickFolder() {
 		start = "" // not made yet: let the system choose
 	}
 	go func() {
-		dir, err := services.App.PickFolder(context.Background(), giode.FolderOptions{Directory: start})
+		dir, err := files.PickFolder(context.Background(), services.App, files.FolderOptions{Directory: start})
 		if errors.Is(err, giode.ErrCanceled) || dir == "" {
 			return
 		}

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
 
 	"gocode/internal/attach"
 )
@@ -15,7 +16,7 @@ import (
 func (c *composer) pickFiles() {
 	app, limits := c.tab.services.App, c.limits()
 	go func() {
-		files, err := app.PickFiles(context.Background(), giode.PickOptions{Multiple: true})
+		files, err := files.Pick(context.Background(), app, files.PickOptions{Multiple: true})
 		if errors.Is(err, giode.ErrCanceled) {
 			return
 		}

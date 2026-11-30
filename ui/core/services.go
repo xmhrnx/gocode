@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/toaster"
+	"github.com/xmhrnx/giode/ui/components/toaster"
 
 	"gocode/internal/browser"
 	"gocode/internal/catalog"

@@ -2,7 +2,7 @@ package chat
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/lazylist"
+	"github.com/xmhrnx/giode/ui/components/lazylist"
 )
 
 // rowView is a transcript row. Its version changes when its own state

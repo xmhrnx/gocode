@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/open"
 
 	"gocode/internal/llm"
 	"gocode/internal/session"
@@ -19,7 +20,7 @@ func (c *ChatTab) openMedia(it item, media llm.Media) {
 	go func() {
 		path, err := writeOnce(filepath.Join(dir, filepath.Base(media.Name)), media.Data)
 		if err == nil {
-			err = services.App.OpenWith(context.Background(), path)
+			err = open.With(context.Background(), services.App, path)
 		}
 		if err != nil && !errors.Is(err, giode.ErrCanceled) {
 			services.Error("Couldn't open " + media.Name + ": " + err.Error())

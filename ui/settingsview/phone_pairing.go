@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/kit"
+	"github.com/xmhrnx/giode/ui/components/kit"
 
 	"gocode/internal/remote/host"
 	"gocode/ui/core"

@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/checkbox"
+	"github.com/xmhrnx/giode/ui/components/checkbox"
 
 	"gocode/internal/catalog"
 	"gocode/internal/providers"

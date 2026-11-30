@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
 
 	"gocode/internal/llm"
 )
@@ -13,7 +14,7 @@ import (
 func (c *ChatTab) saveMedia(media llm.Media) {
 	services := c.services
 	go func() {
-		file, err := services.App.SaveFile(context.Background(), media.Name)
+		file, err := files.Save(context.Background(), services.App, media.Name)
 		if errors.Is(err, giode.ErrCanceled) {
 			return
 		}

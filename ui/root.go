@@ -4,7 +4,7 @@ package ui
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/titlebar"
+	"github.com/xmhrnx/giode/ui/components/titlebar"
 
 	"gocode/internal/catalog"
 	"gocode/internal/session"

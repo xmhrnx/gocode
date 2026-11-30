@@ -2,7 +2,7 @@ package components
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/tooltip"
+	"github.com/xmhrnx/giode/ui/components/tooltip"
 
 	"gocode/ui/theme"
 )

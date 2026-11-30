@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
 
 	"gocode/internal/skills"
 )
@@ -13,7 +14,7 @@ import (
 // installFolder installs a skill folder the user picks.
 func (p *skillsPage) installFolder() {
 	p.install(func(ctx context.Context) ([]skills.Skill, error) {
-		dir, err := p.services.App.PickFolder(ctx, giode.FolderOptions{})
+		dir, err := files.PickFolder(ctx, p.services.App, files.FolderOptions{})
 		if err != nil || dir == "" {
 			return nil, ignoreCanceled(err)
 		}
@@ -25,7 +26,7 @@ func (p *skillsPage) installFolder() {
 // installZip installs a skill from a .zip file the user picks.
 func (p *skillsPage) installZip() {
 	p.install(func(ctx context.Context) ([]skills.Skill, error) {
-		files, err := p.services.App.PickFiles(ctx, giode.PickOptions{Types: []string{"zip"}})
+		files, err := files.Pick(ctx, p.services.App, files.PickOptions{Types: []string{"zip"}})
 		if err != nil || len(files) == 0 {
 			return nil, ignoreCanceled(err)
 		}

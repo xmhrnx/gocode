@@ -6,7 +6,8 @@ import (
 	"strings"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/input"
+	"github.com/xmhrnx/giode/system/files"
+	"github.com/xmhrnx/giode/ui/components/input"
 
 	"gocode/internal/projects"
 	"gocode/ui/core"
@@ -46,7 +47,7 @@ func (c *projectsFolderControl) store(text string) {
 func (c *projectsFolderControl) pick() {
 	s := c.services
 	go func() {
-		dir, err := s.App.PickFolder(context.Background(), giode.FolderOptions{Title: "Projects folder"})
+		dir, err := files.PickFolder(context.Background(), s.App, files.FolderOptions{Title: "Projects folder"})
 		if errors.Is(err, giode.ErrCanceled) || dir == "" {
 			return
 		}

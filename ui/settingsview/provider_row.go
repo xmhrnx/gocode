@@ -2,7 +2,7 @@ package settingsview
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/toggle"
+	"github.com/xmhrnx/giode/ui/components/toggle"
 
 	"gocode/internal/catalog"
 	"gocode/internal/providers"

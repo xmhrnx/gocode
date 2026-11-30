@@ -2,7 +2,7 @@ package theme
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/styles/properties"
+	"github.com/xmhrnx/giode/ui/styles/properties"
 )
 
 // Type holds the text sizes in use, derived from the user's base size.
