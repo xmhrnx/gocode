@@ -56,6 +56,11 @@ type Row struct {
 	// "failed".
 	Tool  string `json:"tool,omitempty"`
 	State string `json:"state,omitempty"`
+	// Progress is how far a running tool call is, from 0 to 1, or
+	// negative when unknown; Detail says what the numbers count. Both
+	// are unset without progress.
+	Progress *float64 `json:"progress,omitempty"`
+	Detail   string   `json:"detail,omitempty"`
 }
 
 // Tool states.

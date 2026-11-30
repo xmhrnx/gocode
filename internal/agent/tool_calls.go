@@ -42,7 +42,9 @@ func runToolCall(ctx context.Context, cfg Config, call llm.ToolCall, repeats int
 	case approved && isRunner:
 		result = runner.runCall(ctx, call, emit)
 	case approved:
-		result = tool.Run(ctx, cfg.Env, call.Arguments)
+		env := cfg.Env
+		env.Progress = func(p tools.Progress) { emit(Event{Kind: EventToolProgress, Call: &call, Progress: &p}) }
+		result = tool.Run(ctx, env, call.Arguments)
 	}
 	emit(Event{Kind: EventToolFinished, Call: &call, Summary: summary, Result: &result})
 	return result

@@ -11,6 +11,7 @@ func Builtin() []Tool {
 		Grep{},
 		Bash{},
 		WebFetch{},
+		DownloadFile{},
 		TodoWrite{},
 	}
 }
@@ -24,4 +25,5 @@ func Default() *Registry {
 var (
 	_ Previewer = WriteFile{}
 	_ Previewer = EditFile{}
+	_ Previewer = DownloadFile{}
 )

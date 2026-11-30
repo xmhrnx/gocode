@@ -42,6 +42,9 @@ type Env struct {
 	MaxOutputBytes int
 	// Todos receives the agent's task list from the todo tool; may be nil.
 	Todos func([]Todo)
+	// Progress receives how far the running call is; may be nil. Tools
+	// call it through Report, from any goroutine.
+	Progress func(Progress)
 }
 
 // Result is what a tool returns.

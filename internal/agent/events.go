@@ -21,6 +21,8 @@ type Event struct {
 	Summary string
 	Result  *tools.Result
 	Message *llm.Message
+	// Progress is how far a running tool call is, for EventToolProgress.
+	Progress *tools.Progress
 	// Part is a provider part (a search the provider ran) or media the
 	// model made, for EventPart.
 	Part  *llm.Part
@@ -75,6 +77,9 @@ const (
 	EventCompacted
 	// EventPart reports a provider or media part of the reply, in Part.
 	EventPart
+	// EventToolProgress reports how far the running call in Call is, in
+	// Progress. It may come from another goroutine than the run's.
+	EventToolProgress
 )
 
 const (

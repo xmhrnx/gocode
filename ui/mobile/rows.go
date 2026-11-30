@@ -1,6 +1,9 @@
 package mobile
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/xmhrnx/giode"
 
 	"gocode/internal/remote/wire"
@@ -46,10 +49,23 @@ func toolRow(r wire.Row) giode.Element {
 	case wire.StateFailed:
 		state = theme.Icon("circle-x", 14, theme.Danger)
 	}
-	return giode.Row(giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		Padding: giode.SymmetricInset(10, 7), BorderRadius: 8, Background: theme.Panel},
+	head := giode.Row(giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
 		state,
 		giode.Text(r.Text, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, FlexGrow: 1, MaxLines: 2}))
+	parts := []giode.Element{head}
+	if r.Progress != nil && r.State == wire.StateRunning {
+		detail := r.Detail
+		if *r.Progress >= 0 {
+			parts = append(parts, giode.Progress(float32(*r.Progress), giode.Styles{Height: 6, BorderRadius: 3,
+				Color: theme.Primary, Background: theme.SoftBorder}))
+			if !strings.Contains(detail, "%") {
+				detail = fmt.Sprintf("%.0f%%  %s", *r.Progress*100, detail)
+			}
+		}
+		parts = append(parts, giode.Text(detail, giode.Styles{Color: theme.Faint, FontSize: theme.Sizes.Tiny, MaxLines: 1}))
+	}
+	return giode.Stack(giode.Styles{Width: -1, Gap: 6, Padding: giode.SymmetricInset(10, 7), BorderRadius: 8,
+		Background: theme.Panel}, parts...)
 }
 
 func quietRow(icon, text string) giode.Element {

@@ -30,6 +30,8 @@ func (c *ChatTab) handleEvent(ev agent.Event) {
 		if ev.Result.Display != "" {
 			c.session.ToolDisplays[ev.Call.ID] = ev.Result.Display
 		}
+	case agent.EventToolProgress:
+		run.setProgress(ev.Call.ID, *ev.Progress)
 	case agent.EventPart:
 		run.draft.AddPart(*ev.Part)
 	case agent.EventMessage:

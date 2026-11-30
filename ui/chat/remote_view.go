@@ -108,6 +108,10 @@ func (c *ChatTab) remoteToolRow(call llm.ToolCall, results map[string]*llm.ToolR
 			result = &finished
 		}
 	}
+	if p := c.toolProgress(call.ID); p != nil && result == nil {
+		fraction := p.Fraction
+		row.Progress, row.Detail = &fraction, p.Detail
+	}
 	if result != nil {
 		row.State = wire.StateDone
 		if result.IsError {

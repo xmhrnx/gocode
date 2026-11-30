@@ -14,6 +14,9 @@ func (c *ChatTab) toolVersion(callID string) int {
 		if progress, ok := c.run.subagents[callID]; ok {
 			return 4 + progress.revision // a task's card shows its sub-agent's progress
 		}
+		if p := c.run.progress[callID]; p != nil {
+			return -1 - p.revision // a progress bar
+		}
 		return 2
 	}
 	return 3

@@ -5,11 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"gocode/internal/proc"
+	"io"
 	"os/exec"
 	"time"
 
 	"gocode/internal/llm"
+	"gocode/internal/proc"
 	"gocode/internal/shell"
 )
 
@@ -91,6 +92,10 @@ func (Bash) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	cmd := exec.CommandContext(runCtx, program, scriptArgs...)
 	cmd.Dir = env.WorkDir
 	cmd.Stdout, cmd.Stderr = output, output
+	if env.Progress != nil {
+		both := io.MultiWriter(output, newProgressScanner(env))
+		cmd.Stdout, cmd.Stderr = both, both
+	}
 	cmd.WaitDelay = commandWaitDelay
 	proc.StartGroup(cmd)
 	cmd.Cancel = func() error { return proc.KillGroup(cmd) }

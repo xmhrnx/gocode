@@ -48,6 +48,9 @@ func (r *toolRow) call() llm.ToolCall {
 func (r *toolRow) Layout(gtx giode.Context) giode.Dimensions {
 	children := []giode.Element{r.header}
 	result := r.tab.toolResult(r.call().ID)
+	if p := r.tab.toolProgress(r.call().ID); p != nil && result == nil {
+		children = append(children, progressView(p))
+	}
 	if progress := r.tab.taskProgress(r.call().ID); progress != nil && result == nil {
 		children = append(children, giode.Divider(giode.Styles{Color: theme.SoftBorder}), subagentView(progress))
 	}
