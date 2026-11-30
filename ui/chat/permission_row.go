@@ -57,8 +57,12 @@ func (r *permissionRow) Layout(gtx giode.Context) giode.Dimensions {
 			giode.Text(req.Summary, theme.Mono())),
 	}
 	if req.Preview != "" {
+		preview := diffView(req.Preview) // edits show what changes
+		if req.Access != tools.AccessWrite {
+			preview = giode.Box(giode.Styles{Padding: giode.SymmetricInset(12, 8)}, giode.Text(req.Preview, theme.Mono()))
+		}
 		children = append(children, giode.Box(giode.Styles{Width: -1, BorderRadius: 8, Background: theme.CodeBack,
-			Overflow: giode.OverflowHidden}, diffView(req.Preview)))
+			Overflow: giode.OverflowHidden}, preview))
 	}
 	children = append(children, r.feedback,
 		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, r.allow, r.always, r.deny))
