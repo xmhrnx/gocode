@@ -40,7 +40,7 @@ func (c *ChatTab) RemoteView() wire.ChatView {
 			view.Status = "Working"
 		}
 		view.Seconds = int(time.Since(run.started) / time.Second)
-		view.TokensPerSecond = run.tokensPerSecond()
+		view.TokensPerSecond = run.shownTokensPerSecond()
 		if ask := run.ask; ask != nil {
 			req := ask.request
 			detail := req.Preview

@@ -30,6 +30,11 @@ type activeRun struct {
 	writing       time.Duration
 	streamedBytes int
 	callWriting   time.Time
+	// shownRate is the speed last shown, and shownSecond the second of
+	// the run it was taken in, so the number changes once a second, with
+	// the time beside it, instead of every frame.
+	shownRate   float64
+	shownSecond int
 	status        string
 	ask           *pendingPermission
 	// progress holds what running tool calls reported, by call ID.
@@ -116,6 +121,15 @@ func (r *activeRun) tokensPerSecond() float64 {
 		return 0
 	}
 	return float64(tokens) / writing.Seconds()
+}
+
+// shownTokensPerSecond is the speed to show: tokensPerSecond, sampled
+// once a second.
+func (r *activeRun) shownTokensPerSecond() float64 {
+	if second := int(time.Since(r.started) / time.Second); second != r.shownSecond || r.shownRate == 0 {
+		r.shownRate, r.shownSecond = r.tokensPerSecond(), second
+	}
+	return r.shownRate
 }
 
 // streamed counts text or reasoning that arrived, starting the call's

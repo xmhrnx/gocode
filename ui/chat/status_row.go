@@ -31,7 +31,7 @@ func (r *statusRow) elapsed() time.Duration {
 // written something, how fast: "1m 05s · 63 tok/s".
 func (r *statusRow) progress(run *activeRun) string {
 	text := workingTime(r.elapsed())
-	if perSecond := run.tokensPerSecond(); perSecond > 0 {
+	if perSecond := run.shownTokensPerSecond(); perSecond > 0 {
 		text += fmt.Sprintf(" · %.0f tok/s", perSecond)
 	}
 	return text
