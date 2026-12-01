@@ -13,7 +13,7 @@ import (
 )
 
 // GoDownload hands downloads to GoDownload when it's installed, allowed
-// and offers the tools in docs/godownload-mcp.md; otherwise it declines,
+// and offers the add_download and get_download MCP tools; otherwise it declines,
 // and the download tool downloads itself.
 type GoDownload struct {
 	Runner *Runner
@@ -23,7 +23,7 @@ type GoDownload struct {
 	Tools func() []tools.Tool
 }
 
-// The tools GoDownload serves for other apps (docs/godownload-mcp.md).
+// The tools GoDownload serves for other apps.
 const (
 	addDownloadTool = "mcp__godownload__add_download"
 	getDownloadTool = "mcp__godownload__get_download"
