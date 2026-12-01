@@ -135,7 +135,7 @@ func TestMigrateTurnsOnTheBrowserBridge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !s.Browser.Enabled || s.Browser.Port != 47821 {
+	if !s.Browser.Enabled || s.Browser.Port != 47831 {
 		t.Fatalf("browser %+v", s.Browser)
 	}
 }
@@ -148,5 +148,13 @@ func TestOldWindowsTitleBarDefaultFollowsTheSystem(t *testing.T) {
 	}
 	if !MacTitleBar(TitleBarMac) || MacTitleBar(TitleBarWindows) {
 		t.Error("an explicit style isn't kept")
+	}
+}
+
+func TestBrowserPortMovesOffGoDownloads(t *testing.T) {
+	s := Settings{Version: 9, Browser: Browser{Enabled: true, Port: 47821}}
+	s.migrate()
+	if s.Browser.Port != 47831 {
+		t.Errorf("port = %d", s.Browser.Port)
 	}
 }

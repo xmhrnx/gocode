@@ -17,7 +17,7 @@ import (
 
 // DefaultPort is the port the app listens on unless the settings say
 // otherwise; the extension uses the same default.
-const DefaultPort = 47821
+const DefaultPort = 47831
 
 // Path is the WebSocket endpoint.
 const Path = "/browser"

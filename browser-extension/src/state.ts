@@ -2,7 +2,7 @@
 // live in session storage, which outlives the service worker but not the
 // browser, like tab ids themselves.
 
-export const DEFAULT_PORT = 47821;
+export const DEFAULT_PORT = 47831;
 
 const SHARED = "sharedTabs";
 const CURRENT = "currentTab";

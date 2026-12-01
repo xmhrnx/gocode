@@ -32,7 +32,7 @@ newer.
 
 ## How it connects
 
-GoCode listens on `ws://127.0.0.1:47821/browser` (Settings → Browser, where
+GoCode listens on `ws://127.0.0.1:47831/browser` (Settings → Browser, where
 it can be turned off or moved to another port; set the same port in the
 popup). The connection never leaves your computer, and the app only accepts
 browser extensions, so websites can't connect to it.

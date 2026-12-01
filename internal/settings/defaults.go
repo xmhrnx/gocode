@@ -22,7 +22,7 @@ func Default() Settings {
 		Network:   Network{RequestTimeoutSeconds: 300, MaxRetries: 3},
 		WebSearch: WebSearch{Results: 5},
 		Sounds:    Sounds{Enabled: true, Done: true, Permission: true, Errors: true, Volume: 60},
-		Browser:   Browser{Enabled: true, Port: 47821},
+		Browser:   Browser{Enabled: true, Port: 47831},
 		Phone:     Phone{Port: 47822},
 	}
 }
