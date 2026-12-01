@@ -35,11 +35,15 @@ type link struct {
 	view     wire.ChatView
 	cancel   context.CancelFunc
 	revision int
+	// copies are this device's copies of the desktop's chats, and sync
+	// how far fetching them is.
+	copies *copies
+	sync   syncState
 }
 
 // openLink starts connecting to d.
 func openLink(app *App, d client.Desktop) *link {
-	l := &link{app: app, desktop: d}
+	l := &link{app: app, desktop: d, copies: loadCopies(d.Key)}
 	l.connect()
 	return l
 }
@@ -80,11 +84,15 @@ func (l *link) connect() {
 // asks for what is shown, and follows the pushes.
 func (l *link) opened(ctx context.Context, s *client.Session, desk client.Desktop) {
 	l.session, l.state, l.route = s, linkOpen, s.Route
+	l.sync = syncState{}
 	if desk.LastAddr != l.desktop.LastAddr {
 		l.desktop.LastAddr = desk.LastAddr
 		l.app.store.put(l.desktop)
 	}
 	l.refresh()
+	if l.watching != "" {
+		request(l, wire.TypeList, nil, l.gotList) // the sync needs the list
+	}
 	go func() {
 		for {
 			select {
@@ -122,7 +130,7 @@ func (l *link) fail(ctx context.Context, err error) {
 // refresh asks again for what is shown.
 func (l *link) refresh() {
 	if l.watching == "" {
-		request(l, wire.TypeList, nil, func(list wire.ChatList) { l.chats = list })
+		request(l, wire.TypeList, nil, l.gotList)
 		return
 	}
 	id := l.watching
@@ -146,7 +154,10 @@ func (l *link) watch(id string) {
 func (l *link) apply(env wire.Envelope) {
 	switch env.Type {
 	case wire.TypeChats:
-		_ = decode(env.Body, &l.chats)
+		var list wire.ChatList
+		if decode(env.Body, &list) == nil {
+			l.gotList(list)
+		}
 	case wire.TypeChat:
 		var v wire.ChatView
 		if decode(env.Body, &v) == nil && v.ID == l.watching {

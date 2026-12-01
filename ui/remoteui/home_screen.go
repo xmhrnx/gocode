@@ -12,13 +12,16 @@ import (
 type homeScreen struct {
 	app    *App
 	pair   *giode.ButtonElement
+	allow  *giode.ButtonElement
 	rows   map[string]*desktopRow
 	scroll giode.Element
 }
 
 func newHomeScreen(a *App) *homeScreen {
 	h := &homeScreen{app: a, rows: map[string]*desktopRow{}}
-	h.pair = wideButton("Pair with a desktop", func() { a.pairing.reset(); a.router.Push("/pair") })
+	h.pair = wideButton("Pair with a computer", func() { a.pairing.reset(); a.router.Push("/pair") })
+	h.allow = giode.Button("Let another device control this computer", giode.Styles{Width: -1, BorderColor: theme.Border,
+		Color: theme.Text, BorderRadius: 10, Padding: giode.SymmetricInset(18, 12)}).Variant(giode.VariantOutlined).OnClick(func() { a.router.Push("/host"); a.hostPair.start() })
 	h.scroll = giode.Scroll(h.list, giode.Styles{Width: -1, Height: -1})
 	return h
 }
@@ -32,12 +35,16 @@ func (h *homeScreen) Layout(gtx giode.Context) giode.Dimensions {
 	case h.app.loadErr != "":
 		body = note("triangle-alert", "Can't start", h.app.loadErr)
 	case len(h.app.store.desktops) == 0:
-		body = note("monitor", "No desktops yet",
-			"In GoCode on the computer you want to control, open Settings → Remote access, turn it on and choose “Pair a device”. Then pair here with the code it shows.")
+		body = note("monitor", "No computers yet",
+			"On the computer you want to control, open GoCode's Remote page (the screen button in the title bar) and choose “Let another device control this computer”. Then choose “Pair with a computer” here and type the code it shows.")
 	}
-	return screen(nil, "GoCode", "Your desktops", nil,
+	buttons := []giode.Element{giode.Box(giode.Styles{Width: -1}, h.pair)}
+	if h.app.host != nil {
+		buttons = append(buttons, giode.Box(giode.Styles{Width: -1}, h.allow))
+	}
+	return screen(nil, "Remote", "Computers you control from here", nil,
 		body,
-		giode.Row(giode.Styles{Width: -1, Padding: giode.SymmetricInset(16, 14)}, giode.Box(giode.Styles{Width: -1}, h.pair)),
+		giode.Stack(giode.Styles{Width: -1, Gap: 8, Padding: giode.SymmetricInset(16, 14)}, buttons...),
 	).Layout(gtx)
 }
 
@@ -69,7 +76,10 @@ func newDesktopRow(a *App, key string) *desktopRow {
 			a.openDesktop(*d)
 		}
 	})
-	r.forget = components.NewIconButton("trash-2", "Forget this desktop", func() { a.store.remove(key) }).SetSize(16)
+	r.forget = components.NewIconButton("trash-2", "Forget this desktop", func() {
+		a.store.remove(key)
+		loadCopies(key).forget()
+	}).SetSize(16)
 	return r
 }
 

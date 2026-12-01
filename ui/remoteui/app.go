@@ -19,30 +19,39 @@ type App struct {
 	toasts *toaster.Toaster
 	// link is the desktop being shown, or nil on the home screen.
 	link *link
+	// host is this computer's own remote access, or nil on a phone.
+	host HostAccess
 	// ready is false until the phone's identity is loaded; loadErr says
 	// why it couldn't be.
 	ready   bool
 	loadErr string
 
-	home    *homeScreen
-	pairing *pairScreen
-	chats   *chatsScreen
-	chat    *chatScreen
+	home     *homeScreen
+	pairing  *pairScreen
+	chats    *chatsScreen
+	chat     *chatScreen
+	newChat  *startScreen
+	hostPair *hostPairScreen
 }
 
-// New builds the app on gapp.
-func New(gapp *giode.App) *App {
-	a := &App{gapp: gapp, store: store{desktops: loadDesktops()}}
+// New builds the app on gapp; host is this computer's own remote access,
+// nil on phones.
+func New(gapp *giode.App, host HostAccess) *App {
+	a := &App{gapp: gapp, host: host, store: store{desktops: loadDesktops()}}
 	a.toasts = giode.Toaster().Placement(giode.ToastBottomCenter).Max(2).Inset(giode.Inset{Bottom: 90})
 	a.home = newHomeScreen(a)
 	a.pairing = newPairScreen(a)
 	a.chats = newChatsScreen(a)
 	a.chat = newChatScreen(a)
+	a.newChat = newStartScreen(a)
+	a.hostPair = newHostPairScreen(a)
 	a.router = giode.NewRouter(
 		giode.Route{Path: "/", View: func() giode.Element { return a.home }},
 		giode.Route{Path: "/pair", View: func() giode.Element { return a.pairing }},
 		giode.Route{Path: "/desktop", View: func() giode.Element { return a.chats }},
 		giode.Route{Path: "/chat", View: func() giode.Element { return a.chat }},
+		giode.Route{Path: "/new", View: func() giode.Element { return a.newChat }},
+		giode.Route{Path: "/host", View: func() giode.Element { return a.hostPair }},
 	)
 	go func() {
 		key, err := loadIdentity()
@@ -83,6 +92,7 @@ func (a *App) openDesktop(d client.Desktop) {
 // closeDesktop ends the connection when the home screen shows again.
 func (a *App) closeDesktop() {
 	if a.link != nil {
+		a.link.copies.save()
 		a.link.close()
 		a.link = nil
 	}

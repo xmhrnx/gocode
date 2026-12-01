@@ -34,7 +34,7 @@ func New(services *core.Services) *Root {
 	r.workspace = workspace.New(workspace.Factory{
 		Chat:     func(workDir, prompt string) core.Tab { return chat.New(services, workDir, prompt) },
 		Settings: func(category string) core.Tab { return settingsview.New(services, category) },
-		Remote:   func() core.Tab { return remoteui.NewTab(services.App) },
+		Remote:   func() core.Tab { return remoteui.NewTab(services.App, hostAccess{services}) },
 	})
 	services.SetOpenFactory(r.workspace)
 	r.history = history.New(services, func(sess *session.Session) { r.workspace.Open(chat.Open(services, sess)) })

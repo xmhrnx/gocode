@@ -72,10 +72,6 @@ func (c *tabChip) content(state giode.PressState) giode.Element {
 	)
 }
 
-// minTitleWidth is the narrowest a title is shown; narrower, the tab
-// shows only its icon.
-const minTitleWidth = 16
-
 // title is the tab's title, as wide as the strip allows.
 func (c *tabChip) title(text, color string) giode.Element {
 	if c.strip.titleWidth < minTitleWidth {

@@ -9,16 +9,26 @@ import (
 	"gocode/ui/theme"
 )
 
-// chatsScreen is a desktop's open chats.
+// chatsScreen is a desktop's chats: live while connected, else this
+// device's copies.
 type chatsScreen struct {
 	app    *App
 	back   *components.IconButton
+	add    *components.IconButton
 	rows   map[string]*giode.PressableElement
 	scroll giode.Element
 }
 
 func newChatsScreen(a *App) *chatsScreen {
 	c := &chatsScreen{app: a, back: backButton(a), rows: map[string]*giode.PressableElement{}}
+	c.add = components.NewIconButton("plus", "New chat on this computer", func() {
+		if a.link != nil && a.link.state == linkOpen {
+			a.newChat.reset()
+			a.router.Push("/new")
+		} else {
+			a.toast("Connect to the computer to start a chat.")
+		}
+	}).SetSize(20)
 	c.scroll = giode.Scroll(c.list, giode.Styles{Width: -1, Height: -1})
 	return c
 }
@@ -31,17 +41,18 @@ func (c *chatsScreen) Layout(gtx giode.Context) giode.Dimensions {
 	if l.watching != "" {
 		giode.AfterLayout(func() { l.watch("") }) // back from a chat
 	}
-	return screen(c.back, l.desktop.Name, linkLabel(l), nil, c.body(l)).Layout(gtx)
+	return screen(c.back, l.desktop.Name, l.syncLabel(), c.add, c.body(l)).Layout(gtx)
 }
 
 func (c *chatsScreen) body(l *link) giode.Element {
 	switch {
+	case len(l.chatList()) > 0:
 	case l.state == linkConnecting:
 		return note("loader-circle", "Connecting…", "Looking for "+l.desktop.Name+" on this network"+relayNote(l.desktop)+".")
 	case l.state == linkFailed:
 		return note("circle-x", "Can't reach "+l.desktop.Name, l.err+" Trying again…")
-	case len(l.chats.Chats) == 0:
-		return note("message-square", "No chats", "Chats open on the desktop show here once something was sent in them.")
+	default:
+		return note("message-square", "No chats", "Chats on "+l.desktop.Name+" that it shares with this device show here. Start one with +.")
 	}
 	return giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, c.scroll)
 }
@@ -52,7 +63,7 @@ func (c *chatsScreen) list() giode.Element {
 		return giode.Box(giode.Styles{})
 	}
 	var rows []giode.Element
-	for _, chat := range l.chats.Chats {
+	for _, chat := range l.chatList() {
 		press, ok := c.rows[chat.ID]
 		if !ok {
 			id := chat.ID
@@ -65,7 +76,7 @@ func (c *chatsScreen) list() giode.Element {
 			})
 			c.rows[chat.ID] = press
 		}
-		rows = append(rows, press)
+		rows = append(rows, giode.Box(giode.Styles{Width: -1}, press))
 	}
 	return giode.Stack(giode.Styles{Width: -1, Gap: 8, Padding: giode.SymmetricInset(12, 4)}, rows...)
 }
@@ -73,7 +84,7 @@ func (c *chatsScreen) list() giode.Element {
 func (c *chatsScreen) row(id string, state giode.PressState) giode.Element {
 	var chat wire.ChatSummary
 	if l := c.app.link; l != nil {
-		for _, ch := range l.chats.Chats {
+		for _, ch := range l.chatList() {
 			if ch.ID == id {
 				chat = ch
 			}

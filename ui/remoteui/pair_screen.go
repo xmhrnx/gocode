@@ -94,10 +94,10 @@ func (p *pairScreen) Layout(gtx giode.Context) giode.Dimensions {
 	case p.err != "":
 		status = giode.Text(p.err, giode.Styles{Color: theme.Danger, FontSize: theme.Sizes.Small})
 	}
-	return screen(p.back, "Pair with a desktop", "", nil,
+	return screen(p.back, "Pair with a computer", "", nil,
 		giode.Stack(giode.Styles{Width: -1, Gap: 14, Padding: giode.SymmetricInset(16, 12)},
-			giode.Text("In GoCode on the computer you want to control, open Settings → Remote access and choose “Pair a device”. Type the code it shows. "+
-				"For pairing, this device must be on the same network as that computer.", giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small}),
+			giode.Text("On the computer you want to control, open GoCode's Remote page and choose “Let another device control this computer” "+
+				"(or Settings → Remote access → Pair a device). Type the code it shows. For pairing, this device must be on the same network as that computer.", giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small}),
 			giode.Box(giode.Styles{Width: -1}, p.code),
 			giode.Box(giode.Styles{Width: -1}, p.submit),
 			status,

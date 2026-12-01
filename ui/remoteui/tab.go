@@ -10,8 +10,9 @@ import (
 // GoCode on another computer.
 type Tab struct{ app *App }
 
-// NewTab returns the remote control as a tab of gapp's window.
-func NewTab(gapp *giode.App) *Tab { return &Tab{app: New(gapp)} }
+// NewTab returns the remote control as a tab of gapp's window; host is
+// this computer's own remote access, for pairing devices that control it.
+func NewTab(gapp *giode.App, host HostAccess) *Tab { return &Tab{app: New(gapp, host)} }
 
 // Title implements core.Tab.
 func (t *Tab) Title() string { return "Remote" }

@@ -23,5 +23,5 @@ func run() error {
 	theme.Apply(theme.SystemID)
 	theme.SetBaseSize(15, 13)
 	app := giode.New(giode.Config{Title: "GoCode", Background: "theme.background", Icon: assets.AppIcon})
-	return app.Run(remoteui.New(app).View)
+	return app.Run(remoteui.New(app, nil).View)
 }

@@ -46,7 +46,7 @@ func (c *chatScreen) view() wire.ChatView {
 	if c.app.link == nil {
 		return wire.ChatView{}
 	}
-	return c.app.link.view
+	return c.app.link.shownView()
 }
 
 func (c *chatScreen) count() int { return len(c.view().Rows) }
@@ -76,6 +76,10 @@ func (c *chatScreen) sendPrompt() {
 	if text == "" || l == nil || l.watching == "" {
 		return
 	}
+	if l.state != linkOpen {
+		l.app.toast("Not connected: this is the copy on this device.")
+		return
+	}
 	l.act(wire.TypeSend, wire.Send{Chat: l.watching, Text: text})
 	c.field.SetText("")
 }
@@ -91,7 +95,7 @@ func (c *chatScreen) Layout(gtx giode.Context) giode.Dimensions {
 	if l == nil {
 		return giode.Dimensions{}
 	}
-	view := l.view
+	view := l.shownView()
 	title := view.Title
 	if title == "" {
 		title = "Chat"
