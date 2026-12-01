@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"gocode/internal/browser"
+	"gocode/internal/integrations"
 	"gocode/internal/secrets"
 	"gocode/internal/skills"
 	"gocode/internal/tools"
@@ -14,16 +15,19 @@ import (
 
 // toolRegistry returns the tools for a run: the built-in ones, web search
 // when a service is set up, the browser when its bridge is on, the skill
-// loader, and the tools of the connected MCP servers.
+// loader and the app opener. MCP servers' tools are added at every step
+// (liveTools), as apps the agent opens bring theirs.
 func (c *ChatTab) toolRegistry() *tools.Registry {
-	all := append(tools.Builtin(), skills.NewTool(c.skillLister()))
+	all := append(c.builtinTools(), skills.NewTool(c.skillLister()))
 	if search, ok := c.webSearchTool(); ok {
 		all = append(all, search)
 	}
 	if c.services.Settings.Browser.Enabled {
 		all = append(all, browser.Tool{Bridge: c.services.Browser})
 	}
-	all = append(all, c.services.MCP.Tools()...)
+	if open, ok := c.openAppTool(); ok {
+		all = append(all, open)
+	}
 	return tools.NewRegistry(all...)
 }
 
@@ -57,4 +61,19 @@ func (c *ChatTab) skillLister() func() []skills.Skill {
 		found, _ := skills.Discover(userDir, workDir) // broken skills are shown in Settings → Skills
 		return skills.Enabled(found, disabled)
 	}
+}
+
+// builtinTools are the built-in tools, with downloads handed to
+// GoDownload when it can take them.
+func (c *ChatTab) builtinTools() []tools.Tool {
+	builtin := tools.Builtin()
+	services := c.services
+	allowed := !slices.Contains(services.Settings.Integrations.Disabled, "godownload") // read here, on the UI goroutine
+	for i, t := range builtin {
+		if _, ok := t.(tools.DownloadFile); ok {
+			builtin[i] = tools.DownloadFile{Via: integrations.GoDownload{Runner: services.Apps, Tools: services.MCP.Tools,
+				Allowed: func() bool { return allowed }}}
+		}
+	}
+	return builtin
 }

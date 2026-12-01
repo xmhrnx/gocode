@@ -12,6 +12,7 @@ import (
 
 	"gocode/internal/browser"
 	"gocode/internal/catalog"
+	"gocode/internal/integrations"
 	"gocode/internal/mcp"
 	"gocode/internal/remote/host"
 	"gocode/internal/secrets"
@@ -35,6 +36,9 @@ type Services struct {
 	// Browser is the bridge to the browser extension; safe from any
 	// goroutine.
 	Browser *browser.Bridge
+	// Apps starts the user's other Giode apps for the agent; safe from
+	// any goroutine.
+	Apps *integrations.Runner
 	// Phone serves the GoCode mobile app; safe from any goroutine. Nil
 	// in tests.
 	Phone *host.Host

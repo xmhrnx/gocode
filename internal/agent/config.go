@@ -11,7 +11,11 @@ type Config struct {
 	Model  string
 	System string
 	// Tools is nil for a plain chat without tools.
-	Tools       *tools.Registry
+	Tools *tools.Registry
+	// LiveTools, when set, returns tools that can come and go during a
+	// run, such as those of MCP servers and apps started meanwhile; they
+	// are added to Tools at every step.
+	LiveTools   func() []tools.Tool
 	ToolEnabled func(tools.Tool) bool
 	Env         tools.Env
 	Permissions *Permissions

@@ -22,6 +22,8 @@ type Settings struct {
 	Skills     Skills             `json:"skills"`
 	Browser    Browser            `json:"browser"`
 	Phone      Phone              `json:"phone"`
+	// Integrations are the other Giode apps GoCode can use.
+	Integrations Integrations `json:"integrations"`
 }
 
 // General holds app-wide behavior.

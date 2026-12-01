@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"fmt"
+	"gocode/internal/tools"
 
 	"gocode/internal/llm"
 )
@@ -14,6 +15,8 @@ type runner struct {
 	added   []llm.Message
 	emit    func(Event)
 	guard   loopGuard
+	// base is the run's fixed tools, which LiveTools are added to.
+	base *tools.Registry
 	// lastInputTokens is the size of the last request, which tells when
 	// the conversation nears the context window.
 	lastInputTokens int
@@ -29,13 +32,16 @@ func Run(ctx context.Context, cfg Config, history []llm.Message, emit func(Event
 	if cfg.Subagents && cfg.Tools != nil {
 		cfg.Tools = cfg.Tools.With(taskTool{parent: cfg})
 	}
-	r := &runner{cfg: cfg, history: history, emit: emit}
+	r := &runner{cfg: cfg, history: history, emit: emit, base: cfg.Tools}
 	err := r.loop(ctx)
 	return r.added, err
 }
 
 func (r *runner) loop(ctx context.Context) error {
 	for step := 0; r.cfg.MaxSteps <= 0 || step < r.cfg.MaxSteps; step++ {
+		if r.base != nil && r.cfg.LiveTools != nil {
+			r.cfg.Tools = r.base.With(r.cfg.LiveTools()...)
+		}
 		if r.cfg.needsCompaction(r.lastInputTokens) {
 			if err := r.compact(ctx); err != nil {
 				return err

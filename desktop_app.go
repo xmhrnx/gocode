@@ -5,6 +5,7 @@ package main
 import (
 	"image"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"gocode/assets"
 	"gocode/internal/browser"
 	"gocode/internal/catalog"
+	"gocode/internal/integrations"
 	"gocode/internal/mcp"
 	"gocode/internal/remote/host"
 	"gocode/internal/secrets"
@@ -46,12 +48,16 @@ func run() error {
 	services.Toasts = giode.Toaster().Placement(giode.ToastBottomEnd).Max(3).Inset(giode.Inset{Bottom: 120, Right: 16})
 	services.Models = catalog.NewModelStore(services.Keys, services.HTTP, func() { app.Post(func() {}) })
 	services.MCP.OnChange(func() { app.Post(func() {}) })
-	services.MCP.Sync(services.Settings.MCPServers)
+	syncMCP := func() {
+		services.MCP.Sync(append(slices.Clone(services.Settings.MCPServers), services.Apps.Servers()...))
+	}
+	services.Apps.OnChange(func() { app.Post(syncMCP) })
+	syncMCP()
 	services.Browser.OnChange(func() { app.Post(func() {}) })
 	syncBrowser := func() { services.Browser.Sync(services.Settings.Browser.Enabled, services.Settings.Browser.Port) }
 	syncBrowser()
 	services.OnSettingsChanged(func() {
-		services.MCP.Sync(services.Settings.MCPServers)
+		syncMCP()
 		syncBrowser()
 	})
 	defer services.MCP.Close()
@@ -112,6 +118,7 @@ func newServices(dir string) (*core.Services, error) {
 		Sessions:  session.Store{Dir: filepath.Join(dir, "sessions")},
 		HTTP:      platform.NewHTTPClient(timeout),
 		MCP:       mcp.NewManager(),
+		Apps:      integrations.NewRunner(),
 		Browser:   browser.New(),
 		SkillsDir: filepath.Join(dir, "skills"),
 		TabsPath:  filepath.Join(dir, "tabs.json"),

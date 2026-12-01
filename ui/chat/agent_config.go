@@ -51,6 +51,7 @@ func (c *ChatTab) agentConfig() agent.Config {
 		disabled := slices.Clone(cfg.DisabledTools)
 		c.registry = c.toolRegistry()
 		run.Tools = c.registry
+		run.LiveTools = c.services.MCP.Tools
 		run.ToolEnabled = func(t tools.Tool) bool { return !slices.Contains(disabled, t.Spec().Name) }
 		run.Subagents = !slices.Contains(disabled, agent.TaskToolName)
 	}

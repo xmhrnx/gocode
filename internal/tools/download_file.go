@@ -19,6 +19,19 @@ type DownloadFile struct {
 	// Client sends the request; nil uses http.DefaultClient. It should
 	// have no overall timeout: large files take long.
 	Client *http.Client
+	// Via, when set, may hand the download to a download manager; it
+	// reports false when it can't, and the tool downloads itself.
+	Via Downloader
+}
+
+// Downloader is a download manager the tool can hand a download to.
+type Downloader interface {
+	// Download saves url to the file at path, reporting the bytes done
+	// and the total (0 when unknown). handled is false when the manager
+	// can't take it, and nothing was done.
+	Download(ctx context.Context, url, path string, report func(done, total int64)) (handled bool, err error)
+	// Name names the manager for the result, e.g. "GoDownload".
+	Name() string
 }
 
 type downloadArgs struct {
@@ -77,6 +90,20 @@ func (t DownloadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Res
 	abs, err := resolvePath(env, args.Path)
 	if err != nil {
 		return Errorf("%v", err)
+	}
+	if t.Via != nil {
+		counter := &progressCounter{env: env}
+		handled, err := t.Via.Download(ctx, args.URL, abs, func(done, total int64) {
+			counter.done, counter.total = done, total
+			counter.report(false)
+		})
+		if handled {
+			if err != nil {
+				return Errorf("%s couldn't download it: %v", t.Via.Name(), err)
+			}
+			counter.report(true)
+			return Result{Output: fmt.Sprintf("Downloaded %s to %s with %s.", byteCount(fileSize(abs)), displayPath(env, abs), t.Via.Name())}
+		}
 	}
 	size, err := t.download(ctx, env, args.URL, abs)
 	if err != nil {
@@ -163,4 +190,12 @@ func byteCount(n int64) string {
 		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
 	}
 	return fmt.Sprintf("%.2f GB", float64(n)/(1<<30))
+}
+
+// fileSize is the size of the file at path, 0 when it can't be read.
+func fileSize(path string) int64 {
+	if info, err := os.Stat(path); err == nil {
+		return info.Size()
+	}
+	return 0
 }

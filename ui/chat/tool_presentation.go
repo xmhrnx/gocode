@@ -12,7 +12,7 @@ var toolIcons = map[string]string{
 	"read_file": "file-text", "write_file": "file-plus", "edit_file": "file-pen-line",
 	"list_dir": "list-tree", "glob": "folder-open", "grep": "text-search",
 	"bash": "terminal", "web_fetch": "globe", "web_search": "search", "todo_write": "list-todo",
-	"download_file": "download", "task": "bot", "skill": "sparkles", "browser": "app-window",
+	"download_file": "download", "open_app": "app-window", "task": "bot", "skill": "sparkles", "browser": "app-window",
 }
 
 func toolIcon(name string) string {
@@ -30,6 +30,11 @@ func (c *ChatTab) toolSummary(name string, args json.RawMessage) string {
 	}
 	if tool, ok := c.registry.Lookup(name); ok {
 		return tool.Summary(args)
+	}
+	for _, tool := range c.services.MCP.Tools() { // MCP tools join during runs
+		if tool.Spec().Name == name {
+			return tool.Summary(args)
+		}
 	}
 	return name
 }
