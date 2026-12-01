@@ -35,8 +35,8 @@ type activeRun struct {
 	// the time beside it, instead of every frame.
 	shownRate   float64
 	shownSecond int
-	status        string
-	ask           *pendingPermission
+	status      string
+	ask         *pendingPermission
 	// progress holds what running tool calls reported, by call ID.
 	progress map[string]*callProgress
 	// subagents holds the progress of running tasks, by task call ID.

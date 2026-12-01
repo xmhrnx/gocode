@@ -1,6 +1,7 @@
 package wire
 
-// ChatList is the desktop's open chats.
+// ChatList is every chat the desktop shares with the device asking, open
+// in a tab or saved, newest first.
 type ChatList struct {
 	Desktop string        `json:"desktop"`
 	Chats   []ChatSummary `json:"chats"`
@@ -14,6 +15,11 @@ type ChatSummary struct {
 	Busy   bool   `json:"busy"`
 	// Waiting is true while the agent waits for a permission answer.
 	Waiting bool `json:"waiting"`
+	// Open is true while the chat is open in a tab on the desktop.
+	Open bool `json:"open,omitempty"`
+	// Updated is when the chat last changed, in Unix milliseconds: a
+	// device whose copy is as new has nothing to fetch.
+	Updated int64 `json:"updated"`
 }
 
 // ChatView is what a phone shows of a chat: its latest rows and, while

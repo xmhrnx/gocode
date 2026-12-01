@@ -20,6 +20,7 @@ type header struct {
 	tab     *ChatTab
 	folder  *components.PillButton
 	open    *components.IconButton
+	share   *shareMenu
 	compact *components.IconButton
 }
 
@@ -27,6 +28,7 @@ func newHeader(tab *ChatTab) *header {
 	h := &header{tab: tab}
 	h.folder = components.NewPillButton("folder", "Change the project folder", h.pickFolder)
 	h.open = components.NewIconButton("folder-open", "Open the folder in the file manager", h.openFolder).SetSize(15)
+	h.share = newShareMenu(tab)
 	h.compact = components.NewIconButton("layers", "Compact the conversation: summarize it so the model has room again", tab.compactNow).SetSize(15)
 	return h
 }
@@ -39,6 +41,7 @@ func (h *header) Layout(gtx giode.Context) giode.Dimensions {
 		h.openButton(),
 		giode.Box(giode.Styles{FlexGrow: 1}),
 		contextLabel(h.tab),
+		h.share,
 		usageLabel(h.tab),
 		h.compact,
 	).Layout(gtx)
@@ -86,6 +89,9 @@ func (h *header) pickFolder() {
 		})
 	}()
 }
+
+// ShortPath shows a path with the home folder as "~".
+func ShortPath(path string) string { return shortPath(path) }
 
 // shortPath shows a path with the home folder as "~".
 func shortPath(path string) string {

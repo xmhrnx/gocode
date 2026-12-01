@@ -15,6 +15,8 @@ func phoneEntries(s *core.Services) []entry {
 		{title: "Let other devices connect", description: "Follow and steer this computer's chats from your phone or another computer running GoCode: see the agent work, send prompts, stop it and answer permission requests. " +
 			"Only devices you pair can connect, over a channel encrypted end to end. No account is needed.",
 			keywords: "phone mobile laptop computer remote control app android ios pair connect", control: switchControl(s, &p.Enabled)},
+		{title: "Share chats by default", description: "Paired devices see every chat on this computer and can start new ones. Turn it off to share only the chats you pick, with the share button above a chat. Either way, a chat's share button can keep it from every device or limit it to some.",
+			keywords: "phone mobile remote share chats default devices privacy", control: switchControl(s, &p.ShareChats)},
 		{title: "Port", description: "Where GoCode listens for paired devices on your local network.",
 			keywords: "phone mobile remote port", control: number(s, &p.Port, 1024, 65535)},
 		{title: "Relay address", description: "Lets a device away from home reach this computer while one of its chats is working, through a relay you run on Cloudflare (see relay/README.md in GoCode's source). Pair devices again after changing it. Empty: the local network only.",

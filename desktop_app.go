@@ -56,7 +56,7 @@ func run() error {
 	})
 	defer services.MCP.Close()
 	defer services.Browser.Close()
-	phoneErr := startPhoneHost(services, dir, func() []core.Tab { return root.Tabs() })
+	phoneErr := startPhoneHost(services, dir, func() phone.Windows { return root })
 	if services.Phone != nil {
 		defer services.Phone.Close()
 	}
@@ -75,7 +75,7 @@ func run() error {
 
 // startPhoneHost sets up remote access: the desktop's identity, the
 // paired phones, and listening as the settings say.
-func startPhoneHost(services *core.Services, dir string, tabs func() []core.Tab) error {
+func startPhoneHost(services *core.Services, dir string, windows func() phone.Windows) error {
 	key, room, err := phone.LoadIdentity(services.Keys)
 	if err != nil {
 		return err
@@ -86,7 +86,7 @@ func startPhoneHost(services *core.Services, dir string, tabs func() []core.Tab)
 	}
 	name := phone.DesktopName()
 	services.Phone = host.New(host.Config{Name: name, Key: key, Devices: devices, Room: room,
-		Controller: phone.NewController(services.App, name, tabs)})
+		Controller: phone.NewController(services, name, windows)})
 	services.Phone.OnChange(func() { services.App.Post(func() {}) })
 	sync := func() {
 		p := services.Settings.Phone

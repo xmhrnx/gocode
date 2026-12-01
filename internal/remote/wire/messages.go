@@ -29,7 +29,20 @@ const (
 	TypeStop = "stop"
 	// TypeDecide (Decide) answers a chat's permission request.
 	TypeDecide = "decide"
+	// TypeFetch (ChatRef) asks for a whole chat, for a device's copy; the
+	// reply is a ChatView with every row.
+	TypeFetch = "fetch"
+	// TypeNew (NewChat) starts a chat on the desktop; the reply is its
+	// ChatRef.
+	TypeNew = "new"
 )
+
+// NewChat starts a chat with a first prompt, in a folder on the desktop
+// ("" for a new one in its projects folder).
+type NewChat struct {
+	Folder string `json:"folder,omitempty"`
+	Text   string `json:"text"`
+}
 
 // Messages the desktop sends.
 const (

@@ -123,9 +123,12 @@ func (s *session) readLoop() {
 	}
 }
 
+// device is the phone's key, as the controller knows devices.
+func (s *session) device() string { return secure.EncodeKey(s.conn.Peer) }
+
 // handle carries out one request and returns its result.
 func (s *session) handle(req wire.Envelope) (json.RawMessage, error) {
-	ctl := s.h.cfg.Controller
+	ctl, device := s.h.cfg.Controller, s.device()
 	var err error
 	switch req.Type {
 	case wire.TypeList:
@@ -136,9 +139,9 @@ func (s *session) handle(req wire.Envelope) (json.RawMessage, error) {
 		if err := json.Unmarshal(req.Body, &ref); err != nil {
 			return nil, err
 		}
-		view, ok := ctl.Chat(ref.Chat)
+		view, ok := ctl.Chat(device, ref.Chat, false)
 		if !ok {
-			return nil, errors.New("that chat isn't open on the desktop any more")
+			return nil, errors.New("that chat is gone, or not shared with this device")
 		}
 		data, err := json.Marshal(view)
 		s.watch(ref.Chat, data)
@@ -149,18 +152,39 @@ func (s *session) handle(req wire.Envelope) (json.RawMessage, error) {
 	case wire.TypeSend:
 		var msg wire.Send
 		if err = json.Unmarshal(req.Body, &msg); err == nil {
-			err = ctl.Send(msg.Chat, msg.Text)
+			err = ctl.Send(device, msg.Chat, msg.Text)
 		}
 	case wire.TypeStop:
 		var ref wire.ChatRef
 		if err = json.Unmarshal(req.Body, &ref); err == nil {
-			err = ctl.Stop(ref.Chat)
+			err = ctl.Stop(device, ref.Chat)
 		}
 	case wire.TypeDecide:
 		var d wire.Decide
 		if err = json.Unmarshal(req.Body, &d); err == nil {
-			err = ctl.Decide(d)
+			err = ctl.Decide(device, d)
 		}
+	case wire.TypeFetch:
+		var ref wire.ChatRef
+		if err := json.Unmarshal(req.Body, &ref); err != nil {
+			return nil, err
+		}
+		view, ok := ctl.Chat(device, ref.Chat, true)
+		if !ok {
+			return nil, errors.New("that chat isn't shared with this device")
+		}
+		return json.Marshal(view)
+	case wire.TypeNew:
+		var c wire.NewChat
+		if err := json.Unmarshal(req.Body, &c); err != nil {
+			return nil, err
+		}
+		id, err := ctl.New(device, c)
+		if err != nil {
+			return nil, err
+		}
+		s.h.Changed()
+		return json.Marshal(wire.ChatRef{Chat: id})
 	default:
 		return nil, errors.New("unknown request " + req.Type)
 	}
@@ -169,7 +193,7 @@ func (s *session) handle(req wire.Envelope) (json.RawMessage, error) {
 }
 
 func (s *session) marshalChats() (json.RawMessage, error) {
-	data, err := json.Marshal(s.h.cfg.Controller.Chats())
+	data, err := json.Marshal(s.h.cfg.Controller.Chats(s.device()))
 	s.mu.Lock()
 	s.last, s.lastPush = data, time.Now()
 	s.mu.Unlock()
@@ -214,9 +238,9 @@ func (s *session) push(watching string) error {
 	ctl := s.h.cfg.Controller
 	kind, view := wire.TypeChats, any(nil)
 	if watching == listWatch {
-		view = ctl.Chats()
+		view = ctl.Chats(s.device())
 	} else {
-		v, ok := ctl.Chat(watching)
+		v, ok := ctl.Chat(s.device(), watching, false)
 		if !ok {
 			return nil
 		}

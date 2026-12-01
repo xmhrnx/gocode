@@ -65,6 +65,16 @@ func (w *Workspace) OpenRemote() {
 	w.remoteID = w.nextID
 }
 
+// AddBehind opens tab after the others without showing it, for chats a
+// remote device opens: the user here stays where they are.
+func (w *Workspace) AddBehind(tab core.Tab) {
+	w.nextID++
+	w.entries = append(w.entries, entry{id: w.nextID, tab: tab})
+	if w.onChange != nil {
+		w.onChange()
+	}
+}
+
 // Add opens tab and shows it.
 func (w *Workspace) Add(tab core.Tab) {
 	w.nextID++

@@ -100,6 +100,22 @@ func (r *Root) DropFiles(paths []string) {
 // Tabs returns the open tabs, for remote access.
 func (r *Root) Tabs() []core.Tab { return r.workspace.Tabs() }
 
+// OpenSaved opens a saved chat in a tab behind the current one, for
+// remote access.
+func (r *Root) OpenSaved(sess *session.Session) core.Tab {
+	tab := chat.Open(r.services, sess)
+	r.workspace.AddBehind(tab)
+	return tab
+}
+
+// NewChat opens a new chat in folder behind the current tab, for remote
+// access.
+func (r *Root) NewChat(folder string) core.Tab {
+	tab := chat.New(r.services, folder, "")
+	r.workspace.AddBehind(tab)
+	return tab
+}
+
 func (r *Root) View() giode.Element {
 	r.registerShortcuts()
 	if r.services.Phone != nil {

@@ -27,13 +27,13 @@ type fakeDesktop struct {
 	busy bool
 }
 
-func (f *fakeDesktop) Chats() wire.ChatList {
+func (f *fakeDesktop) Chats(string) wire.ChatList {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return wire.ChatList{Desktop: "Desk", Chats: []wire.ChatSummary{{ID: "c1", Title: "Fix bug", Busy: f.busy}}}
 }
 
-func (f *fakeDesktop) Chat(id string) (wire.ChatView, bool) {
+func (f *fakeDesktop) Chat(_, id string, _ bool) (wire.ChatView, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if id != "c1" {
@@ -46,7 +46,7 @@ func (f *fakeDesktop) Chat(id string) (wire.ChatView, bool) {
 	return view, true
 }
 
-func (f *fakeDesktop) Send(id, text string) error {
+func (f *fakeDesktop) Send(_, id, text string) error {
 	f.mu.Lock()
 	f.sent = append(f.sent, text)
 	f.busy = true
@@ -54,8 +54,11 @@ func (f *fakeDesktop) Send(id, text string) error {
 	return nil
 }
 
-func (f *fakeDesktop) Stop(string) error        { return nil }
-func (f *fakeDesktop) Decide(wire.Decide) error { return errors.New("nothing to decide") }
+func (f *fakeDesktop) Stop(string, string) error        { return nil }
+func (f *fakeDesktop) Decide(string, wire.Decide) error { return errors.New("nothing to decide") }
+func (f *fakeDesktop) New(_ string, c wire.NewChat) (string, error) {
+	return "c2", f.Send("", "c2", c.Text)
+}
 
 func freePort(t *testing.T) int {
 	t.Helper()

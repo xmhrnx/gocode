@@ -12,4 +12,7 @@ type Phone struct {
 	// Relay is the relay Worker's address, for phones away from home;
 	// empty for the local network only.
 	Relay string `json:"relay"`
+	// ShareChats shares chats with every paired device unless a chat
+	// says otherwise.
+	ShareChats bool `json:"share_chats"`
 }

@@ -1,7 +1,7 @@
 package settings
 
 // currentVersion is the settings format written by this build.
-const currentVersion = 10
+const currentVersion = 11
 
 // migrate updates settings written by older builds.
 func (s *Settings) migrate() {
@@ -47,6 +47,9 @@ func (s *Settings) migrate() {
 	if s.Version < 10 && s.Browser.Port == 47821 {
 		// GoDownload listens on 47821 first; the bridge moved out of its way.
 		s.Browser.Port = 47831
+	}
+	if s.Version < 11 {
+		s.Phone.ShareChats = true // new: chats are shared by default
 	}
 	s.Version = currentVersion
 }

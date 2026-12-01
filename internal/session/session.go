@@ -27,6 +27,9 @@ type Session struct {
 	// the transcript keeps everything.
 	ContextStart   int    `json:"context_start,omitempty"`
 	ContextSummary string `json:"context_summary,omitempty"`
+	// Sharing is who the chat is shared with through remote access; nil
+	// for the default.
+	Sharing *Sharing `json:"sharing,omitempty"`
 }
 
 // Summary is what a session list shows.
@@ -35,6 +38,7 @@ type Summary struct {
 	Title   string    `json:"title"`
 	WorkDir string    `json:"work_dir"`
 	Updated time.Time `json:"updated"`
+	Sharing *Sharing  `json:"sharing,omitempty"`
 }
 
 // New returns an empty session.
@@ -48,7 +52,7 @@ func New(workDir, model string) *Session {
 
 // Summary returns the session's list entry.
 func (s *Session) Summary() Summary {
-	return Summary{ID: s.ID, Title: s.Title, WorkDir: s.WorkDir, Updated: s.Updated}
+	return Summary{ID: s.ID, Title: s.Title, WorkDir: s.WorkDir, Updated: s.Updated, Sharing: s.Sharing}
 }
 
 // newID returns a sortable unique ID: the time, then random bytes.

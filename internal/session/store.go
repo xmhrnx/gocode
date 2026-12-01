@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"time"
 
 	"gocode/internal/settings"
 )
@@ -74,14 +76,35 @@ func (s Store) List() ([]Summary, error) {
 }
 
 // readSummary decodes only the summary fields, skipping the messages.
+// Summaries are cached by file and modification time: remote access
+// lists every chat often, and most haven't changed.
 func (s Store) readSummary(id string) (Summary, error) {
-	data, err := os.ReadFile(s.path(id))
+	path := s.path(id)
+	info, err := os.Stat(path)
+	if err != nil {
+		return Summary{}, err
+	}
+	if cached, ok := summaryCache.Load(path); ok && cached.(cachedSummary).mod.Equal(info.ModTime()) {
+		return cached.(cachedSummary).summary, nil
+	}
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return Summary{}, err
 	}
 	var summary Summary
-	err = json.Unmarshal(data, &summary)
+	if err = json.Unmarshal(data, &summary); err == nil {
+		summaryCache.Store(path, cachedSummary{mod: info.ModTime(), summary: summary})
+	}
 	return summary, err
+}
+
+// summaryCache holds summaries already read, by file path.
+var summaryCache sync.Map
+
+// cachedSummary is a summary and the modification time it was read at.
+type cachedSummary struct {
+	mod     time.Time
+	summary Summary
 }
 
 func (s Store) path(id string) string { return filepath.Join(s.Dir, id+".json") }
