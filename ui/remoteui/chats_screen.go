@@ -113,8 +113,8 @@ func (c *chatsScreen) row(id string, state giode.PressState) giode.Element {
 func linkLabel(l *link) string {
 	switch l.state {
 	case linkOpen:
-		if l.route == client.RouteRelay {
-			return "Connected through the relay"
+		if l.route == client.RouteDirect {
+			return "Connected directly over the internet"
 		}
 		return "Connected on your local network"
 	case linkFailed:
@@ -125,7 +125,7 @@ func linkLabel(l *link) string {
 
 func relayNote(d client.Desktop) string {
 	if d.Relay != "" {
-		return ", then through the relay"
+		return ", then over the internet"
 	}
 	return ""
 }

@@ -149,10 +149,11 @@ and keep it: every update must be signed with the same key.
 
 - **Pairing** goes through the public Magic Wormhole server. To use your own,
   set `GOCODE_PAIRING_SERVER` to its WebSocket address on both devices.
-- **Away from home**, phones reach a desktop through the relay Worker in
-  `relay/` while one of its chats is working. Deploy it as `relay/README.md`
-  says and put its address in Settings → Phone.
+- **Away from home**, devices are introduced to a computer by the rendezvous
+  Worker in `relay/` while one of its chats is working, then connect
+  directly; no chat data goes through it. Deploy it as `relay/README.md` says
+  and put its address in Settings → Remote access.
 - **iOS** asks for local network access the first time; the reason is set in
   `giode.toml`. Finding a desktop by broadcast on iOS needs Apple's multicast
   networking entitlement. Without it, the phone still reaches the desktop at
-  the addresses it had when pairing, and through the relay.
+  the addresses it had when pairing, and directly through the rendezvous.

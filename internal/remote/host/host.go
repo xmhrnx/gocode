@@ -77,7 +77,7 @@ func (h *Host) OnChange(fn func()) {
 func (h *Host) Changed() { h.revision.Add(1) }
 
 // Sync listens on port when enabled and stops when not; relay is the
-// relay Worker's address, or "" for the local network only.
+// rendezvous Worker's address, or "" for the local network only.
 func (h *Host) Sync(enabled bool, port int, relay string) {
 	if port <= 0 {
 		port = DefaultPort

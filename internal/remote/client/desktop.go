@@ -1,5 +1,5 @@
 // Package client is the phone side of the remote: it finds a paired
-// desktop on the local network or through the relay, opens the encrypted
+// desktop on the local network or directly through the rendezvous, opens the encrypted
 // channel and makes requests.
 package client
 

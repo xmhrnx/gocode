@@ -109,7 +109,7 @@ func (r *desktopRow) content(state giode.PressState) giode.Element {
 // reachLabel says how a desktop can be reached.
 func reachLabel(d client.Desktop) string {
 	if d.Relay != "" {
-		return "On your local network, or through the relay while it works"
+		return "On your local network, or over the internet while it works"
 	}
 	return "On your local network"
 }

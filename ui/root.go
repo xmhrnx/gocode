@@ -119,7 +119,7 @@ func (r *Root) NewChat(folder string) core.Tab {
 func (r *Root) View() giode.Element {
 	r.registerShortcuts()
 	if r.services.Phone != nil {
-		r.services.Phone.SetWorking(r.workspace.AnyBusy()) // the relay room is held only then
+		r.services.Phone.SetWorking(r.workspace.AnyBusy()) // the rendezvous room is held only then
 	}
 	content := giode.Element(giode.Box(giode.Styles{}))
 	if tab := r.workspace.Active(); tab != nil {

@@ -13,9 +13,10 @@ import (
 	"github.com/psanford/wormhole-william/rendezvous/rendezvousservertest"
 	"github.com/psanford/wormhole-william/wormhole"
 
+	"gocode/internal/remote/direct"
 	"gocode/internal/remote/host"
 	"gocode/internal/remote/pair"
-	"gocode/internal/remote/relay/relaytest"
+	"gocode/internal/remote/rendezvous/rendezvoustest"
 	"gocode/internal/remote/secure"
 	"gocode/internal/remote/wire"
 )
@@ -165,10 +166,12 @@ func TestUnpairedPhoneIsRefused(t *testing.T) {
 	}
 }
 
-func TestRelayOnlyWhileWorking(t *testing.T) {
+func TestDirectThroughRendezvousOnlyWhileWorking(t *testing.T) {
+	direct.IncludeLoopback = true
+	defer func() { direct.IncludeLoopback = false }()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	server := relaytest.New()
+	server := rendezvoustest.New()
 	defer server.Close()
 	h, port := newHost(t, &fakeDesktop{}, server.URL)
 	phone, desk := pairPhone(t, ctx, h, port)
@@ -187,11 +190,11 @@ func TestRelayOnlyWhileWorking(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	if s.Route != RouteRelay {
+	if s.Route != RouteDirect {
 		t.Errorf("route %q", s.Route)
 	}
 	var list wire.ChatList
 	if err := s.Request(ctx, wire.TypeList, nil, &list); err != nil || list.Desktop != "Desk" {
-		t.Fatalf("list over the relay: %+v %v", list, err)
+		t.Fatalf("list over a direct connection: %+v %v", list, err)
 	}
 }

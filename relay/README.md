@@ -1,15 +1,21 @@
-# GoCode relay
+# GoCode rendezvous
 
-A Cloudflare Worker that lets the GoCode phone app reach a desktop on
-another network. It only pipes bytes between a phone and a desktop in the
-same room: their channel is end-to-end encrypted with the keys they
-swapped when pairing, so the relay can't read it, and it needs no
-accounts. On the same Wi-Fi the phone connects to the desktop directly
-and the relay isn't used.
+A Cloudflare Worker that introduces a phone or laptop to a computer running
+GoCode when they aren't on the same network. Each tells the Worker the
+addresses it may be reached at (found with STUN); the Worker passes them to
+the other, and the two connect **directly**, over QUIC with GoCode's
+end-to-end encryption on top. No chat data goes through the Worker: only those
+small address lists. It needs no accounts.
 
-A desktop connects to its room only while one of its chats has an agent
-working (and for two minutes after), so that's when a phone away from
-home can reach it.
+On the same network, devices find each other without it.
+
+A computer joins its room only while one of its chats is working (and for two
+minutes after), so that's when a device away from home can reach it.
+
+**Limits.** Direct connections fail on networks that give every destination a
+different port (symmetric NAT), common on mobile carriers' CGNAT and some
+office networks. Then GoCode says it couldn't connect directly from that
+network; there's no fallback that sends data through the Worker.
 
 ## Deploy
 
@@ -20,17 +26,16 @@ npx wrangler@latest login
 npx wrangler@latest deploy
 ```
 
-`deploy` prints the address, such as `https://gocode-relay.<you>.workers.dev`.
-Put it in GoCode under Settings → Phone → Relay address, then pair the
-phone (or pair it again: the address travels in the pairing code).
+`deploy` prints the address, such as `https://gocode-rendezvous.<you>.workers.dev`.
+Put it in GoCode under Settings → Remote access → Rendezvous address, then pair
+devices (again): the address travels in the pairing code.
 
 ## Protocol
 
 | Path | Who | What |
 | --- | --- | --- |
-| `GET /v1/desktop/<room>` | desktop | Control connection. The relay sends `{"type":"incoming","id":"<id>"}` for each phone. |
-| `GET /v1/phone/<room>` | phone | Answers 404 when no desktop is in the room; else holds the phone until the desktop takes it. |
-| `GET /v1/accept/<room>/<id>` | desktop | Takes phone `<id>`'s stream; the two are piped together. |
+| `GET /v1/desktop/<room>` | computer | Receives `{"type":"offer","id","candidates"}` for each device, answers `{"type":"answer","id","candidates"}`. |
+| `GET /v1/phone/<room>` | device | 404 when no computer is in the room. Sends `{"type":"offer","candidates"}`, receives the answer. |
 
-All are WebSockets with binary messages. A room is 32 hex characters,
-made by the desktop and given to the phone in the pairing code.
+All are WebSockets with small JSON text messages. A room is 32 hex characters,
+made by the computer and given to the device in the pairing code.

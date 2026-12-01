@@ -19,8 +19,8 @@ func phoneEntries(s *core.Services) []entry {
 			keywords: "phone mobile remote share chats default devices privacy", control: switchControl(s, &p.ShareChats)},
 		{title: "Port", description: "Where GoCode listens for paired devices on your local network.",
 			keywords: "phone mobile remote port", control: number(s, &p.Port, 1024, 65535)},
-		{title: "Relay address", description: "Lets a device away from home reach this computer while one of its chats is working, through a relay you run on Cloudflare (see relay/README.md in GoCode's source). Pair devices again after changing it. Empty: the local network only.",
-			keywords: "phone mobile remote relay worker cloudflare internet away", control: text(s, &p.Relay, "https://gocode-relay.you.workers.dev", 300)},
+		{title: "Rendezvous address", description: "Lets a device away from home reach this computer while one of its chats is working. A small Worker you run on Cloudflare (see relay/README.md in GoCode's source) introduces the two, then they connect directly: no chat data goes through it. Some networks, such as many mobile carriers', don't allow direct connections. Pair devices again after changing it. Empty: the local network only.",
+			keywords: "phone mobile remote relay rendezvous worker cloudflare internet away", control: text(s, &p.Relay, "https://gocode-relay.you.workers.dev", 300)},
 		{title: "Pair a device", description: "Shows a code to type in GoCode on your phone, or under Remote (the screen button in the title bar) on another computer. It works once, for ten minutes.",
 			keywords: "phone mobile remote pair code wormhole", control: newPairingControl(s), wide: true},
 		{title: "Status", description: "Whether devices can connect now.",
@@ -30,7 +30,7 @@ func phoneEntries(s *core.Services) []entry {
 	}
 }
 
-// phoneStatus shows whether the desktop is listening, the relay room
+// phoneStatus shows whether the desktop is listening, the rendezvous room
 // and the phones connected.
 type phoneStatus struct{ services *core.Services }
 
@@ -44,7 +44,7 @@ func (p phoneStatus) Layout(gtx giode.Context) giode.Dimensions {
 		case st.Listening:
 			text = fmt.Sprintf("Listening on port %d", st.Port)
 			if st.Relay {
-				text += ", and in the relay room"
+				text += ", and in the rendezvous room"
 			}
 			if st.Phones > 0 {
 				text += fmt.Sprintf(" · %d %s connected", st.Phones, plural(st.Phones, "device", "devices"))

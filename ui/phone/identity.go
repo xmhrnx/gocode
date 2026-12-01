@@ -12,7 +12,7 @@ import (
 // identityKey is where the desktop's identity is kept in the key store.
 const identityKey = "phone.identity"
 
-// identity is the desktop's key pair and relay room, made once.
+// identity is the desktop's key pair and rendezvous room, made once.
 type identity struct {
 	Key  secure.KeyPair `json:"key"`
 	Room string         `json:"room"`

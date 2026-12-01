@@ -1,25 +1,27 @@
-// GoCode relay: lets the GoCode phone app reach a desktop that is on
-// another network. It only pipes bytes between a phone and a desktop in
-// the same room; their channel is end-to-end encrypted, so the relay can't
-// read or change it. One Durable Object holds each room.
+// GoCode rendezvous: introduces a device to a computer running GoCode
+// when they aren't on the same network. Each sends the addresses it may
+// be reached at; the Worker passes them to the other, and the two connect
+// directly. No chat data goes through it: only these small address lists.
+// One Durable Object holds each room.
 //
-//   GET /v1/desktop/<room>      the desktop's control connection, held
-//                               while its agent works
-//   GET /v1/phone/<room>        a phone; 404 when no desktop is there
-//   GET /v1/accept/<room>/<id>  the desktop taking phone <id>'s stream
+//   GET /v1/desktop/<room>  the computer, while one of its chats works:
+//                           receives {"type":"offer","id","candidates"},
+//                           sends {"type":"answer","id","candidates"}
+//   GET /v1/phone/<room>    a device: 404 when no computer is in the room;
+//                           sends {"type":"offer","candidates"}, receives
+//                           the answer, then the connection closes
 
 const ROOM = /^[0-9a-f]{32}$/;
-const ID = /^[0-9a-f]{16}$/;
-// How long a phone may wait for the desktop to take its stream.
-const ACCEPT_WAIT_MS = 15000;
-// The most a phone may send before the desktop takes its stream.
-const MAX_BUFFERED = 1 << 20;
+// How long a device waits for the computer's answer.
+const ANSWER_WAIT_MS = 15000;
+// The largest message passed on: a list of addresses is far smaller.
+const MAX_MESSAGE = 4096;
 
 export default {
   async fetch(request, env) {
     const parts = new URL(request.url).pathname.split("/").filter(Boolean);
-    if (parts[0] !== "v1" || !["desktop", "phone", "accept"].includes(parts[1]) || !ROOM.test(parts[2] || "")) {
-      return new Response("GoCode relay", { status: 404 });
+    if (parts[0] !== "v1" || !["desktop", "phone"].includes(parts[1]) || !ROOM.test(parts[2] || "")) {
+      return new Response("GoCode rendezvous", { status: 404 });
     }
     if (request.headers.get("Upgrade") !== "websocket") {
       return new Response("expected a WebSocket", { status: 426 });
@@ -33,21 +35,13 @@ export class Room {
   constructor(state) {
     this.state = state;
     this.desktop = null;
-    // Phones waiting for the desktop to take their stream, by id.
+    // Devices waiting for the computer's answer, by offer id.
     this.waiting = new Map();
   }
 
   async fetch(request) {
-    const parts = new URL(request.url).pathname.split("/").filter(Boolean);
-    switch (parts[1]) {
-      case "desktop":
-        return this.connectDesktop();
-      case "phone":
-        return this.connectPhone();
-      case "accept":
-        return this.accept(parts[3] || "");
-    }
-    return new Response("not found", { status: 404 });
+    const kind = new URL(request.url).pathname.split("/").filter(Boolean)[1];
+    return kind === "desktop" ? this.connectDesktop() : this.connectPhone();
   }
 
   connectDesktop() {
@@ -57,6 +51,7 @@ export class Room {
       try { this.desktop.close(1000, "replaced"); } catch {}
     }
     this.desktop = server;
+    server.addEventListener("message", (event) => this.answer(event.data));
     const gone = () => {
       if (this.desktop === server) this.desktop = null;
     };
@@ -67,80 +62,63 @@ export class Room {
 
   connectPhone() {
     if (!this.desktop) {
-      return new Response("the desktop is offline", { status: 404 });
+      return new Response("the computer is offline", { status: 404 });
     }
     const [client, server] = Object.values(new WebSocketPair());
     server.accept();
     const id = randomID();
-    const entry = { socket: server, buffered: [], size: 0, peer: null };
-    entry.timer = setTimeout(() => this.drop(id, 4408, "the desktop didn't answer"), ACCEPT_WAIT_MS);
-    this.waiting.set(id, entry);
+    const timer = setTimeout(() => this.drop(id), ANSWER_WAIT_MS);
+    this.waiting.set(id, { socket: server, timer });
     server.addEventListener("message", (event) => {
-      if (entry.peer) {
-        entry.peer.send(event.data);
+      const offer = parse(event.data);
+      if (!offer || offer.type !== "offer" || !this.desktop) {
+        this.drop(id);
         return;
       }
-      entry.size += byteLength(event.data);
-      if (entry.size > MAX_BUFFERED) {
-        this.drop(id, 1009, "too much data before the desktop answered");
-        return;
+      try {
+        this.desktop.send(JSON.stringify({ type: "offer", id, candidates: offer.candidates }));
+      } catch {
+        this.drop(id);
       }
-      entry.buffered.push(event.data);
     });
-    server.addEventListener("close", () => this.closeBoth(entry));
-    server.addEventListener("error", () => this.closeBoth(entry));
+    server.addEventListener("close", () => this.drop(id));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // answer passes the computer's addresses to the device that offered.
+  answer(data) {
+    const msg = parse(data);
+    const entry = msg && msg.type === "answer" ? this.waiting.get(msg.id) : undefined;
+    if (!entry) return;
     try {
-      this.desktop.send(JSON.stringify({ type: "incoming", id }));
-    } catch {
-      this.drop(id, 1011, "the desktop is offline");
-    }
-    return new Response(null, { status: 101, webSocket: client });
+      entry.socket.send(JSON.stringify({ type: "answer", candidates: msg.candidates }));
+    } catch {}
+    this.drop(msg.id);
   }
 
-  accept(id) {
-    const entry = ID.test(id) ? this.waiting.get(id) : undefined;
-    if (!entry) {
-      return new Response("no such phone", { status: 404 });
-    }
-    this.waiting.delete(id);
-    clearTimeout(entry.timer);
-    const [client, server] = Object.values(new WebSocketPair());
-    server.accept();
-    entry.peer = server;
-    for (const data of entry.buffered) server.send(data);
-    entry.buffered = [];
-    server.addEventListener("message", (event) => {
-      try { entry.socket.send(event.data); } catch {}
-    });
-    server.addEventListener("close", () => this.closeBoth(entry));
-    server.addEventListener("error", () => this.closeBoth(entry));
-    return new Response(null, { status: 101, webSocket: client });
-  }
-
-  drop(id, code, reason) {
+  drop(id) {
     const entry = this.waiting.get(id);
     if (!entry) return;
     this.waiting.delete(id);
-    try { entry.socket.close(code, reason); } catch {}
-  }
-
-  closeBoth(entry) {
     clearTimeout(entry.timer);
-    for (const [id, e] of this.waiting) {
-      if (e === entry) this.waiting.delete(id);
-    }
-    for (const socket of [entry.socket, entry.peer]) {
-      if (!socket) continue;
-      try { socket.close(1000, "closed"); } catch {}
-    }
+    try { entry.socket.close(1000, "done"); } catch {}
+  }
+}
+
+// parse reads a small JSON message with a list of address strings.
+function parse(data) {
+  if (typeof data !== "string" || data.length > MAX_MESSAGE) return null;
+  try {
+    const msg = JSON.parse(data);
+    const ok = Array.isArray(msg.candidates) && msg.candidates.length <= 16 &&
+      msg.candidates.every((c) => typeof c === "string" && c.length <= 64);
+    return ok ? msg : null;
+  } catch {
+    return null;
   }
 }
 
 function randomID() {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function byteLength(data) {
-  return typeof data === "string" ? data.length : data.byteLength;
 }

@@ -5,17 +5,19 @@ import (
 	"sync"
 	"time"
 
-	"gocode/internal/remote/relay"
+	"gocode/internal/remote/direct"
+	"gocode/internal/remote/rendezvous"
 )
 
-// relayGrace keeps the desktop in its relay room this long after its
-// agent stops working, so a phone away from home sees how it ended.
+// relayGrace keeps the desktop in its rendezvous room this long after
+// its agent stops working, so a device away from home sees how it ended.
 const relayGrace = 2 * time.Minute
 
 // relayRetry is how long the desktop waits before reconnecting.
 const relayRetry = 10 * time.Second
 
-// relayLoop keeps the desktop in its relay room until stopped.
+// relayLoop keeps the desktop in its rendezvous room until stopped, and
+// takes the devices that connect directly after being introduced.
 type relayLoop struct {
 	cancel context.CancelFunc
 	url    string
@@ -24,7 +26,7 @@ type relayLoop struct {
 }
 
 // SetWorking tells the host whether an agent is working: the desktop is
-// in its relay room only then, and for a while after.
+// in its rendezvous room only then, and for a while after.
 func (h *Host) SetWorking(working bool) {
 	h.mu.Lock()
 	changed := h.working != working
@@ -40,8 +42,8 @@ func (h *Host) SetWorking(working bool) {
 	time.AfterFunc(relayGrace, h.syncRelay)
 }
 
-// syncRelay joins or leaves the relay room to match the settings and
-// whether an agent works.
+// syncRelay joins or leaves the room to match the settings and whether
+// an agent works.
 func (h *Host) syncRelay() {
 	h.mu.Lock()
 	want := h.relayURL != "" && h.listener != nil && h.working
@@ -74,24 +76,41 @@ func (l *relayLoop) set(in bool, h *Host) {
 	h.changed()
 }
 
-// run holds the room, taking each phone that arrives, and reconnects
-// after a failure.
+// run opens the UDP endpoint devices connect to, holds the room and
+// answers each offer, reconnecting after a failure.
 func (l *relayLoop) run(ctx context.Context, h *Host) {
+	ep, err := direct.Open()
+	if err != nil {
+		return
+	}
+	defer ep.Close()
+	ln, err := ep.Listen()
+	if err != nil {
+		return
+	}
+	defer ln.Close()
+	go func() {
+		for {
+			stream, err := ln.Accept(ctx)
+			if err != nil {
+				return
+			}
+			go h.serve(stream)
+		}
+	}()
 	for ctx.Err() == nil {
-		control, err := relay.Listen(ctx, l.url, h.cfg.Room)
+		control, err := rendezvous.Listen(ctx, l.url, h.cfg.Room)
 		if err == nil {
 			l.set(true, h)
 			stop := context.AfterFunc(ctx, func() { control.Close() })
 			for {
-				id, err := control.Next()
+				offer, err := control.Next()
 				if err != nil {
 					break
 				}
 				go func() {
-					stream, err := relay.Accept(ctx, l.url, h.cfg.Room, id)
-					if err == nil {
-						h.serve(stream)
-					}
+					ep.Punch(offer.Candidates)
+					_ = control.Answer(offer.ID, ep.Candidates(ctx))
 				}()
 			}
 			stop()

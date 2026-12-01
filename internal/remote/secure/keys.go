@@ -1,7 +1,7 @@
 // Package secure is the encrypted, authenticated channel between a phone
 // and a desktop: a Noise IK handshake, in which the phone already knows
 // the desktop's key and proves its own, then length-prefixed encrypted
-// messages over any stream (a TCP connection or a relayed WebSocket).
+// messages over any stream (a TCP connection or a direct QUIC stream).
 package secure
 
 import (

@@ -9,7 +9,8 @@ type Phone struct {
 	Enabled bool `json:"enabled"`
 	// Port is where it listens (TCP) and answers discovery (UDP).
 	Port int `json:"port"`
-	// Relay is the relay Worker's address, for phones away from home;
+	// Relay is the rendezvous Worker's address, for devices away from
+	// home (the JSON key is from when it relayed data);
 	// empty for the local network only.
 	Relay string `json:"relay"`
 	// ShareChats shares chats with every paired device unless a chat

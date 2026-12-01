@@ -28,7 +28,7 @@ type Offer struct {
 	// (host:port), and Port the port it listens on.
 	Addrs []string `json:"addrs,omitempty"`
 	Port  int      `json:"port"`
-	// Relay is the relay Worker's address, or "" without one, and Room
+	// Relay is the rendezvous Worker's address, or "" without one, and Room
 	// the desktop's room there.
 	Relay string `json:"relay,omitempty"`
 	Room  string `json:"room"`

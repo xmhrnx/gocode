@@ -6,11 +6,12 @@
 // A remote is paired once with a Magic Wormhole code the host shows: the
 // two swap public keys and the host's relay room. After that the remote
 // finds the host on the local network, or, while the host has an agent
-// working, through the relay Worker in relay/. Every connection is
-// end-to-end encrypted and authenticated with the paired keys (Noise IK),
-// so the relay only passes bytes along.
+// working, directly after the rendezvous Worker in relay/ introduced
+// them (it passes addresses, never data). Every connection is
+// end-to-end encrypted and authenticated with the paired keys (Noise IK).
 //
 // The subpackages: wire is the messages, secure the encrypted channel,
-// pair the pairing offer, host the side being controlled and client the
-// remote's side.
+// pair the pairing offer, rendezvous the introduction, direct the direct
+// connection, host the side being controlled and client the remote's
+// side.
 package remote

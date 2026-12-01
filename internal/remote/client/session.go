@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"time"
 
+	"gocode/internal/remote/direct"
 	"gocode/internal/remote/host"
-	"gocode/internal/remote/relay"
+	"gocode/internal/remote/rendezvous"
 	"gocode/internal/remote/secure"
 	"gocode/internal/remote/wire"
 )
@@ -18,8 +20,8 @@ import (
 type Route string
 
 const (
-	RouteLocal Route = "local network"
-	RouteRelay Route = "relay"
+	RouteLocal  Route = "local network"
+	RouteDirect Route = "direct"
 )
 
 // Session is an open connection to a desktop.
@@ -40,7 +42,7 @@ type Session struct {
 
 // ErrUnreachable is returned when the desktop is neither on this network
 // nor in its relay room.
-var ErrUnreachable = errors.New("the desktop can't be reached: it isn't on this network, and it isn't working with a relay set up")
+var ErrUnreachable = errors.New("the computer can't be reached: it isn't on this network, and it isn't working with a rendezvous set up")
 
 // Connect opens a session with d: directly on the local network when it
 // is there, else through its relay. self and name identify the phone;
@@ -56,16 +58,53 @@ func Connect(ctx context.Context, self secure.KeyPair, name string, d *Desktop, 
 	if err == nil {
 		d.LastAddr = addr
 	} else if d.Relay != "" {
-		route = RouteRelay
-		stream, err = relay.Phone(ctx, d.Relay, d.Room)
+		route = RouteDirect
+		stream, err = connectDirect(ctx, d)
 	}
 	if err != nil {
-		if errors.Is(err, relay.ErrOffline) || errors.Is(err, errNotNearby) {
+		if errors.Is(err, rendezvous.ErrOffline) || errors.Is(err, errNotNearby) {
 			return nil, ErrUnreachable
 		}
 		return nil, fmt.Errorf("couldn't reach the desktop: %w", err)
 	}
 	return open(stream, self, key, wire.Hello{Name: name, Token: token}, route)
+}
+
+// directTime bounds connecting through the rendezvous.
+const directTime = 20 * time.Second
+
+// connectDirect is introduced to the desktop through its rendezvous room
+// and connects straight to it.
+func connectDirect(ctx context.Context, d *Desktop) (io.ReadWriteCloser, error) {
+	ctx, cancel := context.WithTimeout(ctx, directTime)
+	defer cancel()
+	ep, err := direct.Open()
+	if err != nil {
+		return nil, err
+	}
+	theirs, err := rendezvous.Introduce(ctx, d.Relay, d.Room, ep.Candidates(ctx))
+	if err != nil {
+		ep.Close()
+		return nil, err
+	}
+	ep.Punch(theirs)
+	stream, err := ep.Dial(ctx, theirs)
+	if err != nil {
+		ep.Close()
+		return nil, errors.New("couldn't connect to the computer directly from this network")
+	}
+	return closeBoth{stream, ep}, nil
+}
+
+// closeBoth closes a direct stream and its endpoint together.
+type closeBoth struct {
+	io.ReadWriteCloser
+	ep *direct.Endpoint
+}
+
+func (c closeBoth) Close() error {
+	c.ReadWriteCloser.Close()
+	return c.ep.Close()
 }
 
 func open(stream io.ReadWriteCloser, self secure.KeyPair, key []byte, hello wire.Hello, route Route) (*Session, error) {
