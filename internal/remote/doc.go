@@ -4,7 +4,7 @@
 // be both, for different partners.
 //
 // A remote is paired once with a Magic Wormhole code the host shows: the
-// two swap public keys and the host's relay room. After that the remote
+// two swap public keys and the host's rendezvous room. After that the remote
 // finds the host on the local network, or, while the host has an agent
 // working, directly after the rendezvous Worker in relay/ introduced
 // them (it passes addresses, never data). Every connection is

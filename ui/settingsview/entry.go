@@ -49,6 +49,7 @@ var categories = []category{
 	{"Web search", "search"},
 	{"Browser", "app-window"},
 	{"Remote access", "monitor-smartphone"},
+	{"Integrations", "blocks"},
 	{"Sounds", "volume-2"},
 	{"Network", "globe"},
 	{"Shortcuts", "keyboard"},

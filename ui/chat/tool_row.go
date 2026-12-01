@@ -15,6 +15,8 @@ type toolRow struct {
 	expanded bool
 	header   *giode.PressableElement
 	copy     giode.Element
+	// tip suggests GoDownload under downloads, when it isn't installed.
+	tip *goDownloadTip
 }
 
 func newToolRow(tab *ChatTab, it item) *toolRow {
@@ -27,6 +29,9 @@ func newToolRow(tab *ChatTab, it item) *toolRow {
 		}
 		return ""
 	}, giode.Styles{Color: theme.Muted})
+	if r.call().Name == "download_file" {
+		r.tip = newGoDownloadTip(tab)
+	}
 	return r
 }
 
@@ -53,6 +58,9 @@ func (r *toolRow) Layout(gtx giode.Context) giode.Dimensions {
 	}
 	if progress := r.tab.taskProgress(r.call().ID); progress != nil && result == nil {
 		children = append(children, giode.Divider(giode.Styles{Color: theme.SoftBorder}), subagentView(progress))
+	}
+	if r.tip != nil && r.tip.shows() {
+		children = append(children, r.tip)
 	}
 	if r.expanded && result != nil {
 		children = append(children, giode.Divider(giode.Styles{Color: theme.SoftBorder}), r.body(result))
