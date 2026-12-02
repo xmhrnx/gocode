@@ -6,7 +6,8 @@ require (
 	github.com/flynn/noise v1.1.0
 	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
 	github.com/psanford/wormhole-william v1.0.8
-	github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261130150304-31f45aebcd0d
+	github.com/quic-go/quic-go v0.66.0
+	github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261202151401-3df05f786ee4
 	golang.org/x/image v0.26.0
 	golang.org/x/net v0.56.0
 )
@@ -22,7 +23,6 @@ require (
 	github.com/godbus/dbus/v5 v5.1.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/klauspost/compress v1.17.11 // indirect
-	github.com/quic-go/quic-go v0.66.0 // indirect
 	github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef // indirect
 	github.com/yuin/goldmark v1.4.13 // indirect
 	golang.org/x/crypto v0.54.0 // indirect

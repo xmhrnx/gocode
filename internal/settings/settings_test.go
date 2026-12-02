@@ -140,16 +140,6 @@ func TestMigrateTurnsOnTheBrowserBridge(t *testing.T) {
 	}
 }
 
-func TestOldWindowsTitleBarDefaultFollowsTheSystem(t *testing.T) {
-	s := Settings{Version: 8, Appearance: Appearance{TitleBarStyle: "windows"}}
-	s.migrate()
-	if s.Appearance.TitleBarStyle != TitleBarSystem {
-		t.Errorf("style = %q", s.Appearance.TitleBarStyle)
-	}
-	if !MacTitleBar(TitleBarMac) || MacTitleBar(TitleBarWindows) {
-		t.Error("an explicit style isn't kept")
-	}
-}
 
 func TestBrowserPortMovesOffGoDownloads(t *testing.T) {
 	s := Settings{Version: 9, Browser: Browser{Enabled: true, Port: 47821}}

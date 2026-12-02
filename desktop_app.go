@@ -24,6 +24,7 @@ import (
 	"gocode/ui/core"
 	"gocode/ui/phone"
 	"gocode/ui/platform"
+	"gocode/ui/theme"
 )
 
 // run starts the desktop app: the agent, its tabs and settings.
@@ -40,9 +41,18 @@ func run() error {
 	var root *ui.Root
 	app := giode.New(giode.Config{
 		Title: "GoCode", Size: image.Pt(1240, 820), MinWidth: 560, MinHeight: 420,
-		Resizable: true, Frameless: true, Center: true, Background: "theme.background",
-		Icon:       assets.AppIcon,
-		OnFileDrop: func(paths []string) { root.DropFiles(paths) },
+		Resizable: true, Center: true, Background: "theme.background",
+		Icon: assets.AppIcon,
+		// The system draws the frame, in the app's colors: light or dark
+		// with the theme, the title bar in the panel color. On macOS the
+		// tabs sit beside the traffic lights, under a transparent title
+		// bar; elsewhere the tab bar sits under the native one.
+		NativeFrame: giode.NativeFrame{
+			Appearance: giode.FrameAppearanceTheme, TitleBar: theme.Panel, TitleText: theme.Text,
+			Border: theme.Border, Corners: giode.FrameCornersRound, ContentUnderTitleBar: true,
+		},
+		OnFileDrop:     func(paths []string) { root.DropFiles(paths) },
+		OnCloseRequest: func() bool { return root.CloseRequest() },
 	})
 	services.App = app
 	services.Toasts = giode.Toaster().Placement(giode.ToastBottomEnd).Max(3).Inset(giode.Inset{Bottom: 120, Right: 16})

@@ -46,6 +46,21 @@ tracking = false
 
 # The Microsoft Store package (giode build msix). Same Partner Center
 # account as EasySend and AnyFile; the Store signs the package.
+[windows.installer]
+desktop_shortcut = true
+choose_shortcuts = true       # a page to tick the Start menu and desktop shortcuts
+# Remote access: other devices connect on 47822 and find the computer by
+# a UDP broadcast there. Private networks only; removed on uninstall.
+firewall = true
+firewall_ports = ["tcp:47822", "udp:47822"]
+welcome_title = "Welcome to GoCode"
+welcome_text = "This installs GoCode, a coding agent that runs on your computer.\n\nNothing else is installed with it."
+finish_title = "GoCode is ready"
+finish_text = "Add a model provider in Settings to start: an API key, or a local server such as Ollama or LM Studio."
+
+[macos.dmg]
+volume_name = "GoCode"
+
 [windows.msix]
 publisher = "CN=B40E8F57-A7E0-40BB-8E74-5D051D0B578B"
 publisher_display_name = "Mehran Zahiroddini"

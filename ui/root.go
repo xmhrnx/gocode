@@ -3,12 +3,13 @@
 package ui
 
 import (
+	"runtime"
+
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/ui/components/titlebar"
 
 	"gocode/internal/catalog"
 	"gocode/internal/session"
-	"gocode/internal/settings"
 	"gocode/ui/chat"
 	"gocode/ui/components"
 	"gocode/ui/core"
@@ -70,22 +71,31 @@ func (r *Root) newTitleBar() *titlebar.TitleBar {
 		Icon(giode.Box(giode.Styles{Padding: giode.Inset{Left: 4}}, theme.Icon("square-terminal", 18, theme.Primary))).
 		Leading(giode.TitleBarFlex(workspace.NewTabStrip(r.workspace), 0)).
 		Trailing(remoteButton, historyButton, settingsButton).
-		OnClose(func() bool {
-			return r.closing.allow(r.workspace.AnyBusy() && r.services.Settings.General.ConfirmCloseBusy)
-		})
+		Variant(barVariant()).NativeButtons() // the system's own window buttons
 }
 
-// applyAppearance applies the theme, text sizes and title bar look.
+// barVariant lays the bar out as the system's frame is: on macOS it keeps
+// room at its start for the traffic lights.
+func barVariant() giode.TitleBarVariant {
+	if runtime.GOOS == "darwin" {
+		return giode.TitleBarMac
+	}
+	return giode.TitleBarWindows
+}
+
+// CloseRequest is asked when the user closes the window: while the agent
+// works it asks first, and reports false.
+func (r *Root) CloseRequest() bool {
+	return r.closing.allow(r.workspace.AnyBusy() && r.services.Settings.General.ConfirmCloseBusy)
+}
+
+// applyAppearance applies the theme and text sizes; the window's native
+// frame follows the theme by itself.
 func (r *Root) applyAppearance() {
 	appearance := r.services.Settings.Appearance
 	theme.Apply(appearance.Theme)
 	theme.SetBaseSize(appearance.UIFontSize, appearance.CodeFontSize)
 	r.services.App.SetMaxFPS(max(appearance.MaxFPS, 0)) // NoFrameCap (-1) is Giode's 0: no cap
-	if settings.MacTitleBar(appearance.TitleBarStyle) {
-		r.bar.Variant(giode.TitleBarMac)
-	} else {
-		r.bar.Variant(giode.TitleBarWindows)
-	}
 	giode.InvalidateCaches()
 }
 

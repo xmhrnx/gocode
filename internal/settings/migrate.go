@@ -39,11 +39,6 @@ func (s *Settings) migrate() {
 	if s.Version < 8 {
 		s.Browser = Default().Browser // new: on, so the extension just works
 	}
-	if s.Version < 9 && s.Appearance.TitleBarStyle == "windows" {
-		// "windows" was the default everywhere, Macs included; the default
-		// now follows the system.
-		s.Appearance.TitleBarStyle = TitleBarSystem
-	}
 	if s.Version < 10 && s.Browser.Port == 47821 {
 		// GoDownload listens on 47821 first; the bridge moved out of its way.
 		s.Browser.Port = 47831

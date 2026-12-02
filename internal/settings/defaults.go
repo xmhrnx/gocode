@@ -7,7 +7,7 @@ func Default() Settings {
 		General: General{RestoreTabs: true, ConfirmCloseBusy: true, AutoTitle: true},
 		Appearance: Appearance{
 			Theme: "system", UIFontSize: 14, CodeFontSize: 13, ChatWidth: 820,
-			TitleBarStyle: TitleBarSystem, MaxFPS: 120,
+			MaxFPS: 120,
 		},
 		Chat: Chat{
 			SendKey: SendEnter, ShowReasoning: true, ShowTokenUsage: true,
@@ -33,7 +33,6 @@ func (s *Settings) fillDefaults() {
 	def := Default()
 	s.fillWebSearchDefaults(def)
 	setString(&s.Appearance.Theme, def.Appearance.Theme)
-	setString(&s.Appearance.TitleBarStyle, def.Appearance.TitleBarStyle)
 	setInt(&s.Appearance.UIFontSize, def.Appearance.UIFontSize)
 	setInt(&s.Appearance.CodeFontSize, def.Appearance.CodeFontSize)
 	setInt(&s.Appearance.ChatWidth, def.Appearance.ChatWidth)

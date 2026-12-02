@@ -16,8 +16,6 @@ func appearanceEntries(s *core.Services) []entry {
 		}
 		return fmt.Sprintf("%d dp", v)
 	}
-	barStyles := []option[string]{{settings.TitleBarSystem, "Like the system"},
-		{settings.TitleBarWindows, "Buttons on the right"}, {settings.TitleBarMac, "Buttons on the left"}}
 	fps := func(v int) string {
 		if v == settings.NoFrameCap {
 			return "No cap"
@@ -35,7 +33,5 @@ func appearanceEntries(s *core.Services) []entry {
 			keywords: "width column layout", control: intChoice(s, &a.ChatWidth, []int{680, 820, 960, 1120, 10000}, width)},
 		{title: "Frame rate cap", description: "Most frames a second while something moves; lower saves power. An idle window draws nothing either way.",
 			keywords: "fps frame rate refresh performance battery smooth", control: intChoice(s, &a.MaxFPS, []int{30, 60, 120, 144, 240, settings.NoFrameCap}, fps)},
-		{title: "Window buttons", description: "Where minimize, maximize and close sit in the title bar.",
-			keywords: "title bar window controls mac windows", control: choice(s, &a.TitleBarStyle, barStyles)},
 	}
 }
