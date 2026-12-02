@@ -35,6 +35,7 @@ ITSAppUsesNonExemptEncryption = false
 [macos.store]
 entitlements = [
   "network.client",                 # the model providers, MCP servers and web tools
+  "network.server",                 # remote access (47822) and the browser extension's bridge
   "files.user-selected.read-write", # project folders the user opens
   "files.downloads.read-write",     # files the agent saves for the user
 ]
