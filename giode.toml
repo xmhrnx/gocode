@@ -59,6 +59,37 @@ welcome_text = "This installs GoCode, a coding agent that runs on your computer.
 finish_title = "GoCode is ready"
 finish_text = "Add a model provider in Settings to start: an API key, or a local server such as Ollama or LM Studio."
 
+# The setup's own window, in GoCode's Obsidian colors, in front of the
+# NSIS setup that installs silently with the choices made in it.
+[windows.installer.ui]
+width = 640
+height = 420
+background = "#09090a"
+logo = "assets/icon.png"
+logo_height = 48
+text = "#ededed"
+muted = "#8f8f94"
+accent = "#f5a524"
+panel = "#121213"
+panel_radius = 12
+radius = 14
+dark = true
+
+[windows.installer.ui.button]
+background = "#f5a524"
+color = "#1a1200"
+hover_background = "#ffcf70"
+radius = 9
+height = 38
+bold = true
+
+[windows.installer.ui.secondary_button]
+background = "#121213"
+color = "#ededed"
+border_color = "#262628"
+border_width = 1
+radius = 9
+
 [macos.dmg]
 volume_name = "GoCode"
 

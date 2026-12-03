@@ -3,8 +3,6 @@
 package ui
 
 import (
-	"runtime"
-
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/ui/components/titlebar"
 
@@ -71,16 +69,7 @@ func (r *Root) newTitleBar() *titlebar.TitleBar {
 		Icon(giode.Box(giode.Styles{Padding: giode.Inset{Left: 4}}, theme.Icon("square-terminal", 18, theme.Primary))).
 		Leading(giode.TitleBarFlex(workspace.NewTabStrip(r.workspace), 0)).
 		Trailing(remoteButton, historyButton, settingsButton).
-		Variant(barVariant()).NativeButtons() // the system's own window buttons
-}
-
-// barVariant lays the bar out as the system's frame is: on macOS it keeps
-// room at its start for the traffic lights.
-func barVariant() giode.TitleBarVariant {
-	if runtime.GOOS == "darwin" {
-		return giode.TitleBarMac
-	}
-	return giode.TitleBarWindows
+		Variant(giode.TitleBarSystemVariant()).NativeButtons() // the system's own window buttons
 }
 
 // CloseRequest is asked when the user closes the window: while the agent
