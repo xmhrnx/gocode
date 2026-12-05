@@ -32,6 +32,9 @@ type Agent struct {
 	// ProtectedPaths are folders and files the agent may never touch, in
 	// any mode; "~" is the home folder. Nil means the defaults.
 	ProtectedPaths []string `json:"protected_paths"`
+	// AllowedPaths are folders inside protected paths the agent may use
+	// anyway; reading them never asks. Nil means the defaults.
+	AllowedPaths []string `json:"allowed_paths"`
 	// OutsideAccessMinutes is how long access outside the project folder
 	// lasts once granted; NoTimeLimit keeps it until turned off.
 	OutsideAccessMinutes int `json:"outside_access_minutes"`

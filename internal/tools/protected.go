@@ -55,10 +55,41 @@ func ProtectedPath(env Env, abs string) string {
 	if len(env.Protected) == 0 {
 		return ""
 	}
-	if real := resolveExisting(abs); real != abs {
+	real := resolveExisting(abs)
+	if AllowedPath(env, abs) {
+		return ""
+	}
+	if real != abs {
 		return protectedAmong(env, abs, real)
 	}
 	return protectedAmong(env, abs)
+}
+
+// AllowedPath reports whether abs lies in one of the allowed paths, both
+// as named and with symbolic links followed, so a link in an allowed
+// folder can't lead into a protected one.
+func AllowedPath(env Env, abs string) bool {
+	if len(env.Allowed) == 0 {
+		return false
+	}
+	real := resolveExisting(abs)
+	for _, root := range env.Allowed {
+		if Within(abs, root) && (Within(real, root) || Within(real, resolveExisting(root))) {
+			return true
+		}
+	}
+	return false
+}
+
+// allowedNamed is AllowedPath without following links, for walks, which
+// don't follow them either.
+func allowedNamed(env Env, abs string) bool {
+	for _, root := range env.Allowed {
+		if Within(abs, root) {
+			return true
+		}
+	}
+	return false
 }
 
 // protectedAmong returns the protected path any of candidates lies in.
@@ -175,6 +206,19 @@ func DefaultProtectedPaths() []string {
 		"~/.mozilla", "~/.config/google-chrome", "~/.config/chromium",
 		"/etc", "/boot", "/sys", "/bin", "/sbin", "/usr/bin", "/usr/sbin",
 	)
+}
+
+// DefaultAllowedPaths are the folders inside the default protected paths
+// the agent may use: GoCode's skills and plugins, whose instructions send
+// the agent to their own files.
+func DefaultAllowedPaths() []string {
+	switch runtime.GOOS {
+	case "windows":
+		return []string{`~\AppData\Roaming\gocode\skills`, `~\AppData\Roaming\gocode\plugins`}
+	case "darwin":
+		return []string{"~/Library/Application Support/gocode/skills", "~/Library/Application Support/gocode/plugins"}
+	}
+	return []string{"~/.config/gocode/skills", "~/.config/gocode/plugins"}
 }
 
 // Paths implements Pather.

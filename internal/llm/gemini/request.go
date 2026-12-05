@@ -55,6 +55,8 @@ type generationConfig struct {
 type thinkingConfig struct {
 	IncludeThoughts bool   `json:"includeThoughts"`
 	ThinkingLevel   string `json:"thinkingLevel,omitempty"`
+	// ThinkingBudget is for Gemini 2.x, which takes a budget, not a level.
+	ThinkingBudget *int `json:"thinkingBudget,omitempty"`
 }
 
 // thinkingLevels maps llm reasoning efforts to Gemini thinking levels.
@@ -63,16 +65,33 @@ var thinkingLevels = map[string]string{
 	"minimal": "MINIMAL", "low": "LOW", "medium": "MEDIUM", "high": "HIGH", "xhigh": "HIGH", "max": "HIGH",
 }
 
+// thinking is the thinking setting for an effort. Gemini 2.5 Pro and
+// Gemini 3 can't stop thinking: off gives them their least.
+func thinking(model, effort string) thinkingConfig {
+	if effort != llm.EffortOff {
+		return thinkingConfig{IncludeThoughts: true, ThinkingLevel: thinkingLevels[effort]}
+	}
+	name := strings.TrimPrefix(model, "models/")
+	switch {
+	case strings.HasPrefix(name, "gemini-2.5-pro"):
+		budget := 128
+		return thinkingConfig{ThinkingBudget: &budget}
+	case strings.HasPrefix(name, "gemini-2"):
+		budget := 0
+		return thinkingConfig{ThinkingBudget: &budget}
+	case strings.Contains(name, "pro"):
+		return thinkingConfig{ThinkingLevel: "LOW"}
+	}
+	return thinkingConfig{ThinkingLevel: "MINIMAL"}
+}
+
 func buildRequest(req llm.Request) generateRequest {
 	body := generateRequest{
 		Contents: convertContents(req.Messages),
 		GenerationConfig: generationConfig{
 			MaxOutputTokens: req.MaxTokens,
 			Temperature:     req.Temperature,
-			ThinkingConfig: thinkingConfig{
-				IncludeThoughts: true,
-				ThinkingLevel:   thinkingLevels[req.ReasoningEffort],
-			},
+			ThinkingConfig:  thinking(req.Model, req.ReasoningEffort),
 		},
 	}
 	if req.System != "" {

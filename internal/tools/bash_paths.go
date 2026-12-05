@@ -54,8 +54,11 @@ func commandPaths(env Env, command string) []string {
 	// Paths with spaces ("C:\Program Files") don't survive splitting into
 	// words, so protected paths are also looked for in the text itself.
 	for _, protected := range env.Protected {
-		if mentions(command, protected) {
-			add(protected)
+		for _, named := range mentions(command, protected) {
+			if abs, err := expandPath(env, named); err != nil || !AllowedPath(env, abs) {
+				add(protected)
+				break
+			}
 		}
 	}
 	return paths
@@ -90,21 +93,30 @@ func namesPath(token string) bool {
 	return false
 }
 
-// mentions reports whether command names path as a whole word.
-func mentions(command, path string) bool {
-	command, path = foldCase(command), foldCase(path)
+// mentions returns the paths in command that start with path as a whole
+// word, each running on to the end of its word ("C:\Program Files\x").
+func mentions(command, path string) []string {
+	folded, path := foldCase(command), foldCase(path)
+	var found []string
 	for start := 0; ; {
-		i := strings.Index(command[start:], path)
+		i := strings.Index(folded[start:], path)
 		if i < 0 {
-			return false
+			return found
 		}
 		i += start
 		end := i + len(path)
-		before := i == 0 || strings.ContainsRune(shellBoundary, rune(command[i-1]))
-		after := end == len(command) || strings.ContainsRune(shellBoundary+`/\`, rune(command[end]))
+		before := i == 0 || strings.ContainsRune(shellBoundary, rune(folded[i-1]))
+		after := end == len(folded) || strings.ContainsRune(shellBoundary+`/\`, rune(folded[end]))
 		if before && after {
-			return true
+			for end < len(command) && !strings.ContainsRune(pathEnd, rune(command[end])) {
+				end++
+			}
+			found = append(found, command[i:end])
 		}
 		start = i + 1
 	}
 }
+
+// pathEnd ends a path found in a command; unlike shellBoundary it leaves
+// spaces in, which paths such as "Program Files" hold.
+const pathEnd = "\t\r\n;|&()<>`\"'=,"

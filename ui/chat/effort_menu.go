@@ -46,6 +46,9 @@ func (m *effortMenu) rebuild() {
 	m.built, m.levels = true, key
 	m.menu.Clear()
 	m.add("", "Model default")
+	if len(levels) > 0 {
+		m.add(llm.EffortOff, "Off")
+	}
 	for _, level := range levels {
 		m.add(level, llm.EffortLabel(level))
 	}

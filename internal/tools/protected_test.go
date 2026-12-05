@@ -68,3 +68,36 @@ func TestCommandPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestAllowedPathsInsideProtectedOnes(t *testing.T) {
+	env := newTestEnv(t, nil)
+	config := t.TempDir()
+	skills := filepath.Join(config, "skills")
+	reference := filepath.Join(skills, "giode", "references", "window.md")
+	if err := os.MkdirAll(filepath.Dir(reference), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(reference, []byte("docs"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(config, "keys.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env.Protected, env.Allowed = []string{config}, []string{skills}
+	if _, err := resolvePath(env, reference); err != nil {
+		t.Errorf("allowed file: %v", err)
+	}
+	if _, err := resolvePath(env, filepath.Join(config, "keys.json")); err == nil {
+		t.Error("the rest of the protected folder was allowed")
+	}
+	if got := commandPaths(env, "cat "+reference); len(got) != 1 || got[0] != reference {
+		t.Errorf("command paths = %v", got)
+	}
+	// A link in the allowed folder doesn't lead around the protection.
+	if err := os.Symlink(config, filepath.Join(skills, "up")); err != nil {
+		t.Skip("no symlinks:", err)
+	}
+	if _, err := resolvePath(env, filepath.Join(skills, "up", "keys.json")); err == nil {
+		t.Error("link out of the allowed folder was allowed")
+	}
+}

@@ -73,3 +73,17 @@ func pagedServer(t *testing.T, pages map[string]string) *httptest.Server {
 	t.Cleanup(server.Close)
 	return server
 }
+
+func TestThinkingOff(t *testing.T) {
+	tests := map[string]string{
+		"gemini-2.5-flash":       `{"includeThoughts":false,"thinkingBudget":0}`,
+		"models/gemini-2.5-pro":  `{"includeThoughts":false,"thinkingBudget":128}`,
+		"gemini-3-flash-preview": `{"includeThoughts":false,"thinkingLevel":"MINIMAL"}`,
+		"gemini-3-pro-preview":   `{"includeThoughts":false,"thinkingLevel":"LOW"}`,
+	}
+	for model, want := range tests {
+		if got := mustJSON(t, thinking(model, llm.EffortOff)); got != want {
+			t.Errorf("%s: %s, want %s", model, got, want)
+		}
+	}
+}

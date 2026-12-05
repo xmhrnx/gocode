@@ -37,6 +37,9 @@ func permissionEntries(s *core.Services) []entry {
 		{title: "Protected paths", description: "Folders and files the agent may never touch, in any mode, one per line. ~ is your home folder.",
 			keywords: "protected blocked forbidden paths folders private system files secrets keys deny", wide: true,
 			control: pathListEditor(s, &a.ProtectedPaths, tools.DefaultProtectedPaths())},
+		{title: "Allowed paths", description: "Folders inside protected paths the agent may use anyway, one per line: by default GoCode's skills and plugins, whose instructions point at their own files. Reading them never asks; changing them is asked about like anything outside the project.",
+			keywords: "allowed whitelist exceptions paths folders protected skills plugins references", wide: true,
+			control: pathListEditor(s, &a.AllowedPaths, tools.DefaultAllowedPaths())},
 	}
 	for _, spec := range append(tools.Default().Specs(nil), agent.TaskSpec()) {
 		entries = append(entries, entry{

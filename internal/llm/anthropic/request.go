@@ -24,7 +24,7 @@ type messagesRequest struct {
 
 type thinkingConfig struct {
 	Type    string `json:"type"`
-	Display string `json:"display"`
+	Display string `json:"display,omitempty"`
 }
 
 type outputConfig struct {
@@ -65,7 +65,9 @@ func buildRequest(req llm.Request) messagesRequest {
 	if body.MaxTokens <= 0 {
 		body.MaxTokens = defaultMaxTokens
 	}
-	if req.ReasoningEffort != "" {
+	if req.ReasoningEffort == llm.EffortOff {
+		body.Thinking = &thinkingConfig{Type: "disabled"}
+	} else if req.ReasoningEffort != "" {
 		body.Thinking = &thinkingConfig{Type: "adaptive", Display: "summarized"}
 		body.OutputConfig = &outputConfig{Effort: anthropicEffort(req.ReasoningEffort)}
 	}

@@ -115,7 +115,8 @@ func (p *Permissions) AllowAlways(toolName string) {
 }
 
 // Check decides what to do about a call. Protected paths are denied in
-// every mode; in the modes that allow without asking, a call reaching
+// every mode, except the allowed paths inside them, which reads treat as
+// part of the project folder; in the modes that allow without asking, a call reaching
 // outside the project folder is asked about unless access outside it has
 // been granted.
 func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage) Verdict {
@@ -128,7 +129,7 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 	}
 	var outside []string
 	for _, path := range paths {
-		if !tools.Within(path, env.WorkDir) {
+		if !tools.Within(path, env.WorkDir) && !(tool.Access() == tools.AccessRead && tools.AllowedPath(env, path)) {
 			outside = append(outside, path)
 		}
 	}

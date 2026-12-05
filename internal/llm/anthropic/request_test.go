@@ -94,3 +94,10 @@ func mustJSON(t *testing.T, value any) string {
 	}
 	return string(data)
 }
+
+func TestBuildRequestWithThinkingOff(t *testing.T) {
+	got := mustJSON(t, buildRequest(llm.Request{Model: "m", MaxTokens: 100, ReasoningEffort: llm.EffortOff}))
+	if !strings.Contains(got, `"thinking":{"type":"disabled"}`) || strings.Contains(got, "output_config") {
+		t.Errorf("request JSON: %s", got)
+	}
+}

@@ -2,6 +2,7 @@ package openai
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"gocode/internal/llm"
@@ -68,5 +69,13 @@ func TestAuthHeaderVariants(t *testing.T) {
 	}
 	if local := New(Options{}).header(); len(local) != 0 {
 		t.Errorf("keyless header = %v", local)
+	}
+}
+
+func TestBuildRequestWithThinkingOff(t *testing.T) {
+	client := New(Options{BaseURL: "http://x", SendReasoningEffort: true})
+	got := mustJSON(t, client.buildRequest(llm.Request{Model: "m", ReasoningEffort: llm.EffortOff}))
+	if !strings.Contains(got, `"reasoning_effort":"none"`) {
+		t.Errorf("request JSON: %s", got)
 	}
 }

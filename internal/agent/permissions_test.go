@@ -92,3 +92,20 @@ func TestAllowAlwaysCoversOnlyProjectFolder(t *testing.T) {
 		t.Errorf("outside: %+v", v)
 	}
 }
+
+func TestAllowedPathsAreReadWithoutAsking(t *testing.T) {
+	env := permissionEnv(t)
+	skills := filepath.Join(env.Protected[0], "skills")
+	env.Allowed = []string{skills}
+	reference := filepath.Join(skills, "giode", "references", "window.md")
+	perms := NewPermissions(ModeFullAccess, settings.Default().Agent)
+	if v := perms.Check(tools.ReadFile{}, env, pathArgs(reference)); v.Policy != settings.PolicyAllow {
+		t.Errorf("read: %+v", v)
+	}
+	if v := perms.Check(tools.WriteFile{}, env, pathArgs(reference)); v.Policy != settings.PolicyAsk {
+		t.Errorf("write: %+v", v)
+	}
+	if v := perms.Check(tools.ReadFile{}, env, pathArgs(filepath.Join(env.Protected[0], "key"))); v.Policy != settings.PolicyDeny {
+		t.Errorf("rest of the protected folder: %+v", v)
+	}
+}

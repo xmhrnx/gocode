@@ -37,6 +37,10 @@ type Env struct {
 	// Protected are absolute paths the agent may not touch at all; file
 	// tools refuse them and searches skip them.
 	Protected []string
+	// Allowed are absolute paths inside protected ones that the agent may
+	// use anyway, such as GoCode's skills and plugins; reading them also
+	// counts as staying in the project folder.
+	Allowed []string
 	// Shell is the program used to run commands, e.g. "/bin/bash".
 	Shell string
 	// CommandTimeoutSeconds bounds a command's run time.
