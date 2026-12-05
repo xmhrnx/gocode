@@ -124,9 +124,11 @@ func (r *Root) View() giode.Element {
 	if tab := r.workspace.Active(); tab != nil {
 		content = tab.View()
 	}
-	return giode.Stack(giode.Styles{Width: -1, Height: -1, Background: theme.Canvas},
+	// The canvas color starts under the title bar: over it, a background
+	// would cover the place Windows draws its window buttons in.
+	return giode.Stack(giode.Styles{Width: -1, Height: -1},
 		r.bar,
-		giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, content),
+		giode.Box(giode.Styles{Width: -1, FlexGrow: 1, Background: theme.Canvas}, content),
 		r.history,
 		r.closing,
 		r.services.Toasts,
