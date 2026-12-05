@@ -30,6 +30,14 @@ type composer struct {
 	model       *components.PillButton
 	picker      *modelpicker.Picker
 	todos       *todoPanel
+	// box is the card around the editor and toolbar; clicking anywhere in
+	// it that isn't a control focuses the editor.
+	box giode.Element
+}
+
+// composerContent draws the card's content, fresh each frame.
+type composerContent struct {
+	composer *composer
 }
 
 // pendingAttachment is an attachment waiting in the composer.
@@ -52,6 +60,14 @@ func newComposer(tab *ChatTab) *composer {
 	c.picker = modelpicker.New(tab.services, func(ref string) { tab.selectModel(ref) })
 	c.picker.Current = tab.model.String
 	c.model = components.NewPillButton("cpu", "Choose a model  ("+giode.FormatShortcut("Mod+K")+")", c.picker.Open)
+	// The box is made once so it keeps its press state.
+	box := giode.Box(giode.Styles{
+		Width: -1, Background: theme.Panel, BorderRadius: 14, BorderWidth: 1, BorderColor: theme.Border,
+		Padding: giode.Inset{Top: 12, Left: 14, Right: 10, Bottom: 8}, Cursor: giode.CursorText,
+		BoxShadow: giode.BoxShadow{Y: 6, Blur: 24, Color: "#0000002a"},
+	}, composerContent{composer: c}).OnClick(func(giode.ClickEvent) { c.editor.Focus() })
+	box.Pressable().Label("Message box")
+	c.box = box
 	return c
 }
 
@@ -109,15 +125,16 @@ func (c *composer) view() giode.Element {
 }
 
 func (c *composer) card() giode.Element {
-	return giode.Stack(giode.Styles{
-		Width: -1, Background: theme.Panel, BorderRadius: 14, BorderWidth: 1, BorderColor: theme.Border,
-		Padding: giode.Inset{Top: 12, Left: 14, Right: 10, Bottom: 8}, Gap: 8,
-		BoxShadow: giode.BoxShadow{Y: 6, Blur: 24, Color: "#0000002a"},
-	},
+	return c.box
+}
+
+func (cc composerContent) Layout(gtx giode.Context) giode.Dimensions {
+	c := cc.composer
+	return giode.Stack(giode.Styles{Width: -1, Gap: 8},
 		c.attachmentRow(),
 		giode.Box(giode.Styles{Width: -1, Padding: giode.Inset{Right: 4}}, c.editor),
 		c.toolbar(),
-	)
+	).Layout(gtx)
 }
 
 func (c *composer) toolbar() giode.Element {
