@@ -35,6 +35,7 @@ func commandPaths(env Env, command string) []string {
 	if home, err := os.UserHomeDir(); err == nil {
 		command = homeVariable.ReplaceAllLiteralString(command, home)
 	}
+	command = expandVariables(command)
 	seen := map[string]bool{}
 	var paths []string
 	add := func(abs string) {
@@ -55,13 +56,37 @@ func commandPaths(env Env, command string) []string {
 	// words, so protected paths are also looked for in the text itself.
 	for _, protected := range env.Protected {
 		for _, named := range mentions(command, protected) {
-			if abs, err := expandPath(env, named); err != nil || !AllowedPath(env, abs) {
+			abs, err := expandPath(env, named)
+			switch {
+			case err != nil:
 				add(protected)
-				break
+			case !AllowedPath(env, abs):
+				add(abs)
 			}
 		}
 	}
 	return paths
+}
+
+// variable is an environment variable in a command: %NAME%, $env:NAME,
+// ${NAME} or $NAME.
+var variable = regexp.MustCompile(`%(\w+)%|(?i:\$env:)(\w+)|\$\{(\w+)\}|\$(\w+)`)
+
+// expandVariables replaces the environment variables that are set with
+// their values, so "%ProgramFiles%\Go" is seen as the path it names.
+func expandVariables(command string) string {
+	return variable.ReplaceAllStringFunc(command, func(match string) string {
+		m := variable.FindStringSubmatch(match)
+		for _, name := range m[1:] {
+			if name == "" {
+				continue
+			}
+			if value, ok := os.LookupEnv(name); ok && value != "" {
+				return value
+			}
+		}
+		return match
+	})
 }
 
 // commandWords splits a command into the words that may be paths.

@@ -80,7 +80,7 @@ func (Glob) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	if args.Path == "" {
 		args.Path = "."
 	}
-	base, err := resolvePath(env, args.Path)
+	base, err := resolveReadPath(env, args.Path)
 	if err != nil {
 		return Errorf("%v", err)
 	}

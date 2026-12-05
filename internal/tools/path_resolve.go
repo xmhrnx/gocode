@@ -21,6 +21,22 @@ func resolvePath(env Env, path string) (string, error) {
 	return abs, nil
 }
 
+// resolveReadPath is resolvePath for reading, which the tool folders
+// allow even where they're protected.
+func resolveReadPath(env Env, path string) (string, error) {
+	abs, err := expandPath(env, path)
+	if err != nil {
+		return "", err
+	}
+	if ToolPath(env, abs) {
+		return abs, nil
+	}
+	if protected := ProtectedPath(env, abs); protected != "" {
+		return "", protectedError(abs, protected)
+	}
+	return abs, nil
+}
+
 // expandPath is resolvePath without the protection check.
 func expandPath(env Env, path string) (string, error) {
 	path = nativePath(strings.TrimSpace(path))

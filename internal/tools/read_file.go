@@ -62,7 +62,7 @@ func (ReadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	if args.Offset < 0 || args.Limit < 0 {
 		return Errorf("offset and limit must be positive")
 	}
-	abs, err := resolvePath(env, args.Path)
+	abs, err := resolveReadPath(env, args.Path)
 	if err != nil {
 		return Errorf("%v", err)
 	}

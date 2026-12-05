@@ -35,6 +35,10 @@ type Agent struct {
 	// AllowedPaths are folders inside protected paths the agent may use
 	// anyway; reading them never asks. Nil means the defaults.
 	AllowedPaths []string `json:"allowed_paths"`
+	// ToolPaths are folders tools are installed in, which the agent may
+	// read and run from without asking, but not change; the folders on
+	// PATH are added to them. Nil means the defaults.
+	ToolPaths []string `json:"tool_paths"`
 	// OutsideAccessMinutes is how long access outside the project folder
 	// lasts once granted; NoTimeLimit keeps it until turned off.
 	OutsideAccessMinutes int `json:"outside_access_minutes"`

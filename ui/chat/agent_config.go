@@ -36,6 +36,7 @@ func (c *ChatTab) agentConfig() agent.Config {
 			WorkDir: c.session.WorkDir, Shell: c.shell(),
 			Protected:             tools.ExpandPaths(cfg.ProtectedPaths),
 			Allowed:               tools.ExpandPaths(cfg.AllowedPaths),
+			Tools:                 append(tools.ExpandPaths(cfg.ToolPaths), tools.PathDirs()...),
 			CommandTimeoutSeconds: cfg.CommandTimeoutSeconds,
 			MaxOutputBytes:        cfg.MaxToolOutputKB * 1024,
 			Todos: func(todos []tools.Todo) {

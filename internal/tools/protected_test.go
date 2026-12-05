@@ -58,7 +58,7 @@ func TestCommandPaths(t *testing.T) {
 		{"cat ../notes.txt", []string{"/work/notes.txt"}},
 		{"ls $HOME/.ssh", []string{filepath.Join(home, ".ssh")}},
 		{"cp a.txt /tmp/b.txt", []string{"/tmp/b.txt"}},
-		{`ls "/opt/Program Files/x"`, []string{"/opt/Program", "/opt/Program Files"}},
+		{`ls "/opt/Program Files/x"`, []string{"/opt/Program", "/opt/Program Files/x"}},
 		{"curl https://example.com/a", nil},
 	}
 	for _, tt := range tests {
@@ -99,5 +99,45 @@ func TestAllowedPathsInsideProtectedOnes(t *testing.T) {
 	}
 	if _, err := resolvePath(env, filepath.Join(skills, "up", "keys.json")); err == nil {
 		t.Error("link out of the allowed folder was allowed")
+	}
+}
+
+func TestToolFoldersAreReadable(t *testing.T) {
+	env := newTestEnv(t, nil)
+	system := t.TempDir()
+	goroot := filepath.Join(system, "Go")
+	version := filepath.Join(goroot, "VERSION")
+	if err := os.MkdirAll(goroot, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(version, []byte("go1"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env.Protected, env.Tools = []string{system}, []string{system}
+	if _, err := resolveReadPath(env, version); err != nil {
+		t.Errorf("read: %v", err)
+	}
+	if _, err := resolvePath(env, version); err == nil {
+		t.Error("a write into a tool folder was allowed")
+	}
+}
+
+func TestModifies(t *testing.T) {
+	for command, want := range map[string]bool{
+		"where go":                          false,
+		"ls /usr/local/go/bin 2>/dev/null":  false,
+		`dir "C:\Program Files\Go" 2>nul`:   false,
+		"go version && go env GOROOT":       false,
+		"cat x | grep -i sdk":               false,
+		"rm -rf /usr/local/go":              true,
+		"echo x > /usr/local/go/VERSION":    true,
+		"sed -i s/a/b/ /etc/hosts":          true,
+		`Remove-Item C:\tools\x -Recurse`:   true,
+		"cp a /opt/b":                       true,
+		"sudo apt-get install -y golang-go": true,
+	} {
+		if got := Modifies(command); got != want {
+			t.Errorf("Modifies(%q) = %v", command, got)
+		}
 	}
 }

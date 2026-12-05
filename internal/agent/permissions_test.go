@@ -109,3 +109,26 @@ func TestAllowedPathsAreReadWithoutAsking(t *testing.T) {
 		t.Errorf("rest of the protected folder: %+v", v)
 	}
 }
+
+func TestToolFoldersAreSearchedWithoutAsking(t *testing.T) {
+	env := permissionEnv(t)
+	system := filepath.Join(filepath.Dir(env.WorkDir), "usr")
+	env.Protected = append(env.Protected, system)
+	env.Tools = []string{system}
+	gobin := filepath.Join(system, "local", "go", "bin")
+	for _, mode := range []Mode{ModeAutoEdit, ModeFullAccess} {
+		perms := NewPermissions(mode, settings.Default().Agent)
+		if v := perms.Check(tools.ListDir{}, env, pathArgs(gobin)); v.Policy != settings.PolicyAllow {
+			t.Errorf("%s list: %+v", mode, v)
+		}
+		if v := perms.Check(tools.Bash{}, env, commandArgs("ls "+gobin+" 2>/dev/null")); mode == ModeFullAccess && v.Policy != settings.PolicyAllow {
+			t.Errorf("%s command: %+v", mode, v)
+		}
+		if v := perms.Check(tools.Bash{}, env, commandArgs("rm -rf "+gobin)); v.Policy != settings.PolicyDeny {
+			t.Errorf("%s removal: %+v", mode, v)
+		}
+		if v := perms.Check(tools.WriteFile{}, env, pathArgs(filepath.Join(gobin, "x"))); v.Policy != settings.PolicyDeny {
+			t.Errorf("%s write: %+v", mode, v)
+		}
+	}
+}

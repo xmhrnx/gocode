@@ -69,7 +69,7 @@ func (ListDir) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 		depth = defaultListDepth
 	}
 	depth = min(depth, maxListDepth)
-	abs, err := resolvePath(env, args.Path)
+	abs, err := resolveReadPath(env, args.Path)
 	if err != nil {
 		return Errorf("%v", err)
 	}

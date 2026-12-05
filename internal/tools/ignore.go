@@ -45,7 +45,7 @@ func (r *ignoreRules) skip(abs string, isDir bool) bool {
 	if isDir && ignoredDirNames[filepath.Base(abs)] {
 		return true
 	}
-	if protectedAmong(r.env, abs) != "" && !allowedNamed(r.env, abs) {
+	if protectedAmong(r.env, abs) != "" && !allowedNamed(r.env, abs) && !toolNamed(r.env, abs) {
 		return true // walks don't follow links, so the path as named is enough
 	}
 	rel, err := filepath.Rel(r.root, abs)

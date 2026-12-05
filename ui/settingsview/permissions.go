@@ -40,6 +40,9 @@ func permissionEntries(s *core.Services) []entry {
 		{title: "Allowed paths", description: "Folders inside protected paths the agent may use anyway, one per line: by default GoCode's skills and plugins, whose instructions point at their own files. Reading them never asks; changing them is asked about like anything outside the project.",
 			keywords: "allowed whitelist exceptions paths folders protected skills plugins references", wide: true,
 			control: pathListEditor(s, &a.AllowedPaths, tools.DefaultAllowedPaths())},
+		{title: "Tool folders", description: "Where compilers, SDKs and other tools are installed, one per line. The agent may look in them and run what they hold without asking, in any mode, even where they're protected, so it can find the tools a task needs; changing them is never allowed this way. The folders on your PATH are included too.",
+			keywords: "tools toolchain compilers sdk path find installed program files usr local homebrew go node python", wide: true,
+			control: pathListEditor(s, &a.ToolPaths, tools.DefaultToolPaths())},
 	}
 	for _, spec := range append(tools.Default().Specs(nil), agent.TaskSpec()) {
 		entries = append(entries, entry{

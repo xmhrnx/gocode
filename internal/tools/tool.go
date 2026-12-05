@@ -41,6 +41,9 @@ type Env struct {
 	// use anyway, such as GoCode's skills and plugins; reading them also
 	// counts as staying in the project folder.
 	Allowed []string
+	// Tools are the folders compilers and SDKs are installed in, which
+	// the agent may read and run from, but not change.
+	Tools []string
 	// Shell is the program used to run commands, e.g. "/bin/bash".
 	Shell string
 	// CommandTimeoutSeconds bounds a command's run time.

@@ -3,6 +3,7 @@ package agent
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -116,11 +117,18 @@ func (p *Permissions) AllowAlways(toolName string) {
 
 // Check decides what to do about a call. Protected paths are denied in
 // every mode, except the allowed paths inside them, which reads treat as
-// part of the project folder; in the modes that allow without asking, a call reaching
+// part of the project folder, and reading and running from the tool
+// folders; in the modes that allow without asking, a call reaching
 // outside the project folder is asked about unless access outside it has
 // been granted.
 func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage) Verdict {
 	paths := tools.CallPaths(tool, env, args)
+	// Looking in the tool folders and running what they hold is like
+	// working in the project folder: it's how the agent finds the
+	// compilers and SDKs a task needs.
+	if tools.ReadOnlyCall(tool, args) {
+		paths = slices.DeleteFunc(paths, func(path string) bool { return tools.ToolPath(env, path) })
+	}
 	for _, path := range paths {
 		if protected := tools.ProtectedPath(env, path); protected != "" {
 			return Verdict{Policy: settings.PolicyDeny, Reason: fmt.Sprintf(
