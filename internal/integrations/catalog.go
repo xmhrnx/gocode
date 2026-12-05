@@ -26,9 +26,6 @@ var Catalog = []App{
 	{ID: "designtool", Name: "Design Tool", Repo: "xmhrnx/DesignTool",
 		About:  "Designs interfaces: pages, frames, components, comments.",
 		UseFor: "reading or editing UI designs, and following comments people leave on them"},
-	{ID: "litecode", Name: "LiteCode", Repo: "xmhrnx/LiteCode",
-		About:  "Light IDE with dockable panels and Git.",
-		UseFor: "showing the user code in an editor, or using the IDE's views"},
 	{ID: "orchard", Name: "Orchard", Repo: "xmhrnx/orchard",
 		About:  "Keeps every git repository on the computer in one place.",
 		UseFor: "finding the user's other repositories and their state"},
@@ -41,9 +38,6 @@ var Catalog = []App{
 	{ID: "goencode", Name: "GoEncode", Repo: "xmhrnx/goencode",
 		About:  "Remuxes, encodes and transcodes audio and video.",
 		UseFor: "converting or compressing audio and video files"},
-	{ID: "touchup", Name: "TouchUp", Repo: "xmhrnx/touchup",
-		About:  "Upscales images, video and audio with AI.",
-		UseFor: "upscaling or restoring images, video and audio"},
 	{ID: "sonora", Name: "Sonora", Repo: "xmhrnx/sonora",
 		About:  "Text to speech and speech to text.",
 		UseFor: "turning text into speech or transcribing audio"},
@@ -62,12 +56,6 @@ var Catalog = []App{
 	{ID: "easysend", Name: "EasySend", Repo: "xmhrnx/easysend",
 		About:  "Sends files, folders and text between devices.",
 		UseFor: "sending files to the user's other devices"},
-	{ID: "mssg", Name: "Mssg", Repo: "xmhrnx/Mssg",
-		About:  "End-to-end encrypted messenger.",
-		UseFor: "sending a message or file to one of the user's contacts"},
-	{ID: "cipherbox", Name: "Cipherbox", Repo: "xmhrnx/cipherbox",
-		About:  "Cryptography toolkit: hashes, keys, encryption.",
-		UseFor: "hashing, encrypting or inspecting keys and certificates"},
 }
 
 // Lookup finds an app by ID.

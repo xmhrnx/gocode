@@ -8,6 +8,7 @@ import (
 	"gocode/internal/browser"
 	"gocode/internal/integrations"
 	"gocode/internal/secrets"
+	"gocode/internal/plugins"
 	"gocode/internal/skills"
 	"gocode/internal/tools"
 	"gocode/internal/websearch"
@@ -56,9 +57,10 @@ func (c *ChatTab) webSearchTool() (tools.Tool, bool) {
 // chat's folder. It reads the disk, so it runs on the run's goroutine.
 func (c *ChatTab) skillLister() func() []skills.Skill {
 	userDir, workDir := c.services.SkillsDir, c.session.WorkDir
+	pluginDirs := plugins.SkillDirs(plugins.Active(c.services.Settings.Plugins))
 	disabled := slices.Clone(c.services.Settings.Skills.Disabled)
 	return func() []skills.Skill {
-		found, _ := skills.Discover(userDir, workDir) // broken skills are shown in Settings → Skills
+		found, _ := skills.Discover(userDir, workDir, pluginDirs...) // broken skills are shown in Settings → Skills
 		return skills.Enabled(found, disabled)
 	}
 }

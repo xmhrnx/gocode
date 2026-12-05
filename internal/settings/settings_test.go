@@ -140,7 +140,6 @@ func TestMigrateTurnsOnTheBrowserBridge(t *testing.T) {
 	}
 }
 
-
 func TestBrowserPortMovesOffGoDownloads(t *testing.T) {
 	s := Settings{Version: 9, Browser: Browser{Enabled: true, Port: 47821}}
 	s.migrate()

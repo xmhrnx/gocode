@@ -50,6 +50,7 @@ var categories = []category{
 	{"Browser", "app-window"},
 	{"Remote access", "monitor-smartphone"},
 	{"Integrations", "blocks"},
+	{"Plugins", "plug"},
 	{"Sounds", "volume-2"},
 	{"Network", "globe"},
 	{"Shortcuts", "keyboard"},

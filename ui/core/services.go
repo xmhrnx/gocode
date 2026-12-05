@@ -14,6 +14,7 @@ import (
 	"gocode/internal/catalog"
 	"gocode/internal/integrations"
 	"gocode/internal/mcp"
+	"gocode/internal/plugins"
 	"gocode/internal/remote/host"
 	"gocode/internal/secrets"
 	"gocode/internal/session"
@@ -42,8 +43,12 @@ type Services struct {
 	// Phone serves the GoCode mobile app; safe from any goroutine. Nil
 	// in tests.
 	Phone *host.Host
-	// SkillsDir is where installed skills live.
-	SkillsDir string
+	// Plugins runs the services of the user's plugins; safe from any
+	// goroutine.
+	Plugins *plugins.Manager
+	// SkillsDir is where installed skills live, PluginsDir plugins.
+	SkillsDir  string
+	PluginsDir string
 	// TabsPath is where the open tabs are remembered.
 	TabsPath string
 	Toasts   *toaster.Toaster

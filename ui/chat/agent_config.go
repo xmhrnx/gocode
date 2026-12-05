@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"gocode/internal/agent"
+	"gocode/internal/plugins"
 	"gocode/internal/prompts"
 	"gocode/internal/shell"
 	"gocode/internal/skills"
@@ -41,7 +42,7 @@ func (c *ChatTab) agentConfig() agent.Config {
 			},
 		},
 	}
-	if cfg.AutoCompact {
+	if cfg.AutoCompact && !plugins.ReplacesCompaction(plugins.Active(c.services.Settings.Plugins)) {
 		run.CompactAtPercent = cfg.CompactAtPercent
 	}
 	if cfg.UseTemperature {

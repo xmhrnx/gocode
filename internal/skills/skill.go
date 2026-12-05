@@ -38,6 +38,8 @@ const (
 	SourceUser Source = "user"
 	// SourceProject marks skills shipped in the project's own folders.
 	SourceProject Source = "project"
+	// SourcePlugin is a skill a plugin adds.
+	SourcePlugin Source = "plugin"
 )
 
 // SkillFile is the file that makes a folder a skill.

@@ -56,9 +56,9 @@ func (c *ChatTab) compactNow() {
 	history := c.session.ModelHistory(agent.SummaryMessage)
 	ctx, cancel := context.WithCancel(context.Background())
 	c.run = &activeRun{cancel: cancel, started: time.Now(), status: "Compacting the conversation"}
-	app, keys, httpClient := c.services.App, c.services.Keys, c.services.HTTP
+	app, connect := c.services.App, c.modelClient(def)
 	go func() {
-		client, err := catalog.NewClient(def, keys, httpClient)
+		client, err := connect(ctx)
 		summary := ""
 		if err == nil {
 			cfg.Client = client

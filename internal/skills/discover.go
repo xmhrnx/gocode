@@ -26,9 +26,10 @@ var projectSkillDirs = []string{
 // and .gocode/skills folders under workDir, sorted by name. Project skills
 // override user skills with the same name. Folders whose SKILL.md is invalid
 // are reported as problems instead. Either directory may be empty to skip it.
-func Discover(userDir, workDir string) (found []Skill, problems []Problem) {
+// pluginDirs are skill folders added by plugins, between the two.
+func Discover(userDir, workDir string, pluginDirs ...string) (found []Skill, problems []Problem) {
 	byName := map[string]Skill{}
-	for _, root := range skillRoots(userDir, workDir) {
+	for _, root := range skillRoots(userDir, workDir, pluginDirs) {
 		skills, rootProblems := scanRoot(root)
 		problems = append(problems, rootProblems...)
 		for _, skill := range skills {
@@ -43,10 +44,13 @@ func Discover(userDir, workDir string) (found []Skill, problems []Problem) {
 }
 
 // skillRoots lists the folders to scan, lowest precedence first.
-func skillRoots(userDir, workDir string) []skillRoot {
+func skillRoots(userDir, workDir string, pluginDirs []string) []skillRoot {
 	var roots []skillRoot
 	if userDir != "" {
 		roots = append(roots, skillRoot{dir: userDir, source: SourceUser})
+	}
+	for _, dir := range pluginDirs {
+		roots = append(roots, skillRoot{dir: dir, source: SourcePlugin})
 	}
 	if workDir != "" {
 		for _, rel := range projectSkillDirs {

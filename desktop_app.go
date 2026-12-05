@@ -16,6 +16,7 @@ import (
 	"gocode/internal/catalog"
 	"gocode/internal/integrations"
 	"gocode/internal/mcp"
+	"gocode/internal/plugins"
 	"gocode/internal/remote/host"
 	"gocode/internal/secrets"
 	"gocode/internal/session"
@@ -38,6 +39,7 @@ func run() error {
 		return err
 	}
 	services, settingsErr := newServices(dir)
+	services.Plugins = plugins.NewManager(services.HTTP)
 	var root *ui.Root
 	app := giode.New(giode.Config{
 		Title: "GoCode", Size: image.Pt(1240, 820), MinWidth: 560, MinHeight: 420,
@@ -59,7 +61,9 @@ func run() error {
 	services.Models = catalog.NewModelStore(services.Keys, services.HTTP, func() { app.Post(func() {}) })
 	services.MCP.OnChange(func() { app.Post(func() {}) })
 	syncMCP := func() {
-		services.MCP.Sync(append(slices.Clone(services.Settings.MCPServers), services.Apps.Servers()...))
+		servers := append(slices.Clone(services.Settings.MCPServers), services.Apps.Servers()...)
+		servers = append(servers, plugins.MCPServers(plugins.Active(services.Settings.Plugins))...)
+		services.MCP.Sync(servers)
 	}
 	services.Apps.OnChange(func() { app.Post(syncMCP) })
 	syncMCP()
@@ -71,6 +75,7 @@ func run() error {
 		syncBrowser()
 	})
 	defer services.MCP.Close()
+	defer services.Plugins.Close()
 	defer services.Browser.Close()
 	phoneErr := startPhoneHost(services, dir, func() phone.Windows { return root })
 	if services.Phone != nil {
@@ -130,7 +135,8 @@ func newServices(dir string) (*core.Services, error) {
 		MCP:       mcp.NewManager(),
 		Apps:      integrations.NewRunner(),
 		Browser:   browser.New(),
-		SkillsDir: filepath.Join(dir, "skills"),
-		TabsPath:  filepath.Join(dir, "tabs.json"),
+		SkillsDir:  filepath.Join(dir, "skills"),
+		PluginsDir: filepath.Join(dir, "plugins"),
+		TabsPath:   filepath.Join(dir, "tabs.json"),
 	}, err
 }

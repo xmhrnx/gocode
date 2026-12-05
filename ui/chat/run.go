@@ -92,9 +92,9 @@ func (c *ChatTab) startRun() {
 	c.run = newActiveRun(cancel)
 	c.services.Settings.Models.MarkUsed(c.model.String())
 	c.services.SettingsChanged()
-	app, keys, httpClient, vars := c.services.App, c.services.Keys, c.services.HTTP, c.promptVars()
+	app, connect, vars := c.services.App, c.modelClient(def), c.promptVars()
 	go func() {
-		client, err := catalog.NewClient(def, keys, httpClient)
+		client, err := connect(ctx)
 		if err == nil {
 			cfg.Client = client
 			cfg.System = c.systemPrompt(vars)

@@ -24,6 +24,7 @@ type Settings struct {
 	Phone      Phone              `json:"phone"`
 	// Integrations are the other Giode apps GoCode can use.
 	Integrations Integrations `json:"integrations"`
+	Plugins      []Plugin     `json:"plugins"`
 }
 
 // General holds app-wide behavior.

@@ -42,8 +42,11 @@ func newSkillRow(p *skillsPage, skill skills.Skill) *skillRow {
 func (r *skillRow) Layout(gtx giode.Context) giode.Dimensions {
 	source := "your skill"
 	actions := []giode.Element{r.enabled, r.remove}
-	if r.skill.Source == skills.SourceProject {
+	switch r.skill.Source {
+	case skills.SourceProject:
 		source, actions = "this project", []giode.Element{r.enabled}
+	case skills.SourcePlugin:
+		source, actions = "from a plugin", []giode.Element{r.enabled}
 	}
 	return giode.Row(giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		Padding: giode.SymmetricInset(4, 6)},

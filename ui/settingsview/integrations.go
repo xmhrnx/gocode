@@ -18,7 +18,7 @@ func integrationEntries(s *core.Services) []entry {
 		title: "Your Giode apps",
 		description: "Apps the agent can open and use when a task needs them: it drives their windows as you would, and uses the tools they add. " +
 			"It asks first, like for commands. GoCode finds the ones installed; switch one off to keep the agent out of it.",
-		keywords: "integrations apps giode mcp godownload design litecode orchard gopdf anyfile goencode touchup sonora crucible goplay serverus middleman easysend mssg cipherbox",
+		keywords: "integrations apps giode mcp godownload design orchard gopdf anyfile goencode sonora crucible goplay serverus middleman easysend",
 		wide:     true,
 		control:  newIntegrationsList(s),
 	}}

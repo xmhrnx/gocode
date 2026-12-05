@@ -47,6 +47,7 @@ func allEntries(s *core.Services) []entry {
 		"Browser":       func() []entry { return browserEntries(s) },
 		"Remote access": func() []entry { return phoneEntries(s) },
 		"Integrations":  func() []entry { return integrationEntries(s) },
+		"Plugins":       func() []entry { return pluginEntries(s) },
 		"Sounds":        func() []entry { return soundEntries(s) },
 		"Network":       func() []entry { return networkEntries(s) },
 		"Shortcuts":     shortcutEntries, "About": func() []entry { return aboutEntries(s) },

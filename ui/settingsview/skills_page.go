@@ -9,6 +9,7 @@ import (
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/ui/components/input"
 
+	"gocode/internal/plugins"
 	"gocode/internal/skills"
 	"gocode/ui/core"
 	"gocode/ui/theme"
@@ -49,8 +50,9 @@ func newSkillsPage(s *core.Services) *skillsPage {
 // refresh rediscovers the installed skills off the UI goroutine.
 func (p *skillsPage) refresh() {
 	userDir, workDir := p.services.SkillsDir, "" // project skills show in each chat
+	pluginDirs := plugins.SkillDirs(plugins.Active(p.services.Settings.Plugins))
 	go func() {
-		found, problems := skills.Discover(userDir, workDir)
+		found, problems := skills.Discover(userDir, workDir, pluginDirs...)
 		p.services.App.Post(func() { p.found, p.problems = found, problems })
 	}()
 }
