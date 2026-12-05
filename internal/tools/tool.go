@@ -34,6 +34,9 @@ type Previewer interface {
 type Env struct {
 	// WorkDir is the project root; relative paths resolve against it.
 	WorkDir string
+	// Protected are absolute paths the agent may not touch at all; file
+	// tools refuse them and searches skip them.
+	Protected []string
 	// Shell is the program used to run commands, e.g. "/bin/bash".
 	Shell string
 	// CommandTimeoutSeconds bounds a command's run time.

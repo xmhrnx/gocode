@@ -8,6 +8,7 @@ import (
 // ignoreRules decides which paths walking tools skip: the built-in
 // directory names plus the patterns of the project's root .gitignore.
 type ignoreRules struct {
+	env      Env
 	root     string
 	patterns []gitignorePattern
 }
@@ -27,20 +28,25 @@ var ignoredDirNames = map[string]bool{
 	".cache":       true,
 }
 
-// loadIgnoreRules reads root/.gitignore. An unreadable .gitignore only
-// loses its patterns, since searching must still work without it.
-func loadIgnoreRules(root string) *ignoreRules {
+// loadIgnoreRules reads the project's root .gitignore. An unreadable
+// .gitignore only loses its patterns, since searching must still work
+// without it. Protected paths are always skipped.
+func loadIgnoreRules(env Env) *ignoreRules {
+	root := env.WorkDir
 	patterns, err := parseGitignore(filepath.Join(root, ".gitignore"))
 	if err != nil {
 		patterns = nil
 	}
-	return &ignoreRules{root: root, patterns: patterns}
+	return &ignoreRules{env: env, root: root, patterns: patterns}
 }
 
 // skip reports whether the absolute path should be left out of a walk.
 func (r *ignoreRules) skip(abs string, isDir bool) bool {
 	if isDir && ignoredDirNames[filepath.Base(abs)] {
 		return true
+	}
+	if protectedAmong(r.env, abs) != "" {
+		return true // walks don't follow links, so the path as named is enough
 	}
 	rel, err := filepath.Rel(r.root, abs)
 	if err != nil {

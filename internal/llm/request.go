@@ -12,8 +12,8 @@ type Request struct {
 	MaxTokens int
 	// Temperature is nil to use the provider's default.
 	Temperature *float64
-	// ReasoningEffort is "", "low", "medium" or "high". Empty leaves
-	// reasoning at the model's default.
+	// ReasoningEffort is "" or one of Efforts. Empty leaves reasoning at
+	// the model's default.
 	ReasoningEffort string
 	// WebSearch asks the provider to search the web itself, where it can.
 	// An adapter that does leaves out a tool of ours named WebSearchTool.

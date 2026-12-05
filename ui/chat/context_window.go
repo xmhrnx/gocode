@@ -6,19 +6,43 @@ import (
 
 	"gocode/internal/agent"
 	"gocode/internal/catalog"
+	"gocode/internal/llm"
 )
 
 // contextWindow returns the chat model's context size: what the provider
 // reports for it, or the size from the settings when it reports nothing.
 func (c *ChatTab) contextWindow() int {
+	if model, ok := c.modelInfo(); ok && model.ContextWindow > 0 {
+		return model.ContextWindow
+	}
+	return c.services.Settings.Agent.ContextWindow
+}
+
+// modelInfo returns what the provider reported about the chat's model.
+func (c *ChatTab) modelInfo() (llm.ModelInfo, bool) {
 	if def, ok := catalog.Find(c.services.Settings, c.model.Provider); ok {
 		for _, model := range c.services.Models.Models(def) {
-			if model.ID == c.model.Model && model.ContextWindow > 0 {
-				return model.ContextWindow
+			if model.ID == c.model.Model {
+				return model, true
 			}
 		}
 	}
-	return c.services.Settings.Agent.ContextWindow
+	return llm.ModelInfo{}, false
+}
+
+// effortLevels are the effort levels to offer for the chat's model: the
+// ones its provider reports, or every level when it doesn't say.
+func (c *ChatTab) effortLevels() []string {
+	if model, ok := c.modelInfo(); ok && model.Efforts != nil {
+		return model.Efforts
+	}
+	return llm.Efforts
+}
+
+// requestEffort is the effort to send: the chosen one, moved to the
+// nearest level the model takes.
+func (c *ChatTab) requestEffort() string {
+	return llm.FitEffort(c.effort, c.effortLevels())
 }
 
 // compactNow summarizes the conversation on request, so a long chat can

@@ -53,25 +53,26 @@ func runToolCall(ctx context.Context, cfg Config, call llm.ToolCall, repeats int
 // authorize applies the permission policy, asking the user when needed.
 // It returns the result to report when the call must not run.
 func authorize(ctx context.Context, cfg Config, tool tools.Tool, call llm.ToolCall, summary string, repeats int) (tools.Result, bool) {
-	policy := cfg.Permissions.Policy(tool)
-	if repeats >= repeatLimit && policy == settings.PolicyAllow {
-		policy = settings.PolicyAsk // a call stuck in a loop is worth a look, even when allowed
+	verdict := cfg.Permissions.Check(tool, cfg.Env, call.Arguments)
+	if repeats >= repeatLimit && verdict.Policy == settings.PolicyAllow {
+		verdict.Policy = settings.PolicyAsk // a call stuck in a loop is worth a look, even when allowed
 		summary = fmt.Sprintf("Repeated %d times in a row: %s", repeats, summary)
 	}
-	switch policy {
+	switch verdict.Policy {
 	case settings.PolicyAllow:
 		return tools.Result{}, true
 	case settings.PolicyDeny:
-		return tools.Errorf("This action is not allowed in the current permission mode (%s). Do not try to achieve it another way.", cfg.Permissions.Mode()), false
+		return tools.Errorf("%s", verdict.Reason), false
 	}
 	answer := cfg.Ask(ctx, PermissionRequest{
 		Call: call, Access: tool.Access(), Summary: summary, Preview: preview(tool, cfg.Env, call),
+		Outside: verdict.Outside,
 	})
 	switch {
 	case ctx.Err() != nil:
 		return tools.Result{Output: cancelledOutput, IsError: true}, false
 	case answer.Decision == DecisionAllowAlways:
-		cfg.Permissions.AllowAlways(call.Name)
+		cfg.Permissions.AllowAlways(call.Name) // inside the project folder only
 		return tools.Result{}, true
 	case answer.Decision == DecisionAllow:
 		return tools.Result{}, true

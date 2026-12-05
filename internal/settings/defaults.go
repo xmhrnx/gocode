@@ -1,5 +1,7 @@
 package settings
 
+import "gocode/internal/tools"
+
 // Default returns the settings a fresh install starts with.
 func Default() Settings {
 	return Settings{
@@ -18,6 +20,7 @@ func Default() Settings {
 			CommandTimeoutSeconds: 120, MaxToolOutputKB: 30, LoadProjectRules: true,
 			ReadPolicy: PolicyAllow, WritePolicy: PolicyAsk,
 			ExecutePolicy: PolicyAsk, NetworkPolicy: PolicyAsk,
+			ProtectedPaths: tools.DefaultProtectedPaths(), OutsideAccessMinutes: 30,
 		},
 		Network:   Network{RequestTimeoutSeconds: 300, MaxRetries: 3},
 		WebSearch: WebSearch{Results: 5},
@@ -52,6 +55,12 @@ func (s *Settings) fillDefaults() {
 	setPolicy(&s.Agent.WritePolicy, def.Agent.WritePolicy)
 	setPolicy(&s.Agent.ExecutePolicy, def.Agent.ExecutePolicy)
 	setPolicy(&s.Agent.NetworkPolicy, def.Agent.NetworkPolicy)
+	if s.Agent.ProtectedPaths == nil {
+		s.Agent.ProtectedPaths = def.Agent.ProtectedPaths
+	}
+	if s.Agent.OutsideAccessMinutes == 0 {
+		s.Agent.OutsideAccessMinutes = def.Agent.OutsideAccessMinutes
+	}
 	setInt(&s.Network.RequestTimeoutSeconds, def.Network.RequestTimeoutSeconds)
 	setInt(&s.Browser.Port, def.Browser.Port)
 	setInt(&s.Phone.Port, def.Phone.Port)

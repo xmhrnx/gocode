@@ -7,10 +7,22 @@ import (
 	"strings"
 )
 
-// resolvePath turns a path given by the model into a clean absolute path.
-// Relative paths resolve against the project root and "~/" against the
-// user's home directory.
+// resolvePath turns a path given by the model into a clean absolute path,
+// refusing paths protected in the settings. Relative paths resolve against
+// the project root and "~/" against the user's home directory.
 func resolvePath(env Env, path string) (string, error) {
+	abs, err := expandPath(env, path)
+	if err != nil {
+		return "", err
+	}
+	if protected := ProtectedPath(env, abs); protected != "" {
+		return "", protectedError(abs, protected)
+	}
+	return abs, nil
+}
+
+// expandPath is resolvePath without the protection check.
+func expandPath(env Env, path string) (string, error) {
 	path = nativePath(strings.TrimSpace(path))
 	if path == "" {
 		return "", errors.New("path is required")

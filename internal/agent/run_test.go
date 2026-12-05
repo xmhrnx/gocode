@@ -60,10 +60,10 @@ func TestRunReportsDenialWithFeedback(t *testing.T) {
 
 func TestReadOnlyModeDeniesExecution(t *testing.T) {
 	perms := NewPermissions(ModeReadOnly, settings.Default().Agent)
-	if got := perms.Policy(echoTool{access: tools.AccessExecute}); got != settings.PolicyDeny {
+	if got := perms.Check(echoTool{access: tools.AccessExecute}, tools.Env{}, nil).Policy; got != settings.PolicyDeny {
 		t.Fatalf("policy = %s", got)
 	}
-	if got := perms.Policy(echoTool{access: tools.AccessRead}); got != settings.PolicyAllow {
+	if got := perms.Check(echoTool{access: tools.AccessRead}, tools.Env{}, nil).Policy; got != settings.PolicyAllow {
 		t.Fatalf("read policy = %s", got)
 	}
 }

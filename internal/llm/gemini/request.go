@@ -58,7 +58,10 @@ type thinkingConfig struct {
 }
 
 // thinkingLevels maps llm reasoning efforts to Gemini thinking levels.
-var thinkingLevels = map[string]string{"low": "LOW", "medium": "MEDIUM", "high": "HIGH"}
+// Gemini's highest is HIGH.
+var thinkingLevels = map[string]string{
+	"minimal": "MINIMAL", "low": "LOW", "medium": "MEDIUM", "high": "HIGH", "xhigh": "HIGH", "max": "HIGH",
+}
 
 func buildRequest(req llm.Request) generateRequest {
 	body := generateRequest{

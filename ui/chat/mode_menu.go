@@ -1,10 +1,13 @@
 package chat
 
 import (
+	"time"
+
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/ui/components/menu"
 
 	"gocode/internal/agent"
+	"gocode/internal/settings"
 	"gocode/ui/theme"
 )
 
@@ -31,7 +34,8 @@ type modeLabel struct {
 var modeOptions = []modeOption{
 	{agent.ModeAsk, "Ask before changes", "shield", true},
 	{agent.ModeAutoEdit, "Auto-accept edits", "file-pen-line", true},
-	{agent.ModeFullAccess, "Full access", "zap", true},
+	{agent.ModeFullAccess, "Full access (project folder)", "zap", true},
+	{agent.ModeUnrestricted, "Full access, outside the project too", "triangle-alert", true},
 	{agent.ModeReadOnly, "Read-only (plan)", "eye", true},
 	{agent.ModeAsk, "Chat only, no tools", "message-square", false},
 }
@@ -60,7 +64,13 @@ func (m *modeMenu) current() modeOption {
 
 func (m *modeMenu) choose(option modeOption) {
 	m.tab.useTools = option.tools
-	m.tab.perms.SetMode(option.mode)
+	limit := time.Duration(0)
+	if minutes := m.tab.services.Settings.Agent.OutsideAccessMinutes; option.mode == agent.ModeUnrestricted && minutes != settings.NoTimeLimit {
+		limit = time.Duration(minutes) * time.Minute
+		// Redraw when the access ends, so the menu shows the mode it fell back to.
+		time.AfterFunc(limit+time.Second, func() { m.tab.services.App.Post(m.tab.changed) })
+	}
+	m.tab.perms.SetMode(option.mode, limit)
 	m.tab.composer.editor.Focus()
 }
 
@@ -68,12 +78,28 @@ func (m *modeMenu) Layout(gtx giode.Context) giode.Dimensions {
 	return giode.Stack(giode.Styles{}, m.trigger, m.menu).Layout(gtx)
 }
 
+// Layout draws the current mode. Full access is drawn in the warning
+// color, and access outside the project folder in the danger color with
+// when it ends, so neither is left on unnoticed.
 func (l modeLabel) Layout(gtx giode.Context) giode.Dimensions {
 	option := l.menu.current()
+	label, color, background := option.label, theme.Muted, ""
+	switch option.mode {
+	case agent.ModeFullAccess:
+		label, color, background = "Full access", theme.Warning, theme.WarningSoft
+	case agent.ModeUnrestricted:
+		label, color, background = "Full access + outside project", theme.Danger, theme.DangerSoft
+		if until := l.menu.tab.perms.OutsideUntil(); !until.IsZero() {
+			label += " · until " + until.Format("15:04")
+		}
+	}
+	if !option.tools {
+		color, background = theme.Muted, ""
+	}
 	return giode.Row(giode.Styles{Align: giode.AlignCenter, Gap: 6, Wrap: giode.WrapNoWrap,
-		Padding: giode.SymmetricInset(9, 6)},
-		theme.Icon(option.icon, 14, theme.Muted),
-		giode.Text(option.label, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightMedium}),
-		theme.Icon("chevron-down", 12, theme.Muted),
+		Padding: giode.SymmetricInset(9, 6), Background: background, BorderRadius: 8},
+		theme.Icon(option.icon, 14, color),
+		giode.Text(label, giode.Styles{Color: color, FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightMedium}),
+		theme.Icon("chevron-down", 12, color),
 	).Layout(gtx)
 }

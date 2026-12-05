@@ -78,7 +78,7 @@ func (Grep) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	if err != nil {
 		return Errorf("%v", err)
 	}
-	err = walkFiles(ctx, base, loadIgnoreRules(env.WorkDir), func(path string, d fs.DirEntry) error {
+	err = walkFiles(ctx, base, loadIgnoreRules(env), func(path string, d fs.DirEntry) error {
 		rel, err := filepath.Rel(base, path)
 		if rel == "." {
 			// path is the file the model asked to search.

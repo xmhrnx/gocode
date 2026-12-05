@@ -42,6 +42,8 @@ type PermissionRequest struct {
 	Summary string
 	// Preview shows what the call would change (a diff), if known.
 	Preview string
+	// Outside are the paths the call reaches outside the project folder.
+	Outside []string
 }
 
 // PermissionAnswer is the user's decision, with optional feedback that is

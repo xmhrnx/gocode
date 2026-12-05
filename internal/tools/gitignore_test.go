@@ -44,7 +44,7 @@ func TestGitignoreSkipsCommentsAndNegations(t *testing.T) {
 
 func TestIgnoreRules(t *testing.T) {
 	env := newTestEnv(t, map[string]string{".gitignore": "# generated\n*.tmp\ncoverage/\n"})
-	rules := loadIgnoreRules(env.WorkDir)
+	rules := loadIgnoreRules(env)
 	tests := []struct {
 		rel   string
 		isDir bool

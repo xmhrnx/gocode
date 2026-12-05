@@ -25,7 +25,7 @@ func (c *ChatTab) agentConfig() agent.Config {
 	run := agent.Config{
 		Model: c.model.Model, Permissions: c.perms, Ask: c.ask,
 		MaxSteps: cfg.MaxSteps, MaxTokens: cfg.MaxOutputTokens,
-		ReasoningEffort: c.effort, MaxRetries: c.services.Settings.Network.MaxRetries,
+		ReasoningEffort: c.requestEffort(), MaxRetries: c.services.Settings.Network.MaxRetries,
 		WebSearch:      c.services.Settings.WebSearch.ProviderSearch,
 		ContextWindow:  c.contextWindow(),
 		Inbox:          c.queue.drain,
@@ -33,6 +33,7 @@ func (c *ChatTab) agentConfig() agent.Config {
 		CompactPrompt:  prompts.Or(c.services.Settings.Prompts.Compact, prompts.DefaultCompact()),
 		Env: tools.Env{
 			WorkDir: c.session.WorkDir, Shell: c.shell(),
+			Protected:             tools.ExpandPaths(cfg.ProtectedPaths),
 			CommandTimeoutSeconds: cfg.CommandTimeoutSeconds,
 			MaxOutputBytes:        cfg.MaxToolOutputKB * 1024,
 			Todos: func(todos []tools.Todo) {

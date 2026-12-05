@@ -29,7 +29,17 @@ type Agent struct {
 	ExecutePolicy         Policy   `json:"execute_policy"`
 	NetworkPolicy         Policy   `json:"network_policy"`
 	DisabledTools         []string `json:"disabled_tools"`
+	// ProtectedPaths are folders and files the agent may never touch, in
+	// any mode; "~" is the home folder. Nil means the defaults.
+	ProtectedPaths []string `json:"protected_paths"`
+	// OutsideAccessMinutes is how long access outside the project folder
+	// lasts once granted; NoTimeLimit keeps it until turned off.
+	OutsideAccessMinutes int `json:"outside_access_minutes"`
 }
+
+// NoTimeLimit is the OutsideAccessMinutes value for access that lasts
+// until the user turns it off; 0 means unset and becomes the default.
+const NoTimeLimit = -1
 
 // Prompts holds the system prompts. Empty fields use the built-in ones.
 type Prompts struct {

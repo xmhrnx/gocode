@@ -66,6 +66,9 @@ func (c *Client) buildRequest(req llm.Request) chatRequest {
 	}
 	if c.opts.SendReasoningEffort {
 		body.ReasoningEffort = req.ReasoningEffort
+		if body.ReasoningEffort == "max" {
+			body.ReasoningEffort = "xhigh" // OpenAI's highest
+		}
 	}
 	return body
 }

@@ -67,7 +67,7 @@ func buildRequest(req llm.Request) messagesRequest {
 	}
 	if req.ReasoningEffort != "" {
 		body.Thinking = &thinkingConfig{Type: "adaptive", Display: "summarized"}
-		body.OutputConfig = &outputConfig{Effort: req.ReasoningEffort}
+		body.OutputConfig = &outputConfig{Effort: anthropicEffort(req.ReasoningEffort)}
 	}
 	return body
 }
@@ -82,4 +82,13 @@ func convertTools(specs []llm.ToolSpec) []any {
 		tools = append(tools, wireTool{Name: spec.Name, Description: spec.Description, InputSchema: schema})
 	}
 	return tools
+}
+
+// anthropicEffort maps an effort level to one the API knows: it has no
+// "minimal".
+func anthropicEffort(effort string) string {
+	if effort == "minimal" {
+		return "low"
+	}
+	return effort
 }

@@ -1,12 +1,17 @@
 package settingsview
 
 import (
+	"slices"
+	"strconv"
+	"strings"
+
 	"github.com/xmhrnx/giode"
 
 	"gocode/internal/agent"
 	"gocode/internal/settings"
 	"gocode/internal/tools"
 	"gocode/ui/core"
+	"gocode/ui/theme"
 )
 
 var policies = []option[settings.Policy]{
@@ -26,6 +31,12 @@ func permissionEntries(s *core.Services) []entry {
 			keywords: "bash shell execute permission access", control: choice(s, &a.ExecutePolicy, policies)},
 		{title: "Fetching web pages", description: "Downloading pages and documentation from the internet.",
 			keywords: "web fetch network internet permission", control: choice(s, &a.NetworkPolicy, policies)},
+		{title: "Access outside the project folder", description: "How long \"Full access, outside the project too\" lasts before falling back to the project folder only.",
+			keywords: "full access outside project folder timer time limit unrestricted",
+			control:  intChoice(s, &a.OutsideAccessMinutes, outsideAccessMinutes, outsideAccessLabel)},
+		{title: "Protected paths", description: "Folders and files the agent may never touch, in any mode, one per line. ~ is your home folder.",
+			keywords: "protected blocked forbidden paths folders private system files secrets keys deny", wide: true,
+			control: pathListEditor(s, &a.ProtectedPaths, tools.DefaultProtectedPaths())},
 	}
 	for _, spec := range append(tools.Default().Specs(nil), agent.TaskSpec()) {
 		entries = append(entries, entry{
@@ -49,4 +60,44 @@ func toolSwitch(s *core.Services, name string) giode.Element {
 		s.SettingsChanged()
 	})
 	return sw
+}
+
+var outsideAccessMinutes = []int{5, 15, 30, 60, 120, 240, settings.NoTimeLimit}
+
+func outsideAccessLabel(minutes int) string {
+	switch {
+	case minutes == settings.NoTimeLimit:
+		return "Until I turn it off"
+	case minutes < 60:
+		return strconv.Itoa(minutes) + " minutes"
+	case minutes == 60:
+		return "1 hour"
+	}
+	return strconv.Itoa(minutes/60) + " hours"
+}
+
+// pathListEditor edits a list of paths, one per line, with a button to go
+// back to the defaults.
+func pathListEditor(s *core.Services, value *[]string, defaults []string) giode.Element {
+	field := giode.Input.Text("e.g. ~/.ssh", giode.Styles{Width: -1, Background: theme.Canvas, BorderColor: theme.Border,
+		BorderRadius: 8, Color: theme.Text, FontSize: theme.Sizes.Small}).Lines(4, 18)
+	field.SetText(strings.Join(*value, "\n"))
+	field.OnChange(func(text string) {
+		paths := []string{} // not nil: an emptied list stays empty
+		for _, line := range strings.Split(text, "\n") {
+			if line = strings.TrimSpace(line); line != "" {
+				paths = append(paths, line)
+			}
+		}
+		*value = paths
+		s.SettingsChanged()
+	})
+	reset := giode.Button("Reset to default", giode.Styles{Color: theme.Muted, Background: theme.Hover,
+		FontSize: theme.Sizes.Small, BorderRadius: 7, Padding: giode.SymmetricInset(10, 5)}).Variant(giode.VariantGhost)
+	reset.OnClick(func() {
+		*value = slices.Clone(defaults)
+		field.SetText(strings.Join(defaults, "\n"))
+		s.SettingsChanged()
+	})
+	return giode.Stack(giode.Styles{Width: -1, Gap: 6, Align: giode.AlignEnd}, field, reset)
 }

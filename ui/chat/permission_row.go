@@ -49,12 +49,18 @@ func (r *permissionRow) Layout(gtx giode.Context) giode.Dimensions {
 	}
 	req := pending.request
 	r.always.Label("Always allow " + req.Call.Name)
+	if len(req.Outside) > 0 {
+		r.always.Label("Always allow " + req.Call.Name + " in the project")
+	}
 	children := []giode.Element{
 		giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter},
 			theme.Icon("shield-alert", 17, theme.Warning),
 			giode.Text(accessQuestion(req.Access), giode.Styles{Color: theme.Text, FontWeight: giode.FontWeightSemiBold})),
 		giode.Box(giode.Styles{Width: -1, Background: theme.CodeBack, BorderRadius: 8, Padding: giode.SymmetricInset(12, 8)},
 			giode.Text(req.Summary, theme.Mono())),
+	}
+	if len(req.Outside) > 0 {
+		children = append(children, outsideWarning(req.Outside))
 	}
 	if req.Preview != "" {
 		preview := diffView(req.Preview) // edits show what changes
@@ -83,4 +89,17 @@ func accessQuestion(access tools.Access) string {
 		return "Allow this network request?"
 	}
 	return "Allow this action?"
+}
+
+// outsideWarning marks a call that reaches outside the project folder.
+func outsideWarning(paths []string) giode.Element {
+	lines := []giode.Element{giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter},
+		theme.Icon("triangle-alert", 15, theme.Danger),
+		giode.Text("Outside the project folder", giode.Styles{Color: theme.Danger, FontWeight: giode.FontWeightSemiBold,
+			FontSize: theme.Sizes.Small}))}
+	for _, path := range paths {
+		lines = append(lines, giode.Text(path, theme.Mono()))
+	}
+	return giode.Stack(giode.Styles{Width: -1, Gap: 4, Padding: giode.SymmetricInset(12, 8), BorderRadius: 8,
+		Background: theme.DangerSoft}, lines...)
 }

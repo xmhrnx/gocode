@@ -16,6 +16,7 @@ type modelPage struct {
 		DisplayName                string   `json:"displayName"`
 		InputTokenLimit            int      `json:"inputTokenLimit"`
 		SupportedGenerationMethods []string `json:"supportedGenerationMethods"`
+		Thinking                   *bool    `json:"thinking"`
 	} `json:"models"`
 	NextPageToken string `json:"nextPageToken"`
 }
@@ -40,6 +41,7 @@ func (c *Client) ListModels(ctx context.Context) ([]llm.ModelInfo, error) {
 					ID:            strings.TrimPrefix(model.Name, "models/"),
 					Name:          model.DisplayName,
 					ContextWindow: model.InputTokenLimit,
+					Efforts:       thinkingEfforts(model.Thinking),
 				})
 			}
 		}
@@ -50,4 +52,13 @@ func (c *Client) ListModels(ctx context.Context) ([]llm.ModelInfo, error) {
 	}
 	slices.SortFunc(models, func(a, b llm.ModelInfo) int { return strings.Compare(a.ID, b.ID) })
 	return models, nil
+}
+
+// thinkingEfforts is empty for a model that doesn't think; the levels of
+// one that does aren't listed, so they stay unknown.
+func thinkingEfforts(thinking *bool) []string {
+	if thinking != nil && !*thinking {
+		return []string{}
+	}
+	return nil
 }

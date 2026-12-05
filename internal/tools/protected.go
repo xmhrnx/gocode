@@ -1,0 +1,199 @@
+package tools
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+)
+
+// Pather is implemented by tools whose calls name files or folders, so the
+// permission check can tell whether a call stays in the project folder and
+// keep it away from protected paths.
+type Pather interface {
+	// Paths returns the absolute paths the call would touch.
+	Paths(env Env, args json.RawMessage) []string
+}
+
+// CallPaths returns the absolute paths a call would touch, or nil when the
+// tool names none.
+func CallPaths(tool Tool, env Env, args json.RawMessage) []string {
+	if pather, ok := tool.(Pather); ok {
+		return pather.Paths(env, args)
+	}
+	return nil
+}
+
+// ExpandPaths turns configured paths ("~/.ssh", "$HOME/x", "/etc") into
+// clean absolute ones; blank lines and relative paths are left out.
+func ExpandPaths(paths []string) []string {
+	home, _ := os.UserHomeDir()
+	expanded := make([]string, 0, len(paths))
+	for _, path := range paths {
+		path = strings.TrimSpace(os.ExpandEnv(strings.TrimSpace(path)))
+		if path == "" {
+			continue
+		}
+		if home != "" && (path == "~" || strings.HasPrefix(path, "~/") || strings.HasPrefix(path, `~\`)) {
+			path = filepath.Join(home, path[1:])
+		}
+		path = nativePath(path)
+		if filepath.IsAbs(path) {
+			expanded = append(expanded, filepath.Clean(path))
+		}
+	}
+	return expanded
+}
+
+// ProtectedPath returns the protected path that abs lies in, or "" when
+// it may be touched. A protected folder that holds the project folder
+// doesn't keep the agent out of the project itself. Symbolic links are
+// followed, so a link in the project can't lead into a protected folder.
+func ProtectedPath(env Env, abs string) string {
+	if len(env.Protected) == 0 {
+		return ""
+	}
+	if real := resolveExisting(abs); real != abs {
+		return protectedAmong(env, abs, real)
+	}
+	return protectedAmong(env, abs)
+}
+
+// protectedAmong returns the protected path any of candidates lies in.
+func protectedAmong(env Env, candidates ...string) string {
+	for _, protected := range env.Protected {
+		for _, path := range candidates {
+			if !Within(path, protected) {
+				continue
+			}
+			if env.WorkDir != "" && Within(env.WorkDir, protected) && Within(path, env.WorkDir) {
+				continue
+			}
+			return protected
+		}
+	}
+	return ""
+}
+
+// Within reports whether path is root or lies inside it.
+func Within(path, root string) bool {
+	if root == "" {
+		return false
+	}
+	rel, err := filepath.Rel(foldCase(root), foldCase(path))
+	if err != nil {
+		return false
+	}
+	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel))
+}
+
+// foldCase lowers paths on systems whose file names ignore case.
+func foldCase(path string) string {
+	if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
+		return strings.ToLower(path)
+	}
+	return path
+}
+
+// resolveExisting follows symbolic links in the longest part of abs that
+// exists, keeping the rest as written.
+func resolveExisting(abs string) string {
+	rest := ""
+	for path := abs; ; {
+		if real, err := filepath.EvalSymlinks(path); err == nil {
+			return filepath.Join(real, rest)
+		}
+		parent := filepath.Dir(path)
+		if parent == path {
+			return abs
+		}
+		rest = filepath.Join(filepath.Base(path), rest)
+		path = parent
+	}
+}
+
+// protectedError is the error a file tool returns for a protected path.
+func protectedError(abs, protected string) error {
+	return fmt.Errorf("%s is inside %s, which is protected in Settings → Permissions; the agent may not touch it, so do not try another way", abs, protected)
+}
+
+// pathArgs is the argument every file tool names its target with.
+type pathArgs struct {
+	Path string `json:"path"`
+}
+
+// pathOf returns the absolute path a file tool's call names; fallback is
+// used when the call leaves the path out, "" meaning there is none.
+func pathOf(env Env, raw json.RawMessage, fallback string) []string {
+	var args pathArgs
+	summaryArgs(raw, &args)
+	if strings.TrimSpace(args.Path) == "" {
+		args.Path = fallback
+	}
+	if args.Path == "" {
+		return nil
+	}
+	abs, err := expandPath(env, args.Path)
+	if err != nil {
+		return nil
+	}
+	return []string{abs}
+}
+
+// DefaultProtectedPaths are the private folders and system files the agent
+// is kept out of on a fresh install: keys, credentials, browser profiles,
+// GoCode's own settings and the operating system.
+func DefaultProtectedPaths() []string {
+	private := []string{
+		"~/.ssh", "~/.gnupg", "~/.aws", "~/.azure", "~/.kube", "~/.docker",
+		"~/.netrc", "~/.git-credentials", "~/.npmrc", "~/.pypirc",
+		"~/.config/gh", "~/.config/gcloud", "~/.password-store",
+	}
+	switch runtime.GOOS {
+	case "windows":
+		return append(private,
+			`~\AppData\Roaming\gocode`,
+			`~\AppData\Roaming\Microsoft\Credentials`, `~\AppData\Local\Microsoft\Credentials`,
+			`~\AppData\Roaming\Microsoft\Protect`,
+			`~\AppData\Local\Google\Chrome\User Data`, `~\AppData\Local\Microsoft\Edge\User Data`,
+			`~\AppData\Roaming\Mozilla\Firefox`,
+			`C:\Windows`, `C:\Program Files`, `C:\Program Files (x86)`, `C:\ProgramData`,
+		)
+	case "darwin":
+		return append(private,
+			"~/Library/Application Support/gocode",
+			"~/Library/Keychains", "~/Library/Cookies", "~/Library/Mail", "~/Library/Messages",
+			"~/Library/Safari", "~/Library/Application Support/Google/Chrome",
+			"~/Library/Application Support/Firefox",
+			"/System", "/etc", "/private/etc", "/bin", "/sbin", "/usr/bin", "/usr/sbin",
+		)
+	}
+	return append(private,
+		"~/.config/gocode", "~/.local/share/keyrings",
+		"~/.mozilla", "~/.config/google-chrome", "~/.config/chromium",
+		"/etc", "/boot", "/sys", "/bin", "/sbin", "/usr/bin", "/usr/sbin",
+	)
+}
+
+// Paths implements Pather.
+func (ReadFile) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, "") }
+
+// Paths implements Pather.
+func (WriteFile) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, "") }
+
+// Paths implements Pather.
+func (EditFile) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, "") }
+
+// Paths implements Pather.
+func (ListDir) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, ".") }
+
+// Paths implements Pather.
+func (Glob) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, ".") }
+
+// Paths implements Pather.
+func (Grep) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, ".") }
+
+// Paths implements Pather.
+func (DownloadFile) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, "") }

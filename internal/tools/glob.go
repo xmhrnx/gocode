@@ -94,7 +94,7 @@ func (Glob) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 // findGlobMatches walks base for files whose relative path matches re.
 func findGlobMatches(ctx context.Context, env Env, base string, re *regexp.Regexp) ([]globMatch, error) {
 	var matches []globMatch
-	err := walkFiles(ctx, base, loadIgnoreRules(env.WorkDir), func(path string, d fs.DirEntry) error {
+	err := walkFiles(ctx, base, loadIgnoreRules(env), func(path string, d fs.DirEntry) error {
 		rel, err := filepath.Rel(base, path)
 		if err != nil || !re.MatchString(filepath.ToSlash(rel)) {
 			return nil

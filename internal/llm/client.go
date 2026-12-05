@@ -16,4 +16,8 @@ type ModelInfo struct {
 	ID            string `json:"id"`
 	Name          string `json:"name,omitempty"`
 	ContextWindow int    `json:"context_window,omitempty"`
+	// Efforts are the reasoning effort levels the model takes, in the
+	// order of llm.Efforts: nil when the provider doesn't say, empty when
+	// the model takes none.
+	Efforts []string `json:"efforts"`
 }

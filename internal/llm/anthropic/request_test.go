@@ -3,6 +3,7 @@ package anthropic
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"gocode/internal/llm"
@@ -62,6 +63,26 @@ func TestListModels(t *testing.T) {
 	if captured.URL.RequestURI() != "/models?limit=1000" || len(models) != 2 || models[0].ID != "claude-haiku-5-5" ||
 		models[1].Name != "Claude Sonnet 5.5" || models[1].ContextWindow != 1000000 {
 		t.Errorf("models = %+v (uri %s)", models, captured.URL.RequestURI())
+	}
+}
+
+func TestListModelsReadsEffortLevels(t *testing.T) {
+	server, _, _ := newServer(t, 200, `{"data":[
+		{"id":"a","capabilities":{"effort":{"supported":true,"low":{"supported":true},"medium":{"supported":true},"high":{"supported":true},"xhigh":{"supported":false},"max":{"supported":true}}}},
+		{"id":"b","capabilities":{"effort":{"supported":false}}},
+		{"id":"c"}],"has_more":false}`)
+	models, err := New(Options{BaseURL: server.URL, APIKey: "k"}).ListModels(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(models[0].Efforts, ","); got != "low,medium,high,max" {
+		t.Errorf("a efforts = %q", got)
+	}
+	if models[1].Efforts == nil || len(models[1].Efforts) != 0 {
+		t.Errorf("b efforts = %#v, want empty", models[1].Efforts)
+	}
+	if models[2].Efforts != nil {
+		t.Errorf("c efforts = %#v, want nil", models[2].Efforts)
 	}
 }
 
