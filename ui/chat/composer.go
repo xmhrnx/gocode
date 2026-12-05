@@ -30,6 +30,7 @@ type composer struct {
 	model       *components.PillButton
 	picker      *modelpicker.Picker
 	todos       *todoPanel
+	sendNow     *giode.ButtonElement
 	// box is the card around the editor and toolbar; clicking anywhere in
 	// it that isn't a control focuses the editor.
 	box giode.Element
@@ -55,6 +56,8 @@ func newComposer(tab *ChatTab) *composer {
 	c.pasteButton = components.NewIconButton("image", "Paste an image from the clipboard  ("+giode.FormatShortcut("Mod+V")+")", c.pasteImage)
 	c.send = newSendButton(tab)
 	c.todos = newTodoPanel(tab)
+	c.sendNow = giode.Button("Send now", giode.Styles{Background: theme.Primary, Color: theme.OnPrimary, BorderRadius: 7,
+		FontSize: theme.Sizes.Small, Padding: giode.SymmetricInset(10, 4)}).OnClick(tab.sendQueuedNow)
 	c.modes = newModeMenu(tab)
 	c.effort = newEffortMenu(tab)
 	c.picker = modelpicker.New(tab.services, func(ref string) { tab.selectModel(ref) })

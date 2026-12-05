@@ -14,7 +14,9 @@ import (
 
 // activeRun is the agent run in progress, and what it has streamed so far.
 type activeRun struct {
-	cancel  context.CancelFunc
+	cancel context.CancelFunc
+	// sendNow marks a run stopped so the queued messages go out at once.
+	sendNow bool
 	started time.Time
 	draft   llm.PartBuilder
 	running map[string]bool // tool call IDs currently running
@@ -162,16 +164,36 @@ func (c *ChatTab) stop() {
 	}
 }
 
+// sendQueuedNow interrupts the agent and sends the queued messages, so it
+// carries on from them instead of waiting for its next step.
+func (c *ChatTab) sendQueuedNow() {
+	if c.run == nil || len(c.queue.texts()) == 0 {
+		return
+	}
+	c.run.sendNow = true
+	c.run.cancel()
+	c.changed()
+}
+
 func (c *ChatTab) finishRun(err error) {
+	sendNow := c.run != nil && c.run.sendNow && errors.Is(err, context.Canceled)
 	c.run = nil
-	if queued := c.queue.drain(); len(queued) > 0 {
-		if err == nil {
-			// Sent just as the run ended: answer them in a new run.
-			c.session.Messages = append(c.session.Messages, queued...)
-			c.save()
-			c.startRun()
-			return
-		}
+	queued := c.queue.drain()
+	switch {
+	case sendNow:
+		// Stopped to send the queued messages. A run stopped while tools
+		// ran has already put them after the tool results.
+		c.appendUserMessages(queued)
+		c.save()
+		c.startRun()
+		return
+	case len(queued) > 0 && err == nil:
+		// Sent just as the run ended: answer them in a new run.
+		c.session.Messages = append(c.session.Messages, queued...)
+		c.save()
+		c.startRun()
+		return
+	case len(queued) > 0:
 		c.composer.restoreQueued(queued) // the run stopped; let the user decide
 	}
 	// The plan shows the run's progress; a model that didn't tick its
@@ -189,6 +211,20 @@ func (c *ChatTab) finishRun(err error) {
 	}
 	c.save()
 	c.changed()
+}
+
+// appendUserMessages adds messages to the conversation, joining them to
+// a last message of tool results, as providers want one user turn there.
+func (c *ChatTab) appendUserMessages(messages []llm.Message) {
+	n := len(c.session.Messages)
+	if n > 0 && c.session.Messages[n-1].Role == llm.RoleUser {
+		last := &c.session.Messages[n-1]
+		for _, msg := range messages {
+			last.Parts = append(last.Parts, msg.Parts...)
+		}
+		return
+	}
+	c.session.Messages = append(c.session.Messages, messages...)
 }
 
 // setTodos receives the agent's task list.

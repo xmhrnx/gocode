@@ -7,8 +7,8 @@ import (
 
 	"gocode/internal/browser"
 	"gocode/internal/integrations"
-	"gocode/internal/secrets"
 	"gocode/internal/plugins"
+	"gocode/internal/secrets"
 	"gocode/internal/skills"
 	"gocode/internal/tools"
 	"gocode/internal/websearch"

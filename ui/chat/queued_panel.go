@@ -12,8 +12,15 @@ func queuedPanel(c *ChatTab) giode.Element {
 	if len(texts) == 0 {
 		return giode.Box(giode.Styles{Display: giode.DisplayNone})
 	}
-	rows := []giode.Element{giode.Text("Queued for the next step", giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Tiny,
-		FontWeight: giode.FontWeightSemiBold, TextTransform: giode.TextTransformUppercase})}
+	title := giode.Text("Queued for the next step", giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Tiny,
+		FontWeight: giode.FontWeightSemiBold, TextTransform: giode.TextTransformUppercase})
+	header := []giode.Element{title, giode.Box(giode.Styles{FlexGrow: 1})}
+	if c.run != nil && !c.run.sendNow {
+		// Stops the agent where it is and sends these, so it carries on
+		// from them instead of finishing its step first.
+		header = append(header, c.composer.sendNow)
+	}
+	rows := []giode.Element{giode.Row(giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}, header...)}
 	for _, text := range texts {
 		rows = append(rows, giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
 			theme.Icon("clock", 13, theme.Muted),
