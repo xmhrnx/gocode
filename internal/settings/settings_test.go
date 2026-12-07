@@ -3,6 +3,7 @@ package settings
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -145,5 +146,14 @@ func TestBrowserPortMovesOffGoDownloads(t *testing.T) {
 	s.migrate()
 	if s.Browser.Port != 47831 {
 		t.Errorf("port = %d", s.Browser.Port)
+	}
+}
+
+func TestMigrateDropsSystemFoldersFromProtectedPaths(t *testing.T) {
+	s := Settings{Version: 11}
+	s.Agent.ProtectedPaths = []string{"~/.ssh", "/etc", `C:\Program Files`, "/srv/mine"}
+	s.migrate()
+	if got := strings.Join(s.Agent.ProtectedPaths, "|"); got != "~/.ssh|/srv/mine" {
+		t.Errorf("protected paths = %s", got)
 	}
 }

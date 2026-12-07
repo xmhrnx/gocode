@@ -173,9 +173,10 @@ func pathOf(env Env, raw json.RawMessage, fallback string) []string {
 	return []string{abs}
 }
 
-// DefaultProtectedPaths are the private folders and system files the agent
-// is kept out of on a fresh install: keys, credentials, browser profiles,
-// GoCode's own settings and the operating system.
+// DefaultProtectedPaths are the private folders the agent is kept out of
+// on a fresh install: keys, credentials, browser profiles and GoCode's own
+// settings. System folders aren't among them: the agent may read them,
+// and like everything outside the project folder they can't be changed.
 func DefaultProtectedPaths() []string {
 	private := []string{
 		"~/.ssh", "~/.gnupg", "~/.aws", "~/.azure", "~/.kube", "~/.docker",
@@ -190,7 +191,6 @@ func DefaultProtectedPaths() []string {
 			`~\AppData\Roaming\Microsoft\Protect`,
 			`~\AppData\Local\Google\Chrome\User Data`, `~\AppData\Local\Microsoft\Edge\User Data`,
 			`~\AppData\Roaming\Mozilla\Firefox`,
-			`C:\Windows`, `C:\Program Files`, `C:\Program Files (x86)`, `C:\ProgramData`,
 		)
 	case "darwin":
 		return append(private,
@@ -198,13 +198,11 @@ func DefaultProtectedPaths() []string {
 			"~/Library/Keychains", "~/Library/Cookies", "~/Library/Mail", "~/Library/Messages",
 			"~/Library/Safari", "~/Library/Application Support/Google/Chrome",
 			"~/Library/Application Support/Firefox",
-			"/System", "/etc", "/private/etc", "/bin", "/sbin", "/usr/bin", "/usr/sbin",
 		)
 	}
 	return append(private,
 		"~/.config/gocode", "~/.local/share/keyrings",
 		"~/.mozilla", "~/.config/google-chrome", "~/.config/chromium",
-		"/etc", "/boot", "/sys", "/bin", "/sbin", "/usr/bin", "/usr/sbin",
 	)
 }
 

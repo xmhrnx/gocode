@@ -1,7 +1,9 @@
 package settings
 
+import "slices"
+
 // currentVersion is the settings format written by this build.
-const currentVersion = 11
+const currentVersion = 12
 
 // migrate updates settings written by older builds.
 func (s *Settings) migrate() {
@@ -46,6 +48,13 @@ func (s *Settings) migrate() {
 	if s.Version < 11 {
 		s.Phone.ShareChats = true // new: chats are shared by default
 	}
+	if s.Version < 12 && s.Agent.ProtectedPaths != nil {
+		// System folders left the default protected paths: changes outside
+		// the project folder are denied anyway, and reading them is fine.
+		s.Agent.ProtectedPaths = slices.DeleteFunc(s.Agent.ProtectedPaths, func(path string) bool {
+			return slices.Contains(oldSystemPaths, path)
+		})
+	}
 	s.Version = currentVersion
 }
 
@@ -61,4 +70,10 @@ func (s *Settings) migrateLimits() {
 		s.Agent.MaxOutputTokens = 0
 	}
 	s.Agent.AutoCompact = true
+}
+
+// oldSystemPaths were in the default protected paths until version 12.
+var oldSystemPaths = []string{
+	`C:\Windows`, `C:\Program Files`, `C:\Program Files (x86)`, `C:\ProgramData`,
+	"/System", "/etc", "/private/etc", "/boot", "/sys", "/bin", "/sbin", "/usr/bin", "/usr/sbin",
 }

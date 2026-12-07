@@ -135,6 +135,11 @@ func TestModifies(t *testing.T) {
 		`Remove-Item C:\tools\x -Recurse`:   true,
 		"cp a /opt/b":                       true,
 		"sudo apt-get install -y golang-go": true,
+		`reg query HKLM\SOFTWARE\GoLang`:    false,
+		`reg add HKCU\Software\X /v a`:      true,
+		`attrib C:\Go\VERSION`:              false,
+		`attrib +r C:\Go\VERSION`:           true,
+		"git log --format=%H -1":            false,
 	} {
 		if got := Modifies(command); got != want {
 			t.Errorf("Modifies(%q) = %v", command, got)

@@ -103,7 +103,7 @@ var (
 	modifyingCommand = regexp.MustCompile(`(?i)(^|[\s;|&(` + "`" + `])(rm|rmdir|del|erase|rd|mv|move|ren|rename|cp|copy|xcopy|robocopy|` +
 		`remove-item|move-item|copy-item|rename-item|new-item|set-content|add-content|clear-content|out-file|` +
 		`chmod|chown|chgrp|ln|mklink|tee|truncate|dd|mkdir|md|touch|install|sudo|doas|runas|shred|unlink|` +
-		`format|diskpart|reg|setx|icacls|takeown|attrib)(\.exe)?($|[\s;|&)])|\bsed\s+(-\w*\s+)*-i`)
+		`format|diskpart|setx|takeown)(\.exe)?($|[\s;|&)])|\bsed\s+(-\w*\s+)*-i|(?i)\breg(\.exe)?\s+(add|delete|import|copy|restore|load)\b|\battrib(\.exe)?\s+[^|;&]*[+-][rahs]\b|\bicacls(\.exe)?\s+[^|;&]*/(grant|deny|remove|reset|setowner)`)
 	// redirectOut writes a file: ">" or ">>" that isn't to a null device
 	// or another stream.
 	redirectOut = regexp.MustCompile(`(?i)\d?>>?\s*([^&\s]+)`)
