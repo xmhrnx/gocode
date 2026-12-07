@@ -1,13 +1,10 @@
 package chat
 
 import (
-	"time"
-
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/ui/components/menu"
 
 	"gocode/internal/agent"
-	"gocode/internal/settings"
 	"gocode/ui/theme"
 )
 
@@ -34,8 +31,7 @@ type modeLabel struct {
 var modeOptions = []modeOption{
 	{agent.ModeAsk, "Ask before changes", "shield", true},
 	{agent.ModeAutoEdit, "Auto-accept edits", "file-pen-line", true},
-	{agent.ModeFullAccess, "Full access (project folder)", "zap", true},
-	{agent.ModeUnrestricted, "Full access, outside the project too", "triangle-alert", true},
+	{agent.ModeFullAccess, "Full access (changes in the project only)", "zap", true},
 	{agent.ModeReadOnly, "Read-only (plan)", "eye", true},
 	{agent.ModeAsk, "Chat only, no tools", "message-square", false},
 }
@@ -64,13 +60,7 @@ func (m *modeMenu) current() modeOption {
 
 func (m *modeMenu) choose(option modeOption) {
 	m.tab.useTools = option.tools
-	limit := time.Duration(0)
-	if minutes := m.tab.services.Settings.Agent.OutsideAccessMinutes; option.mode == agent.ModeUnrestricted && minutes != settings.NoTimeLimit {
-		limit = time.Duration(minutes) * time.Minute
-		// Redraw when the access ends, so the menu shows the mode it fell back to.
-		time.AfterFunc(limit+time.Second, func() { m.tab.services.App.Post(m.tab.changed) })
-	}
-	m.tab.perms.SetMode(option.mode, limit)
+	m.tab.perms.SetMode(option.mode)
 	m.tab.composer.editor.Focus()
 }
 
@@ -79,19 +69,13 @@ func (m *modeMenu) Layout(gtx giode.Context) giode.Dimensions {
 }
 
 // Layout draws the current mode. Full access is drawn in the warning
-// color, and access outside the project folder in the danger color with
-// when it ends, so neither is left on unnoticed.
+// color, so it isn't left on unnoticed.
 func (l modeLabel) Layout(gtx giode.Context) giode.Dimensions {
 	option := l.menu.current()
 	label, color, background := option.label, theme.Muted, ""
 	switch option.mode {
 	case agent.ModeFullAccess:
 		label, color, background = "Full access", theme.Warning, theme.WarningSoft
-	case agent.ModeUnrestricted:
-		label, color, background = "Full access + outside project", theme.Danger, theme.DangerSoft
-		if until := l.menu.tab.perms.OutsideUntil(); !until.IsZero() {
-			label += " · until " + until.Format("15:04")
-		}
 	}
 	if !option.tools {
 		color, background = theme.Muted, ""

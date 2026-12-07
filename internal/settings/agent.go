@@ -39,14 +39,7 @@ type Agent struct {
 	// read and run from without asking, but not change; the folders on
 	// PATH are added to them. Nil means the defaults.
 	ToolPaths []string `json:"tool_paths"`
-	// OutsideAccessMinutes is how long access outside the project folder
-	// lasts once granted; NoTimeLimit keeps it until turned off.
-	OutsideAccessMinutes int `json:"outside_access_minutes"`
 }
-
-// NoTimeLimit is the OutsideAccessMinutes value for access that lasts
-// until the user turns it off; 0 means unset and becomes the default.
-const NoTimeLimit = -1
 
 // Prompts holds the system prompts. Empty fields use the built-in ones.
 type Prompts struct {

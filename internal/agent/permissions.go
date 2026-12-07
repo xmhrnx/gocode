@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"time"
 
 	"gocode/internal/settings"
 	"gocode/internal/tools"
@@ -21,9 +20,6 @@ type Permissions struct {
 	mode          Mode
 	policies      map[tools.Access]settings.Policy
 	alwaysAllowed map[string]bool
-	// outsideUntil ends ModeUnrestricted; zero means it has no end.
-	outsideUntil time.Time
-	now          func() time.Time
 }
 
 const (
@@ -32,12 +28,9 @@ const (
 	// ModeAutoEdit also allows file edits in the project folder without
 	// asking.
 	ModeAutoEdit Mode = "auto-edit"
-	// ModeFullAccess allows everything in the project folder without
-	// asking; anything that reaches outside it is still asked about.
+	// ModeFullAccess allows everything without asking: changes in the
+	// project folder, and looking anywhere outside it.
 	ModeFullAccess Mode = "full"
-	// ModeUnrestricted is ModeFullAccess outside the project folder too,
-	// for a limited time, after which it falls back to ModeFullAccess.
-	ModeUnrestricted Mode = "unrestricted"
 	// ModeReadOnly denies edits and commands: for exploring and planning.
 	ModeReadOnly Mode = "read-only"
 )
@@ -45,8 +38,7 @@ const (
 // Verdict is what to do about one tool call, and why.
 type Verdict struct {
 	Policy settings.Policy
-	// Reason explains a denial, or why a call is asked about although the
-	// mode would allow it.
+	// Reason explains a denial.
 	Reason string
 	// Outside are the paths the call reaches outside the project folder.
 	Outside []string
@@ -54,7 +46,7 @@ type Verdict struct {
 
 // NewPermissions returns permissions using the policies from the settings.
 func NewPermissions(mode Mode, cfg settings.Agent) *Permissions {
-	p := &Permissions{mode: mode, alwaysAllowed: map[string]bool{}, now: time.Now}
+	p := &Permissions{mode: mode, alwaysAllowed: map[string]bool{}}
 	p.SetPolicies(cfg)
 	return p
 }
@@ -69,64 +61,35 @@ func (p *Permissions) SetPolicies(cfg settings.Agent) {
 	}
 }
 
-// Mode returns the current mode. ModeUnrestricted whose time is up reads
-// as ModeFullAccess.
+// Mode returns the current mode.
 func (p *Permissions) Mode() Mode {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.currentMode()
-}
-
-func (p *Permissions) currentMode() Mode {
-	if p.mode == ModeUnrestricted && !p.outsideUntil.IsZero() && !p.now().Before(p.outsideUntil) {
-		p.mode, p.outsideUntil = ModeFullAccess, time.Time{}
-	}
 	return p.mode
 }
 
-// SetMode changes the mode; it applies to the next tool call. For
-// ModeUnrestricted, limit is how long it lasts; 0 or less means until
-// the mode is changed.
-func (p *Permissions) SetMode(mode Mode, limit time.Duration) {
+// SetMode changes the mode; it applies to the next tool call.
+func (p *Permissions) SetMode(mode Mode) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.mode, p.outsideUntil = mode, time.Time{}
-	if mode == ModeUnrestricted && limit > 0 {
-		p.outsideUntil = p.now().Add(limit)
-	}
+	p.mode = mode
 }
 
-// OutsideUntil returns when access outside the project folder ends: zero
-// when it isn't granted or has no end.
-func (p *Permissions) OutsideUntil() time.Time {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.currentMode() != ModeUnrestricted {
-		return time.Time{}
-	}
-	return p.outsideUntil
-}
-
-// AllowAlways stops asking about the tool for the rest of the session, as
-// long as its calls stay in the project folder.
+// AllowAlways stops asking about the tool for the rest of the session.
 func (p *Permissions) AllowAlways(toolName string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.alwaysAllowed[toolName] = true
 }
 
-// Check decides what to do about a call. Protected paths are denied in
-// every mode, except the allowed paths inside them, which reads treat as
-// part of the project folder, and reading and running from the tool
-// folders; in the modes that allow without asking, a call reaching
-// outside the project folder is asked about unless access outside it has
-// been granted.
+// Check decides what to do about a call. In every mode, protected paths
+// are denied, except the allowed paths inside them and, for looking and
+// running, the tool folders; and changing anything outside the project
+// folder is denied. Looking outside it follows the mode.
 func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage) Verdict {
 	paths := tools.CallPaths(tool, env, args)
-	// Looking in the tool folders and running what they hold is like
-	// working in the project folder: it's how the agent finds the
-	// compilers and SDKs a task needs.
-	if tools.ReadOnlyCall(tool, args) {
+	readOnly := tools.ReadOnlyCall(tool, args)
+	if readOnly {
 		paths = slices.DeleteFunc(paths, func(path string) bool { return tools.ToolPath(env, path) })
 	}
 	for _, path := range paths {
@@ -137,30 +100,29 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 	}
 	var outside []string
 	for _, path := range paths {
-		if !tools.Within(path, env.WorkDir) && !(tool.Access() == tools.AccessRead && tools.AllowedPath(env, path)) {
+		if !tools.Within(path, env.WorkDir) && !(readOnly && tools.AllowedPath(env, path)) {
 			outside = append(outside, path)
 		}
 	}
+	if len(outside) > 0 && !readOnly {
+		return Verdict{Policy: settings.PolicyDeny, Outside: outside, Reason: fmt.Sprintf(
+			"Changing files outside the project folder is not allowed (%s). You may read them; make changes only inside the project folder, and tell the user what to change elsewhere.",
+			strings.Join(outside, ", "))}
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	mode := p.currentMode()
 	access := tool.Access()
-	inside := len(outside) == 0
 	verdict := Verdict{Policy: settings.PolicyAsk, Outside: outside}
 	switch {
-	case mode == ModeReadOnly && (access == tools.AccessWrite || access == tools.AccessExecute):
+	case p.mode == ModeReadOnly && (access == tools.AccessWrite || access == tools.AccessExecute):
 		verdict.Policy = settings.PolicyDeny
-		verdict.Reason = fmt.Sprintf("This action is not allowed in the current permission mode (%s). Do not try to achieve it another way.", mode)
-	case mode == ModeUnrestricted:
+		verdict.Reason = fmt.Sprintf("This action is not allowed in the current permission mode (%s). Do not try to achieve it another way.", p.mode)
+	case p.mode == ModeFullAccess:
 		verdict.Policy = settings.PolicyAllow
-	case mode == ModeFullAccess && inside:
+	case p.mode == ModeAutoEdit && access == tools.AccessWrite:
 		verdict.Policy = settings.PolicyAllow
-	case mode == ModeAutoEdit && access == tools.AccessWrite && inside:
+	case p.alwaysAllowed[tool.Spec().Name]:
 		verdict.Policy = settings.PolicyAllow
-	case p.alwaysAllowed[tool.Spec().Name] && inside:
-		verdict.Policy = settings.PolicyAllow
-	case !inside && (mode == ModeFullAccess || mode == ModeAutoEdit):
-		verdict.Reason = "Outside the project folder: " + strings.Join(outside, ", ")
 	default:
 		if policy, ok := p.policies[access]; ok {
 			verdict.Policy = policy
@@ -168,9 +130,6 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 		if verdict.Policy == settings.PolicyDeny {
 			verdict.Reason = fmt.Sprintf("This kind of action (%s) is turned off in Settings → Permissions. Do not try to achieve it another way.", access)
 		}
-	}
-	if verdict.Policy == settings.PolicyAsk && verdict.Reason == "" && !inside {
-		verdict.Reason = "Outside the project folder: " + strings.Join(outside, ", ")
 	}
 	return verdict
 }

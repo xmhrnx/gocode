@@ -72,7 +72,7 @@ func authorize(ctx context.Context, cfg Config, tool tools.Tool, call llm.ToolCa
 	case ctx.Err() != nil:
 		return tools.Result{Output: cancelledOutput, IsError: true}, false
 	case answer.Decision == DecisionAllowAlways:
-		cfg.Permissions.AllowAlways(call.Name) // inside the project folder only
+		cfg.Permissions.AllowAlways(call.Name)
 		return tools.Result{}, true
 	case answer.Decision == DecisionAllow:
 		return tools.Result{}, true

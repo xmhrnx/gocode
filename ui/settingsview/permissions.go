@@ -2,7 +2,6 @@ package settingsview
 
 import (
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/xmhrnx/giode"
@@ -31,16 +30,13 @@ func permissionEntries(s *core.Services) []entry {
 			keywords: "bash shell execute permission access", control: choice(s, &a.ExecutePolicy, policies)},
 		{title: "Fetching web pages", description: "Downloading pages and documentation from the internet.",
 			keywords: "web fetch network internet permission", control: choice(s, &a.NetworkPolicy, policies)},
-		{title: "Access outside the project folder", description: "How long \"Full access, outside the project too\" lasts before falling back to the project folder only.",
-			keywords: "full access outside project folder timer time limit unrestricted",
-			control:  intChoice(s, &a.OutsideAccessMinutes, outsideAccessMinutes, outsideAccessLabel)},
 		{title: "Protected paths", description: "Folders and files the agent may never touch, in any mode, one per line. ~ is your home folder.",
 			keywords: "protected blocked forbidden paths folders private system files secrets keys deny", wide: true,
 			control: pathListEditor(s, &a.ProtectedPaths, tools.DefaultProtectedPaths())},
-		{title: "Allowed paths", description: "Folders inside protected paths the agent may use anyway, one per line: by default GoCode's skills and plugins, whose instructions point at their own files. Reading them never asks; changing them is asked about like anything outside the project.",
+		{title: "Allowed paths", description: "Folders inside protected paths the agent may use anyway, one per line: by default GoCode's skills and plugins, whose instructions point at their own files. Reading them never asks; like everything outside the project, they can't be changed.",
 			keywords: "allowed whitelist exceptions paths folders protected skills plugins references", wide: true,
 			control: pathListEditor(s, &a.AllowedPaths, tools.DefaultAllowedPaths())},
-		{title: "Tool folders", description: "Where compilers, SDKs and other tools are installed, one per line. The agent may look in them and run what they hold without asking, in any mode, even where they're protected, so it can find the tools a task needs; changing them is never allowed this way. The folders on your PATH are included too.",
+		{title: "Tool folders", description: "Where compilers, SDKs and other tools are installed, one per line. The agent may look in them and run what they hold without asking, in any mode, even where they're protected, so it can find the tools a task needs; changing them is never allowed. The folders on your PATH are included too.",
 			keywords: "tools toolchain compilers sdk path find installed program files usr local homebrew go node python", wide: true,
 			control: pathListEditor(s, &a.ToolPaths, tools.DefaultToolPaths())},
 	}
@@ -66,20 +62,6 @@ func toolSwitch(s *core.Services, name string) giode.Element {
 		s.SettingsChanged()
 	})
 	return sw
-}
-
-var outsideAccessMinutes = []int{5, 15, 30, 60, 120, 240, settings.NoTimeLimit}
-
-func outsideAccessLabel(minutes int) string {
-	switch {
-	case minutes == settings.NoTimeLimit:
-		return "Until I turn it off"
-	case minutes < 60:
-		return strconv.Itoa(minutes) + " minutes"
-	case minutes == 60:
-		return "1 hour"
-	}
-	return strconv.Itoa(minutes/60) + " hours"
 }
 
 // pathListEditor edits a list of paths, one per line, with a button to go

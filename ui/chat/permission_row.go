@@ -49,9 +49,6 @@ func (r *permissionRow) Layout(gtx giode.Context) giode.Dimensions {
 	}
 	req := pending.request
 	r.always.Label("Always allow " + req.Call.Name)
-	if len(req.Outside) > 0 {
-		r.always.Label("Always allow " + req.Call.Name + " in the project")
-	}
 	children := []giode.Element{
 		giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter},
 			theme.Icon("shield-alert", 17, theme.Warning),

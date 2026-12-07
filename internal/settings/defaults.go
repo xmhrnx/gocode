@@ -21,7 +21,7 @@ func Default() Settings {
 			ReadPolicy: PolicyAllow, WritePolicy: PolicyAsk,
 			ExecutePolicy: PolicyAsk, NetworkPolicy: PolicyAsk,
 			ProtectedPaths: tools.DefaultProtectedPaths(), AllowedPaths: tools.DefaultAllowedPaths(),
-			ToolPaths: tools.DefaultToolPaths(), OutsideAccessMinutes: 30,
+			ToolPaths: tools.DefaultToolPaths(),
 		},
 		Network:   Network{RequestTimeoutSeconds: 300, MaxRetries: 3},
 		WebSearch: WebSearch{Results: 5},
@@ -64,9 +64,6 @@ func (s *Settings) fillDefaults() {
 	}
 	if s.Agent.AllowedPaths == nil {
 		s.Agent.AllowedPaths = def.Agent.AllowedPaths
-	}
-	if s.Agent.OutsideAccessMinutes == 0 {
-		s.Agent.OutsideAccessMinutes = def.Agent.OutsideAccessMinutes
 	}
 	setInt(&s.Network.RequestTimeoutSeconds, def.Network.RequestTimeoutSeconds)
 	setInt(&s.Browser.Port, def.Browser.Port)

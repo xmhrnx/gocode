@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"gocode/internal/settings"
 	"gocode/internal/tools"
@@ -26,29 +25,55 @@ func commandArgs(command string) json.RawMessage {
 	return raw
 }
 
-func TestFullAccessStaysInProjectFolder(t *testing.T) {
+func TestFullAccessLooksAnywhereButChangesOnlyTheProject(t *testing.T) {
 	env := permissionEnv(t)
 	perms := NewPermissions(ModeFullAccess, settings.Default().Agent)
-	if v := perms.Check(tools.WriteFile{}, env, pathArgs("main.go")); v.Policy != settings.PolicyAllow {
-		t.Errorf("inside: %+v", v)
-	}
 	outside := filepath.Join(filepath.Dir(env.WorkDir), "other", "x.go")
-	v := perms.Check(tools.WriteFile{}, env, pathArgs(outside))
-	if v.Policy != settings.PolicyAsk || len(v.Outside) != 1 || v.Outside[0] != outside {
-		t.Errorf("outside: %+v", v)
+	allowed := map[string]struct {
+		tool tools.Tool
+		args json.RawMessage
+	}{
+		"write inside":   {tools.WriteFile{}, pathArgs("main.go")},
+		"command inside": {tools.Bash{}, commandArgs("go test ./...")},
+		"read outside":   {tools.ReadFile{}, pathArgs(outside)},
+		"look outside":   {tools.Bash{}, commandArgs("ls ../other && cat ../other/x.go 2>/dev/null")},
 	}
-	if v := perms.Check(tools.Bash{}, env, commandArgs("go test ./...")); v.Policy != settings.PolicyAllow {
-		t.Errorf("command inside: %+v", v)
+	for name, call := range allowed {
+		if v := perms.Check(call.tool, env, call.args); v.Policy != settings.PolicyAllow {
+			t.Errorf("%s: %+v", name, v)
+		}
 	}
-	if v := perms.Check(tools.Bash{}, env, commandArgs("rm -rf ../other 2>/dev/null")); v.Policy != settings.PolicyAsk {
-		t.Errorf("command outside: %+v", v)
+	denied := map[string]struct {
+		tool tools.Tool
+		args json.RawMessage
+	}{
+		"write outside":  {tools.WriteFile{}, pathArgs(outside)},
+		"edit outside":   {tools.EditFile{}, pathArgs("../other/x.go")},
+		"remove outside": {tools.Bash{}, commandArgs("rm -rf ../other 2>/dev/null")},
+		"redirect":       {tools.Bash{}, commandArgs("echo x > ../other/x.go")},
+	}
+	for name, call := range denied {
+		if v := perms.Check(call.tool, env, call.args); v.Policy != settings.PolicyDeny || len(v.Outside) == 0 {
+			t.Errorf("%s: %+v", name, v)
+		}
+	}
+}
+
+func TestChangesOutsideAreDeniedInEveryMode(t *testing.T) {
+	env := permissionEnv(t)
+	for _, mode := range []Mode{ModeAsk, ModeAutoEdit, ModeFullAccess} {
+		perms := NewPermissions(mode, settings.Default().Agent)
+		perms.AllowAlways("write_file")
+		if v := perms.Check(tools.WriteFile{}, env, pathArgs("../a.txt")); v.Policy != settings.PolicyDeny {
+			t.Errorf("%s: %+v", mode, v)
+		}
 	}
 }
 
 func TestProtectedPathsAreDeniedInEveryMode(t *testing.T) {
 	env := permissionEnv(t)
 	secret := filepath.Join(env.Protected[0], "key")
-	for _, mode := range []Mode{ModeAsk, ModeAutoEdit, ModeFullAccess, ModeUnrestricted} {
+	for _, mode := range []Mode{ModeAsk, ModeAutoEdit, ModeFullAccess} {
 		perms := NewPermissions(mode, settings.Default().Agent)
 		if v := perms.Check(tools.ReadFile{}, env, pathArgs(secret)); v.Policy != settings.PolicyDeny {
 			t.Errorf("%s read: %+v", mode, v)
@@ -56,40 +81,6 @@ func TestProtectedPathsAreDeniedInEveryMode(t *testing.T) {
 		if v := perms.Check(tools.Bash{}, env, commandArgs("cat "+secret)); v.Policy != settings.PolicyDeny {
 			t.Errorf("%s command: %+v", mode, v)
 		}
-	}
-}
-
-func TestUnrestrictedAccessExpires(t *testing.T) {
-	env := permissionEnv(t)
-	now := time.Now()
-	perms := NewPermissions(ModeAsk, settings.Default().Agent)
-	perms.now = func() time.Time { return now }
-	perms.SetMode(ModeUnrestricted, 30*time.Minute)
-	outside := pathArgs(filepath.Join(filepath.Dir(env.WorkDir), "x"))
-	if v := perms.Check(tools.WriteFile{}, env, outside); v.Policy != settings.PolicyAllow {
-		t.Errorf("granted: %+v", v)
-	}
-	if got := perms.OutsideUntil(); !got.Equal(now.Add(30 * time.Minute)) {
-		t.Errorf("until = %v", got)
-	}
-	now = now.Add(31 * time.Minute)
-	if perms.Mode() != ModeFullAccess {
-		t.Errorf("mode after expiry = %s", perms.Mode())
-	}
-	if v := perms.Check(tools.WriteFile{}, env, outside); v.Policy != settings.PolicyAsk {
-		t.Errorf("expired: %+v", v)
-	}
-}
-
-func TestAllowAlwaysCoversOnlyProjectFolder(t *testing.T) {
-	env := permissionEnv(t)
-	perms := NewPermissions(ModeAsk, settings.Default().Agent)
-	perms.AllowAlways("write_file")
-	if v := perms.Check(tools.WriteFile{}, env, pathArgs("a.txt")); v.Policy != settings.PolicyAllow {
-		t.Errorf("inside: %+v", v)
-	}
-	if v := perms.Check(tools.WriteFile{}, env, pathArgs("../a.txt")); v.Policy != settings.PolicyAsk {
-		t.Errorf("outside: %+v", v)
 	}
 }
 
@@ -102,7 +93,7 @@ func TestAllowedPathsAreReadWithoutAsking(t *testing.T) {
 	if v := perms.Check(tools.ReadFile{}, env, pathArgs(reference)); v.Policy != settings.PolicyAllow {
 		t.Errorf("read: %+v", v)
 	}
-	if v := perms.Check(tools.WriteFile{}, env, pathArgs(reference)); v.Policy != settings.PolicyAsk {
+	if v := perms.Check(tools.WriteFile{}, env, pathArgs(reference)); v.Policy != settings.PolicyDeny {
 		t.Errorf("write: %+v", v)
 	}
 	if v := perms.Check(tools.ReadFile{}, env, pathArgs(filepath.Join(env.Protected[0], "key"))); v.Policy != settings.PolicyDeny {
