@@ -45,15 +45,16 @@ func run() error {
 		Title: "GoCode", Size: image.Pt(1240, 820), MinWidth: 560, MinHeight: 420,
 		Resizable: true, Center: true, Background: "theme.background",
 		Icon: assets.AppIcon,
-		// The system draws the frame, in the app's colors: light or dark
-		// with the theme, the title bar in the panel color. On macOS the
-		// tabs sit beside the traffic lights, under a transparent title
-		// bar; elsewhere the tab bar sits under the native one.
+		// On Windows the app draws the whole frame. Elsewhere the system
+		// draws it, in the app's colors: light or dark with the theme, the
+		// title bar in the panel color. On macOS the tabs sit beside the
+		// traffic lights, under a transparent title bar; on Linux the tab
+		// bar sits under the native one.
+		Frameless: ui.CustomFrame,
 		NativeFrame: giode.NativeFrame{
 			Appearance: giode.FrameAppearanceTheme, TitleBar: theme.Panel, TitleText: theme.Text,
 			Border: theme.Border, Corners: giode.FrameCornersRound, ContentUnderTitleBar: true,
 		},
-		Underlay:       clearUnderlay(),
 		OnFileDrop:     func(paths []string) { root.DropFiles(paths) },
 		OnCloseRequest: func() bool { return root.CloseRequest() },
 	})

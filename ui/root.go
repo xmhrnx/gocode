@@ -63,13 +63,17 @@ func (r *Root) newTitleBar() *titlebar.TitleBar {
 	historyButton := components.NewIconButton("history", "Chat history  ("+giode.FormatShortcut("Mod+H")+")", r.history.Open)
 	remoteButton := components.NewIconButton("monitor", "Control another computer", r.workspace.OpenRemote)
 	settingsButton := components.NewIconButton("settings", "Settings  ("+giode.FormatShortcut("Mod+,")+")", func() { r.workspace.OpenSettings("") })
-	return giode.TitleBar(r.services.App, "", giode.Styles{
+	bar := giode.TitleBar(r.services.App, "", giode.Styles{
 		Background: theme.Panel, Color: theme.Muted, Height: 40, BorderWidth: 1, BorderColor: theme.SoftBorder,
 	}).
 		Icon(giode.Box(giode.Styles{Padding: giode.Inset{Left: 4}}, theme.Icon("square-terminal", 18, theme.Primary))).
 		Leading(giode.TitleBarFlex(workspace.NewTabStrip(r.workspace), 0)).
 		Trailing(remoteButton, historyButton, settingsButton).
-		Variant(giode.TitleBarSystemVariant()).NativeButtons() // the system's own window buttons
+		Variant(giode.TitleBarSystemVariant())
+	if !CustomFrame {
+		bar.NativeButtons() // the system's own window buttons
+	}
+	return bar
 }
 
 // CloseRequest is asked when the user closes the window: while the agent
