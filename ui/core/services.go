@@ -56,7 +56,9 @@ type Services struct {
 	// soundTrouble reports, once, that sounds can't play.
 	soundTrouble sync.Once
 
+	saveMu      sync.Mutex
 	saveTimer   *time.Timer
+	unsaved     []byte // settings waiting for saveTimer, encoded
 	listeners   map[int]func()
 	nextListen  int
 	revision    int
@@ -99,15 +101,38 @@ func (s *Services) SettingsChanged() {
 	for _, fn := range s.listeners {
 		fn()
 	}
+	// Encoded now, on the UI goroutine: a copy of the struct would share
+	// its slices and maps with the settings the UI keeps changing.
+	data, err := settings.Encode(*s.Settings)
+	if err != nil {
+		s.Error("Couldn't save settings: " + err.Error())
+		return
+	}
+	s.saveMu.Lock()
+	defer s.saveMu.Unlock()
+	s.unsaved = data
 	if s.saveTimer != nil {
 		s.saveTimer.Stop()
 	}
-	snapshot := *s.Settings
-	s.saveTimer = time.AfterFunc(400*time.Millisecond, func() {
-		if err := settings.Save(s.SettingsPath, snapshot); err != nil {
-			s.Error("Couldn't save settings: " + err.Error())
-		}
-	})
+	s.saveTimer = time.AfterFunc(400*time.Millisecond, s.FlushSettings)
+}
+
+// FlushSettings writes settings changed since the last save; the app calls
+// it before quitting so the last change isn't lost.
+func (s *Services) FlushSettings() {
+	s.saveMu.Lock()
+	defer s.saveMu.Unlock()
+	if s.saveTimer != nil {
+		s.saveTimer.Stop()
+	}
+	if s.unsaved == nil {
+		return
+	}
+	data := s.unsaved
+	s.unsaved = nil
+	if err := settings.WriteFileAtomic(s.SettingsPath, data); err != nil {
+		s.Error("Couldn't save settings: " + err.Error())
+	}
 }
 
 // Error shows an error toast; safe from any goroutine.

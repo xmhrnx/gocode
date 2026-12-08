@@ -90,8 +90,11 @@ func (p *peer) readLoop() {
 			_ = p.send(message{Type: "pong"})
 			continue
 		}
+		// Taking the waiter out means a repeated id finds none, so each
+		// buffered channel gets at most one reply and no send blocks.
 		p.mu.Lock()
 		done := p.pending[msg.ID]
+		delete(p.pending, msg.ID)
 		p.mu.Unlock()
 		if done == nil {
 			continue

@@ -9,14 +9,9 @@ import (
 	"gocode/internal/llm"
 )
 
-// streamReply makes one model call, retrying failures that happen before
+// streamReplyStop makes one model call, retrying failures that happen before
 // any output arrived, and assembles the reply message.
-func streamReply(ctx context.Context, cfg Config, history []llm.Message, emit func(Event)) (llm.Message, error) {
-	reply, _, err := streamReplyStop(ctx, cfg, history, emit)
-	return reply, err
-}
-
-// streamReplyStop is streamReply that also returns why the model stopped.
+// It also returns why the model stopped.
 func streamReplyStop(ctx context.Context, cfg Config, history []llm.Message, emit func(Event)) (llm.Message, string, error) {
 	for attempt := 0; ; attempt++ {
 		builder := newReplyBuilder()

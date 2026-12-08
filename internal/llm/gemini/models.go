@@ -45,7 +45,7 @@ func (c *Client) ListModels(ctx context.Context) ([]llm.ModelInfo, error) {
 				})
 			}
 		}
-		if page.NextPageToken == "" {
+		if page.NextPageToken == "" || page.NextPageToken == pageToken {
 			break
 		}
 		pageToken = page.NextPageToken

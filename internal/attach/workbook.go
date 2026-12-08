@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"encoding/xml"
 	"fmt"
+	"io/fs"
 	"strconv"
 	"strings"
 )
@@ -68,7 +69,7 @@ func cellText(kind, value, inline string, shared []string) string {
 // have.
 func sharedStrings(z *zip.Reader) ([]string, error) {
 	var table sharedXML
-	if _, err := z.Open("xl/sharedStrings.xml"); err != nil {
+	if _, err := fs.Stat(z, "xl/sharedStrings.xml"); err != nil {
 		return nil, nil
 	}
 	if err := decodeZipped(z, "xl/sharedStrings.xml", &table); err != nil {

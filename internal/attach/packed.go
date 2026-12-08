@@ -23,6 +23,10 @@ type xmlRules struct {
 // maxPartBytes bounds how much of one file in a document is read.
 const maxPartBytes = 64 << 20
 
+// maxTextBytes bounds the text read from a document of many parts: a
+// small file can list the same part over and over.
+const maxTextBytes = 64 << 20
+
 var (
 	wordRules  = xmlRules{textIn: set("t"), ends: map[string]string{"p": "\n", "tab": "\t", "br": "\n", "cr": "\n"}}
 	slideRules = xmlRules{textIn: set("t"), ends: map[string]string{"p": "\n", "br": "\n"}}
@@ -69,6 +73,9 @@ func odfText(z *zip.Reader) (string, error) { return xmlFileText(z, "content.xml
 func slidesText(z *zip.Reader) (string, error) {
 	var b strings.Builder
 	for i, name := range numbered(z, "ppt/slides/slide", ".xml") {
+		if b.Len() > maxTextBytes {
+			break
+		}
 		text, err := xmlFileText(z, name, slideRules)
 		if err != nil {
 			return "", err

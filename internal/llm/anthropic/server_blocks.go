@@ -38,7 +38,7 @@ func (s *streamState) emitServerBlock(block *pendingServerBlock) {
 // withField returns the JSON object raw with field set to value.
 func withField(raw json.RawMessage, field string, value json.RawMessage) json.RawMessage {
 	var object map[string]json.RawMessage
-	if json.Unmarshal(raw, &object) != nil {
+	if json.Unmarshal(raw, &object) != nil || object == nil {
 		return raw
 	}
 	object[field] = value

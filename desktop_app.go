@@ -91,6 +91,7 @@ func run() error {
 	}
 	err = app.Run(root.View)
 	session.Wait() // the last changes to open chats
+	services.FlushSettings()
 	if err != nil {
 		return err
 	}

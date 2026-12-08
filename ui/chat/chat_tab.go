@@ -22,7 +22,7 @@ type ChatTab struct {
 	// modelCache is what modelInfo last found.
 	modelCache *modelInfoCache
 	// saver writes the session, one save at a time.
-	saver session.Saver
+	saver    session.Saver
 	perms    *agent.Permissions
 	useTools bool
 	// effort is this chat's reasoning effort; it starts at the default

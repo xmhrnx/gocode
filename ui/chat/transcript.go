@@ -110,6 +110,3 @@ func (t *transcript) newRow(it item) rowView {
 func kindSuffix(kind itemKind) string {
 	return string(rune('a' + int(kind)))
 }
-
-// scrollToBottom follows the conversation again.
-func (t *transcript) scrollToBottom() { t.list.ScrollToBottom() }

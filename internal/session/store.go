@@ -44,6 +44,7 @@ func (s Store) Load(id string) (*Session, error) {
 	if sess.ToolDisplays == nil {
 		sess.ToolDisplays = map[string]string{}
 	}
+	sess.repair()
 	return &sess, nil
 }
 

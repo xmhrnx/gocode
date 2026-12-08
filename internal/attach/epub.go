@@ -50,6 +50,9 @@ func epubText(z *zip.Reader) (string, error) {
 	}
 	var b strings.Builder
 	for _, ref := range pkg.Spine {
+		if b.Len() > maxTextBytes {
+			break
+		}
 		href, ok := hrefs[ref.IDRef]
 		if !ok {
 			continue

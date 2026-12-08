@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"os"
 
 	"gocode/internal/llm"
@@ -77,6 +78,9 @@ func (ReadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	offset, limit := max(args.Offset, 1), args.Limit
 	if limit == 0 {
 		limit = defaultReadLimit
+	}
+	if offset > math.MaxInt32 || limit > math.MaxInt32 {
+		return Errorf("offset and limit must be below %d", math.MaxInt32)
 	}
 	out, err := numberedLines(f, offset, limit)
 	if err != nil {

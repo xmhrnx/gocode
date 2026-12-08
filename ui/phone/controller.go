@@ -6,6 +6,7 @@ import (
 	"errors"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"gocode/internal/remote/wire"
@@ -58,15 +59,28 @@ func NewController(services *core.Services, name string, windows func() Windows)
 	return &Controller{services: services, name: name, windows: windows}
 }
 
-// onUI runs fn on the UI goroutine and waits for it.
+// onUI runs fn on the UI goroutine and waits for it. When the UI is busy
+// for too long fn is called off, so it never runs after onUI returned
+// (it writes what the caller reads); one already running is waited for.
 func (c *Controller) onUI(fn func()) error {
+	const pending, running, abandoned = 0, 1, 2
+	var state atomic.Int32
 	done := make(chan struct{})
-	c.services.App.Post(func() { fn(); close(done) })
+	c.services.App.Post(func() {
+		if state.CompareAndSwap(pending, running) {
+			fn()
+			close(done)
+		}
+	})
 	select {
 	case <-done:
 		return nil
 	case <-time.After(uiTimeout):
-		return errBusy
+		if state.CompareAndSwap(pending, abandoned) {
+			return errBusy
+		}
+		<-done
+		return nil
 	}
 }
 
@@ -80,7 +94,9 @@ func (c *Controller) shared(s *session.Sharing, device string) bool {
 func (c *Controller) Chats(device string) wire.ChatList {
 	list := wire.ChatList{Desktop: c.name}
 	open := map[string]bool{}
+	byDefault := false
 	_ = c.onUI(func() {
+		byDefault = c.shared(nil, device)
 		for _, tab := range c.windows().Tabs() {
 			if ch, ok := tab.(Chat); ok && !isEmpty(tab) {
 				open[ch.RemoteID()] = true
@@ -91,7 +107,6 @@ func (c *Controller) Chats(device string) wire.ChatList {
 		}
 	})
 	saved, _ := c.services.Sessions.List()
-	byDefault := c.shared(nil, device)
 	for _, s := range saved {
 		if open[s.ID] || !session.SharedWith(s.Sharing, device, byDefault) {
 			continue

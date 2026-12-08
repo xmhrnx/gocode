@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"gocode/internal/remote/secure"
 )
@@ -52,6 +53,7 @@ type Host struct {
 	relayURL  string
 	relay     *relayLoop
 	working   bool
+	grace     *time.Timer // leaves the room a while after work stops
 	pairing   *pending
 	conns     map[*session]bool
 	onChange  func()

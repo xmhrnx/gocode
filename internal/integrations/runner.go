@@ -20,8 +20,11 @@ const startWait = 20 * time.Second
 // Runner starts apps with MCP on and keeps track of the ones running. It
 // is safe for concurrent use.
 type Runner struct {
-	mu       sync.Mutex
-	running  map[string]*running
+	mu      sync.Mutex
+	running map[string]*running
+	// starting holds the apps being opened, closed once each is up or
+	// failed, so a second Start waits instead of opening another copy.
+	starting map[string]chan struct{}
 	onChange func()
 }
 
@@ -33,7 +36,9 @@ type running struct {
 }
 
 // NewRunner returns a runner with nothing running.
-func NewRunner() *Runner { return &Runner{running: map[string]*running{}} }
+func NewRunner() *Runner {
+	return &Runner{running: map[string]*running{}, starting: map[string]chan struct{}{}}
+}
 
 // OnChange sets fn to run, on any goroutine, when an app starts or stops.
 func (r *Runner) OnChange(fn func()) {
@@ -49,12 +54,32 @@ var ErrAlreadyOpen = errors.New("is already open, without access for the agent: 
 // Start opens app with MCP on, unless GoCode already did and it still
 // runs. It returns once the app serves MCP.
 func (r *Runner) Start(ctx context.Context, app App) error {
-	r.mu.Lock()
-	if _, ok := r.running[app.ID]; ok {
+	for {
+		r.mu.Lock()
+		if _, ok := r.running[app.ID]; ok {
+			r.mu.Unlock()
+			return nil
+		}
+		wait, busy := r.starting[app.ID]
+		if !busy {
+			done := make(chan struct{})
+			r.starting[app.ID] = done
+			r.mu.Unlock()
+			defer func() {
+				r.mu.Lock()
+				delete(r.starting, app.ID)
+				r.mu.Unlock()
+				close(done)
+			}()
+			break
+		}
 		r.mu.Unlock()
-		return nil
+		select {
+		case <-wait:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
 	}
-	r.mu.Unlock()
 	path := Find(app)
 	if path == "" {
 		return fmt.Errorf("%s isn't installed", app.Name)

@@ -34,6 +34,11 @@ func (c *ChatTab) editMessage(index int) {
 // truncate keeps the first n messages and the notices among them.
 func (c *ChatTab) truncate(n int) {
 	c.session.Messages = slices.Clone(c.session.Messages[:n])
+	if n < c.session.ContextStart {
+		// The summary covers messages that are gone now: the model gets
+		// the conversation as it stands, compacted again when needed.
+		c.session.ContextSummary, c.session.ContextStart = "", 0
+	}
 	c.notices = slices.DeleteFunc(c.notices, func(x notice) bool { return x.after >= n })
 	c.save()
 	c.changed()

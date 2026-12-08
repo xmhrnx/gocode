@@ -22,7 +22,9 @@ type stdioTransport struct {
 	stderr *tailBuffer
 	events serverEvents
 
-	writeMu sync.Mutex
+	// writing holds a token while a line is written, so lines never mix;
+	// a caller waiting for it can give up when its context ends.
+	writing chan struct{}
 
 	mu      sync.Mutex
 	pending map[string]chan message
@@ -74,8 +76,14 @@ func (t *stdioTransport) send(ctx context.Context, msg message) error {
 	if err != nil {
 		return fmt.Errorf("encode message: %w", err)
 	}
-	t.writeMu.Lock()
-	defer t.writeMu.Unlock()
+	select {
+	case t.writing <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.done:
+		return t.failure()
+	}
+	defer func() { <-t.writing }()
 	if _, err := t.stdin.Write(append(line, '\n')); err != nil {
 		return fmt.Errorf("write to MCP server: %w", err)
 	}

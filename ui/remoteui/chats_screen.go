@@ -94,7 +94,7 @@ func (c *chatsScreen) row(id string, state giode.PressState) giode.Element {
 	if state.Pressed || state.Hovered {
 		background = theme.Raised
 	}
-	badge := giode.Element(theme.Icon("chevron-right", 16, theme.Faint))
+	badge := theme.Icon("chevron-right", 16, theme.Faint)
 	switch {
 	case chat.Waiting:
 		badge = giode.Text("Needs you", giode.Styles{Color: theme.Warning, FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightMedium})

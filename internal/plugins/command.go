@@ -2,6 +2,7 @@ package plugins
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -37,6 +38,9 @@ func pathEnv() string {
 
 // commandFor builds a command, finding its program on the extended PATH.
 func commandFor(ctx context.Context, args []string, dir string) (*exec.Cmd, error) {
+	if len(args) == 0 || args[0] == "" {
+		return nil, errors.New("the plugin names no command to run")
+	}
 	program, err := lookPath(args[0])
 	if err != nil {
 		return nil, err

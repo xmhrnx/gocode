@@ -33,8 +33,24 @@ func isImage(data []byte) bool {
 	return bytes.HasPrefix(data, []byte("II*\x00")) || bytes.HasPrefix(data, []byte("MM\x00*")) // TIFF
 }
 
+// maxPixels bounds the images GoCode decodes: a small file can claim a
+// size whose pixels would not fit in memory.
+const maxPixels = 100 << 20
+
+// decodeImage decodes data after checking that its size is reasonable.
+func decodeImage(data []byte) (image.Image, string, error) {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return nil, "", err
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > maxPixels {
+		return nil, "", fmt.Errorf("image is too large (%d×%d)", cfg.Width, cfg.Height)
+	}
+	return image.Decode(bytes.NewReader(data))
+}
+
 func readImage(name string, data []byte) (Attachment, error) {
-	img, format, err := image.Decode(bytes.NewReader(data))
+	img, format, err := decodeImage(data)
 	if err != nil {
 		return Attachment{}, fmt.Errorf("decode %s: %w", name, err)
 	}
@@ -77,7 +93,7 @@ func longestSide(img image.Image) int {
 
 // Preview decodes image data and scales it to fit side, for display.
 func Preview(data []byte, side int) (image.Image, error) {
-	img, _, err := image.Decode(bytes.NewReader(data))
+	img, _, err := decodeImage(data)
 	if err != nil {
 		return nil, err
 	}

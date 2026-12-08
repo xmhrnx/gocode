@@ -122,7 +122,11 @@ func broadcast(ctx context.Context, port int, keyID string) <-chan string {
 			}
 			udp, ok := from.(*net.UDPAddr)
 			if p, match := host.ParseHere(buf[:n], keyID); ok && match {
-				out <- net.JoinHostPort(udp.IP.String(), strconv.Itoa(p))
+				select {
+				case out <- net.JoinHostPort(udp.IP.String(), strconv.Itoa(p)):
+				case <-ctx.Done(): // nobody reads any more
+					return
+				}
 			}
 		}
 	}()

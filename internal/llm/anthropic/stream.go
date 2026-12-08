@@ -86,6 +86,9 @@ func (s *streamState) startBlock(index int, block wireBlock, raw json.RawMessage
 		s.emit(llm.Event{Kind: llm.EventReasoning, Signature: block.Data, Redacted: true})
 	case "tool_use":
 		s.toolUses[index] = &pendingToolUse{id: block.ID, name: block.Name}
+	case "":
+		// A block with no type (or "content_block": null) carries
+		// nothing to show or send back.
 	default: // server_tool_use, web_search_tool_result and the like
 		s.serverBlocks[index] = &pendingServerBlock{raw: append(json.RawMessage(nil), raw...)}
 	}

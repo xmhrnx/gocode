@@ -17,6 +17,10 @@ type ModelStatus struct {
 	Models  []llm.ModelInfo
 	Loading bool
 	Err     error
+
+	// fetch counts the refreshes started, so an older one finishing late
+	// doesn't overwrite the list a newer one brought.
+	fetch int
 }
 
 // ModelStore fetches and caches the model lists of providers. It is safe
@@ -74,12 +78,16 @@ func (s *ModelStore) Models(def providers.Definition) []llm.ModelInfo {
 
 // Refresh fetches the provider's model list in the background.
 func (s *ModelStore) Refresh(def providers.Definition) {
-	s.update(def.ID, func(st *ModelStatus) { st.Loading = true; st.Err = nil })
+	var fetch int
+	s.update(def.ID, func(st *ModelStatus) { st.fetch++; fetch = st.fetch; st.Loading = true; st.Err = nil })
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		models, err := s.fetch(ctx, def)
 		s.update(def.ID, func(st *ModelStatus) {
+			if st.fetch != fetch {
+				return
+			}
 			st.Loading, st.Err = false, err
 			if err == nil {
 				st.Models = models

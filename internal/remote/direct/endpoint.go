@@ -178,18 +178,29 @@ func (e *Endpoint) Listen() (*Listener, error) {
 type Listener struct{ ln *quic.Listener }
 
 // Accept waits for the next device and returns its stream.
+// A connection that opens no stream soon is dropped, so it can't hold up
+// the devices behind it.
 func (l *Listener) Accept(ctx context.Context) (io.ReadWriteCloser, error) {
-	conn, err := l.ln.Accept(ctx)
-	if err != nil {
-		return nil, err
-	}
-	stream, err := conn.AcceptStream(ctx)
-	if err != nil {
+	for {
+		conn, err := l.ln.Accept(ctx)
+		if err != nil {
+			return nil, err
+		}
+		sctx, cancel := context.WithTimeout(ctx, streamWait)
+		stream, err := conn.AcceptStream(sctx)
+		cancel()
+		if err == nil {
+			return &streamConn{stream: stream, conn: conn}, nil
+		}
 		conn.CloseWithError(0, "")
-		return nil, err
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 	}
-	return &streamConn{stream: stream, conn: conn}, nil
 }
+
+// streamWait bounds the wait for a new connection's first stream.
+const streamWait = 10 * time.Second
 
 // Close stops accepting.
 func (l *Listener) Close() error { return l.ln.Close() }

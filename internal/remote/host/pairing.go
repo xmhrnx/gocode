@@ -54,8 +54,13 @@ func (h *Host) Pair(ctx context.Context, server string) (string, <-chan PairResu
 		return "", nil, err
 	}
 	h.mu.Lock()
+	old := h.pairing
 	h.pairing = p
 	h.mu.Unlock()
+	if old != nil {
+		// Whoever waits on the earlier code hears that it was replaced.
+		old.result <- PairResult{Err: context.Canceled}
+	}
 	go func() {
 		defer cancel()
 		if err := <-sent; err != nil {

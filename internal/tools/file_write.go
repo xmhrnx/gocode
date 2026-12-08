@@ -48,9 +48,11 @@ func writeText(abs, content string, mode fs.FileMode) error {
 	if err := fsretry.Do(func() error { return os.WriteFile(abs, []byte(content), mode) }); err != nil {
 		return explainWriteError(err)
 	}
-	// WriteFile only applies mode to new files; an existing file keeps its
-	// own, so set it explicitly in case the umask or a prior chmod differs.
-	return os.Chmod(abs, mode)
+	// WriteFile applies mode only to new files, through the umask. The
+	// content is written already, so a file system without modes (or a
+	// file owned by someone else) is no reason to report a failure.
+	_ = os.Chmod(abs, mode)
+	return nil
 }
 
 // fileDiff renders the change to the file at abs as a unified diff with

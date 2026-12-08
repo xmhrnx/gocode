@@ -2,6 +2,8 @@ package attach
 
 import (
 	"bytes"
+	"encoding/binary"
+	"hash/crc32"
 	"image"
 	"image/png"
 	"strings"
@@ -54,5 +56,21 @@ func TestFromImageEncodesAndScales(t *testing.T) {
 	decoded, _, err := image.Decode(bytes.NewReader(att.Data))
 	if err != nil || decoded.Bounds().Dx() != maxImageSide {
 		t.Fatalf("decoded width %v, err %v", decoded.Bounds(), err)
+	}
+}
+
+func TestHugeImageIsRefusedBeforeDecoding(t *testing.T) {
+	// A PNG header claiming 100000×100000 pixels: decoding it would try
+	// to allocate tens of gigabytes.
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewGray(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	data := buf.Bytes()
+	ihdr := data[16:24] // width and height, big endian
+	copy(ihdr, []byte{0, 1, 0x86, 0xa0, 0, 1, 0x86, 0xa0})
+	binary.BigEndian.PutUint32(data[29:33], crc32.ChecksumIEEE(data[12:29]))
+	if _, err := Preview(data, 64); err == nil || !strings.Contains(err.Error(), "too large") {
+		t.Fatalf("err = %v", err)
 	}
 }

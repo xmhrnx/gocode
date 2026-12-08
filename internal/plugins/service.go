@@ -2,6 +2,7 @@ package plugins
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os/exec"
@@ -22,6 +23,7 @@ type Manager struct {
 	http    *http.Client
 	mu      sync.Mutex
 	started map[string]*service
+	closed  bool // after Close nothing more is started
 }
 
 // service is a program the manager started.
@@ -29,6 +31,7 @@ type service struct {
 	cmd    *exec.Cmd
 	output *tail
 	done   chan struct{} // closed when it exits
+	err    error         // how it exited, set before done is closed
 }
 
 func (s *service) running() bool {
@@ -80,6 +83,10 @@ func (m *Manager) ensure(ctx context.Context, p settings.Plugin) error {
 		return nil
 	}
 	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return errors.New("GoCode is closing")
+	}
 	svc := m.started[p.Manifest.Name]
 	if svc == nil || !svc.running() {
 		cmd, err := commandFor(context.Background(), expandAll(spec.Command, p.Dir), p.Dir)
@@ -95,14 +102,22 @@ func (m *Manager) ensure(ctx context.Context, p settings.Plugin) error {
 			return fmt.Errorf("start %s: %w", strings.Join(spec.Command, " "), err)
 		}
 		m.started[p.Manifest.Name] = svc
-		go func() { _ = cmd.Wait(); close(svc.done) }()
+		go func() { svc.err = cmd.Wait(); close(svc.done) }()
 	}
 	m.mu.Unlock()
+	exited := svc.done
 	deadline := time.Now().Add(startTimeout)
 	for time.Now().Before(deadline) {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
+		case <-exited:
+			// A failure won't be serving; a clean exit may have left a
+			// daemon behind that will, so keep checking for that one.
+			if svc.err != nil && !m.healthy(ctx, health) {
+				return fmt.Errorf("%s stopped (%w): %s", spec.Command[0], svc.err, lastLines(svc.output.String(), 6))
+			}
+			exited = nil
 		case <-time.After(300 * time.Millisecond):
 		}
 		if m.healthy(ctx, health) {
@@ -135,6 +150,7 @@ func (m *Manager) healthy(ctx context.Context, url string) bool {
 func (m *Manager) Close() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.closed = true
 	for name, svc := range m.started {
 		if svc.running() {
 			_ = proc.KillGroup(svc.cmd)

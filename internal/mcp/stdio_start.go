@@ -20,7 +20,7 @@ func startStdio(server settings.MCPServer, events serverEvents) (transport, erro
 	cmd.Env = append(os.Environ(), envList(server.Env)...)
 	cmd.WaitDelay = pipeDrainDelay
 	proc.StartGroup(cmd)
-	t := &stdioTransport{cmd: cmd, stderr: newTailBuffer(stderrTailBytes), events: events,
+	t := &stdioTransport{cmd: cmd, writing: make(chan struct{}, 1), stderr: newTailBuffer(stderrTailBytes), events: events,
 		pending: make(map[string]chan message), done: make(chan struct{})}
 	cmd.Stderr = t.stderr
 	stdin, err := cmd.StdinPipe()

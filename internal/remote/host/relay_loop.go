@@ -31,15 +31,17 @@ func (h *Host) SetWorking(working bool) {
 	h.mu.Lock()
 	changed := h.working != working
 	h.working = working
+	if changed && h.grace != nil {
+		h.grace.Stop() // an earlier pause's timer would cut this one short
+		h.grace = nil
+	}
+	if changed && !working {
+		h.grace = time.AfterFunc(relayGrace, h.syncRelay)
+	}
 	h.mu.Unlock()
-	if !changed {
-		return
-	}
-	if working {
+	if changed && working {
 		h.syncRelay()
-		return
 	}
-	time.AfterFunc(relayGrace, h.syncRelay)
 }
 
 // syncRelay joins or leaves the room to match the settings and whether
