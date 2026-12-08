@@ -29,6 +29,15 @@ type ModelStore struct {
 
 	mu         sync.Mutex
 	byProvider map[string]ModelStatus
+	generation int
+}
+
+// Generation changes whenever a model list does, so callers can cache
+// what they read from the store.
+func (s *ModelStore) Generation() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.generation
 }
 
 // NewModelStore returns an empty store.
@@ -92,6 +101,7 @@ func (s *ModelStore) update(providerID string, change func(*ModelStatus)) {
 	status := s.byProvider[providerID]
 	change(&status)
 	s.byProvider[providerID] = status
+	s.generation++
 	s.mu.Unlock()
 	if s.onChange != nil {
 		s.onChange()

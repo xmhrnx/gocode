@@ -1,7 +1,9 @@
 package settings
 
 import (
+	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sync"
@@ -17,6 +19,15 @@ var pathLocks sync.Map // path -> *sync.Mutex
 // WriteFileAtomic writes data to a temporary file beside path and renames
 // it into place, so a crash mid-write never leaves a truncated file.
 func WriteFileAtomic(path string, data []byte) error {
+	return WriteFileAtomicFunc(path, func(w io.Writer) error {
+		_, err := w.Write(data)
+		return err
+	})
+}
+
+// WriteFileAtomicFunc is WriteFileAtomic for content written by write,
+// which streams it to the file instead of holding all of it in memory.
+func WriteFileAtomicFunc(path string, write func(io.Writer) error) error {
 	lock, _ := pathLocks.LoadOrStore(filepath.Clean(path), &sync.Mutex{})
 	lock.(*sync.Mutex).Lock()
 	defer lock.(*sync.Mutex).Unlock()
@@ -28,7 +39,12 @@ func WriteFileAtomic(path string, data []byte) error {
 		return fmt.Errorf("create temp file: %w", err)
 	}
 	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(data); err != nil {
+	buffered := bufio.NewWriterSize(tmp, 64<<10)
+	if err := write(buffered); err != nil {
+		tmp.Close()
+		return fmt.Errorf("write %s: %w", path, err)
+	}
+	if err := buffered.Flush(); err != nil {
 		tmp.Close()
 		return fmt.Errorf("write %s: %w", path, err)
 	}

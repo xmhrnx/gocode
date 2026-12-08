@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sync/atomic"
 
 	"gocode/internal/llm"
 )
@@ -23,7 +24,7 @@ const maxErrorBody = 64 * 1024
 func Send(ctx context.Context, client *http.Client, method, url string, header http.Header, body any) (*http.Response, error) {
 	var reader io.Reader
 	if body != nil {
-		encoded, err := json.Marshal(body)
+		encoded, err := encode(body)
 		if err != nil {
 			return nil, fmt.Errorf("encode request: %w", err)
 		}
@@ -50,6 +51,23 @@ func Send(ctx context.Context, client *http.Client, method, url string, header h
 		return nil, &llm.APIError{StatusCode: resp.StatusCode, Message: ErrorMessage(data, resp.Status)}
 	}
 	return resp, nil
+}
+
+// lastRequestSize is the size of the last request encoded. A chat sends
+// its whole history every step, so the next request is a little larger:
+// starting the buffer there spares growing it by copying, many megabytes
+// at a time.
+var lastRequestSize atomic.Int64
+
+// encode encodes body as JSON.
+func encode(body any) ([]byte, error) {
+	var buf bytes.Buffer
+	buf.Grow(int(lastRequestSize.Load()) + 4096)
+	if err := json.NewEncoder(&buf).Encode(body); err != nil {
+		return nil, err
+	}
+	lastRequestSize.Store(int64(buf.Len()))
+	return buf.Bytes(), nil
 }
 
 // GetJSON fetches url and decodes the JSON response into out.

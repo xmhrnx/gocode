@@ -18,8 +18,30 @@ func (c *ChatTab) contextWindow() int {
 	return c.services.Settings.Agent.ContextWindow
 }
 
+// modelInfoCache keeps what modelInfo found, which the composer asks for
+// every frame: finding it means building the list of every provider.
+type modelInfoCache struct {
+	key   modelInfoKey
+	model llm.ModelInfo
+	ok    bool
+}
+
+type modelInfoKey struct {
+	provider, model      string
+	settings, generation int
+}
+
 // modelInfo returns what the provider reported about the chat's model.
 func (c *ChatTab) modelInfo() (llm.ModelInfo, bool) {
+	key := modelInfoKey{c.model.Provider, c.model.Model, c.services.SettingsRevision(), c.services.Models.Generation()}
+	if c.modelCache == nil || c.modelCache.key != key {
+		model, ok := c.findModelInfo()
+		c.modelCache = &modelInfoCache{key: key, model: model, ok: ok}
+	}
+	return c.modelCache.model, c.modelCache.ok
+}
+
+func (c *ChatTab) findModelInfo() (llm.ModelInfo, bool) {
 	if def, ok := catalog.Find(c.services.Settings, c.model.Provider); ok {
 		for _, model := range c.services.Models.Models(def) {
 			if model.ID == c.model.Model {

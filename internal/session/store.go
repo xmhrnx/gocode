@@ -3,6 +3,7 @@ package session
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -20,11 +21,14 @@ type Store struct {
 
 // Save writes the session.
 func (s Store) Save(sess *Session) error {
-	data, err := json.Marshal(sess)
-	if err != nil {
-		return fmt.Errorf("encode session: %w", err)
-	}
-	return settings.WriteFileAtomic(s.path(sess.ID), data)
+	// Encoded straight into the file: a long chat is many megabytes, and
+	// it's saved often.
+	return settings.WriteFileAtomicFunc(s.path(sess.ID), func(w io.Writer) error {
+		if err := json.NewEncoder(w).Encode(sess); err != nil {
+			return fmt.Errorf("encode session: %w", err)
+		}
+		return nil
+	})
 }
 
 // Load reads the session with the given ID.

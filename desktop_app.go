@@ -89,7 +89,9 @@ func run() error {
 	if settingsErr != nil {
 		services.Error(settingsErr.Error() + " Using defaults.")
 	}
-	if err := app.Run(root.View); err != nil {
+	err = app.Run(root.View)
+	session.Wait() // the last changes to open chats
+	if err != nil {
 		return err
 	}
 	return root.SaveTabsBeforeExit()

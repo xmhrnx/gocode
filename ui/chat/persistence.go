@@ -16,10 +16,8 @@ func (c *ChatTab) save() {
 	snapshot := *c.session
 	snapshot.Messages = slices.Clone(c.session.Messages)
 	snapshot.ToolDisplays = maps.Clone(c.session.ToolDisplays)
-	store, services := c.services.Sessions, c.services
-	go func() {
-		if err := store.Save(&snapshot); err != nil {
-			services.Error("Couldn't save the chat: " + err.Error())
-		}
-	}()
+	services := c.services
+	c.saver.Save(services.Sessions, &snapshot, func(err error) {
+		services.Error("Couldn't save the chat: " + err.Error())
+	})
 }

@@ -19,6 +19,10 @@ type ChatTab struct {
 	services *core.Services
 	session  *session.Session
 	model    catalog.ModelRef
+	// modelCache is what modelInfo last found.
+	modelCache *modelInfoCache
+	// saver writes the session, one save at a time.
+	saver session.Saver
 	perms    *agent.Permissions
 	useTools bool
 	// effort is this chat's reasoning effort; it starts at the default
