@@ -11,6 +11,27 @@ type ignoreRules struct {
 	env      Env
 	root     string
 	patterns []gitignorePattern
+	// from and to map a walk's start folder, as named, to where its
+	// links lead: walks don't follow links, but where they start can go
+	// through one, so protection is checked on the real path too.
+	from, to string
+}
+
+// walking records where a walk starts.
+func (r *ignoreRules) walking(start string) {
+	r.from, r.to = start, resolveExisting(start)
+}
+
+// realPath is where abs, inside the walk, really is.
+func (r *ignoreRules) realPath(abs string) string {
+	if r.from == "" || r.from == r.to {
+		return abs
+	}
+	rel, err := filepath.Rel(r.from, abs)
+	if err != nil {
+		return abs
+	}
+	return filepath.Join(r.to, rel)
 }
 
 // ignoredDirNames are skipped by every walking tool: they are large, rarely
@@ -45,8 +66,10 @@ func (r *ignoreRules) skip(abs string, isDir bool) bool {
 	if isDir && ignoredDirNames[filepath.Base(abs)] {
 		return true
 	}
-	if protectedAmong(r.env, abs) != "" && !allowedNamed(r.env, abs) && !toolNamed(r.env, abs) {
-		return true // walks don't follow links, so the path as named is enough
+	for _, path := range []string{abs, r.realPath(abs)} {
+		if protected := protectedAmong(r.env, path); protected != "" && !allowedNamed(r.env, path) && !toolExempts(r.env, path, protected) {
+			return true
+		}
 	}
 	rel, err := filepath.Rel(r.root, abs)
 	if err != nil {

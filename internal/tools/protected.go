@@ -108,6 +108,17 @@ func protectedAmong(env Env, candidates ...string) string {
 	return ""
 }
 
+// InProject reports whether abs lies in the project folder, both as
+// named and with symbolic links followed, so a link in the project can't
+// lead a change out of it.
+func InProject(env Env, abs string) bool {
+	if !Within(abs, env.WorkDir) {
+		return false
+	}
+	real := resolveExisting(abs)
+	return Within(real, env.WorkDir) || Within(real, resolveExisting(env.WorkDir))
+}
+
 // Within reports whether path is root or lies inside it.
 func Within(path, root string) bool {
 	if root == "" {

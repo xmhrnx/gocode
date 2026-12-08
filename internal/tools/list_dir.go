@@ -81,6 +81,7 @@ func (ListDir) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 		return Errorf("%s is a file, not a directory; use read_file to read it", args.Path)
 	}
 	tree := &treeLister{ctx: ctx, rules: loadIgnoreRules(env), maxDepth: depth}
+	tree.rules.walking(abs)
 	tree.lines = append(tree.lines, strings.TrimSuffix(displayPath(env, abs), "/")+"/")
 	tree.list(abs, 1)
 	if err := ctx.Err(); err != nil {

@@ -45,7 +45,17 @@ func commandPaths(env Env, command string) []string {
 		}
 	}
 	for _, token := range commandWords(command) {
-		if !namesPath(token) || harmlessPaths[token] || strings.HasPrefix(token, "/dev/fd/") {
+		if harmlessPaths[token] || strings.HasPrefix(token, "/dev/fd/") {
+			continue
+		}
+		if !namesPath(token) {
+			// A relative path stays in the project unless a link in it
+			// leads out ("h/.bashrc" with h a link to the home folder).
+			if strings.ContainsAny(token, `/\`) && env.WorkDir != "" {
+				if abs, err := expandPath(env, token); err == nil && !InProject(env, abs) {
+					add(abs)
+				}
+			}
 			continue
 		}
 		if abs, err := expandPath(env, token); err == nil {
@@ -130,7 +140,8 @@ func mentions(command, path string) []string {
 		}
 		i += start
 		end := i + len(path)
-		before := i == 0 || strings.ContainsRune(shellBoundary, rune(folded[i-1]))
+		// "\\?\" before a drive path is another way to name it.
+		before := i == 0 || strings.ContainsRune(shellBoundary+`?\`, rune(folded[i-1]))
 		after := end == len(folded) || strings.ContainsRune(shellBoundary+`/\`, rune(folded[end]))
 		if before && after {
 			for end < len(command) && !strings.ContainsRune(pathEnd, rune(command[end])) {

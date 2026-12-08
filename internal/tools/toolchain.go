@@ -49,8 +49,12 @@ func PathDirs() []string {
 		if !filepath.IsAbs(dir) {
 			continue
 		}
-		if strings.EqualFold(filepath.Base(dir), "bin") {
-			dir = filepath.Dir(dir)
+		// A toolchain's bin folder brings the rest of the toolchain, but
+		// not when that's a hidden folder in the home folder (~/.local
+		// holds other programs' data, not a toolchain).
+		if parent := filepath.Dir(dir); strings.EqualFold(filepath.Base(dir), "bin") &&
+			!(home != "" && filepath.Dir(parent) == home && strings.HasPrefix(filepath.Base(parent), ".")) {
+			dir = parent
 		}
 		if filepath.Dir(dir) == dir || (home != "" && Within(home, dir)) {
 			continue
@@ -75,10 +79,29 @@ func ToolPath(env Env, abs string) bool {
 	return false
 }
 
-// toolNamed is ToolPath without following links, for walks.
-func toolNamed(env Env, abs string) bool {
+// ProtectedForReading is ProtectedPath for looking and running: a tool
+// folder inside a protected one, such as a compiler under a protected
+// Program Files, stays readable. A protected folder inside a tool folder,
+// such as keyrings under ~/.local, stays protected.
+func ProtectedForReading(env Env, abs string) string {
+	protected := ProtectedPath(env, abs)
+	if protected == "" {
+		return ""
+	}
+	real := resolveExisting(abs)
+	for _, path := range []string{abs, real} {
+		if !toolExempts(env, path, protected) {
+			return protected
+		}
+	}
+	return ""
+}
+
+// toolExempts reports whether path lies in a tool folder that lies in
+// protected.
+func toolExempts(env Env, path, protected string) bool {
 	for _, root := range env.Tools {
-		if Within(abs, root) {
+		if Within(path, root) && Within(root, protected) {
 			return true
 		}
 	}

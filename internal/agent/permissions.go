@@ -3,7 +3,6 @@ package agent
 import (
 	"encoding/json"
 	"fmt"
-	"slices"
 	"strings"
 	"sync"
 
@@ -89,20 +88,22 @@ func (p *Permissions) AllowAlways(toolName string) {
 func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage) Verdict {
 	paths := tools.CallPaths(tool, env, args)
 	readOnly := tools.ReadOnlyCall(tool, args)
-	if readOnly {
-		paths = slices.DeleteFunc(paths, func(path string) bool { return tools.ToolPath(env, path) })
-	}
 	for _, path := range paths {
-		if protected := tools.ProtectedPath(env, path); protected != "" {
+		protected := tools.ProtectedPath(env, path)
+		if readOnly {
+			protected = tools.ProtectedForReading(env, path)
+		}
+		if protected != "" {
 			return Verdict{Policy: settings.PolicyDeny, Reason: fmt.Sprintf(
 				"%s is protected in Settings → Permissions: the agent may not touch it in any mode. Do not try to reach it another way.", protected)}
 		}
 	}
 	var outside []string
 	for _, path := range paths {
-		if !tools.Within(path, env.WorkDir) && !(readOnly && tools.AllowedPath(env, path)) {
-			outside = append(outside, path)
+		if tools.InProject(env, path) || (readOnly && (tools.AllowedPath(env, path) || tools.ToolPath(env, path))) {
+			continue
 		}
+		outside = append(outside, path)
 	}
 	if len(outside) > 0 && !readOnly {
 		return Verdict{Policy: settings.PolicyDeny, Outside: outside, Reason: fmt.Sprintf(
@@ -114,7 +115,7 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 	access := tool.Access()
 	verdict := Verdict{Policy: settings.PolicyAsk, Outside: outside}
 	switch {
-	case p.mode == ModeReadOnly && (access == tools.AccessWrite || access == tools.AccessExecute):
+	case p.mode == ModeReadOnly && (access == tools.AccessWrite || access == tools.AccessExecute || writesFiles(tool)):
 		verdict.Policy = settings.PolicyDeny
 		verdict.Reason = fmt.Sprintf("This action is not allowed in the current permission mode (%s). Do not try to achieve it another way.", p.mode)
 	case p.mode == ModeFullAccess:
@@ -132,4 +133,11 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 		}
 	}
 	return verdict
+}
+
+// writesFiles reports whether a tool that isn't a write tool writes files
+// all the same, like a download.
+func writesFiles(tool tools.Tool) bool {
+	_, ok := tool.(tools.DownloadFile)
+	return ok
 }

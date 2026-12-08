@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -28,10 +29,7 @@ func resolveReadPath(env Env, path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if ToolPath(env, abs) {
-		return abs, nil
-	}
-	if protected := ProtectedPath(env, abs); protected != "" {
+	if protected := ProtectedForReading(env, abs); protected != "" {
 		return "", protectedError(abs, protected)
 	}
 	return abs, nil
@@ -42,6 +40,13 @@ func expandPath(env Env, path string) (string, error) {
 	path = nativePath(strings.TrimSpace(path))
 	if path == "" {
 		return "", errors.New("path is required")
+	}
+	if runtime.GOOS == "windows" {
+		canonical, err := canonicalWindowsPath(path)
+		if err != nil {
+			return "", err
+		}
+		path = canonical
 	}
 	if path == "~" || strings.HasPrefix(path, "~/") {
 		home, err := os.UserHomeDir()

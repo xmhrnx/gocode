@@ -10,6 +10,7 @@ import (
 // directories and files. Unreadable entries are skipped rather than failing
 // the whole search. visit may return fs.SkipAll to stop early.
 func walkFiles(ctx context.Context, root string, rules *ignoreRules, visit func(path string, d fs.DirEntry) error) error {
+	rules.walking(root)
 	return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr

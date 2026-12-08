@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"path/filepath"
 	"slices"
 
 	"gocode/internal/agent"
@@ -34,8 +35,11 @@ func (c *ChatTab) agentConfig() agent.Config {
 		CompactPrompt:  prompts.Or(c.services.Settings.Prompts.Compact, prompts.DefaultCompact()),
 		Env: tools.Env{
 			WorkDir: c.session.WorkDir, Shell: c.shell(),
-			Protected:             tools.ExpandPaths(cfg.ProtectedPaths),
-			Allowed:               tools.ExpandPaths(cfg.AllowedPaths),
+			// GoCode's own folder, which holds the API keys, is protected
+			// wherever it is, whatever the list says; its skills and
+			// plugins stay readable.
+			Protected:             append(tools.ExpandPaths(cfg.ProtectedPaths), filepath.Dir(c.services.SkillsDir)),
+			Allowed:               append(tools.ExpandPaths(cfg.AllowedPaths), c.services.SkillsDir, c.services.PluginsDir),
 			Tools:                 append(tools.ExpandPaths(cfg.ToolPaths), tools.PathDirs()...),
 			CommandTimeoutSeconds: cfg.CommandTimeoutSeconds,
 			MaxOutputBytes:        cfg.MaxToolOutputKB * 1024,
