@@ -43,7 +43,8 @@ webview or JavaScript runtime inside. The UI is drawn straight to the GPU.
   and shared local skills, and ships a `gocode` self-help skill. The agent sees
   each skill's name and description and loads the full skill on demand.
 - **Tools**: `read_file`, `write_file`, `edit_file` (exact replacement with a
-  diff), `list_dir`, `glob`, `grep`, `git_inspect`, `bash` (with timeout and process-group
+  diff), `list_dir`, `glob`, `grep`, `find_tools` (installed CLI discovery),
+  `git_inspect`, `bash` (with timeout and process-group
   kill), `web_fetch`, `web_search` and `todo_write`.
 - **Browser**: the `browser` tool drives your browser through the GoCode
   extension in `browser-extension/` (Chrome, Edge and other Chromium

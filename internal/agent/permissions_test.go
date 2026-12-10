@@ -112,7 +112,7 @@ func TestToolFoldersAreSearchedWithoutAsking(t *testing.T) {
 		if v := perms.Check(tools.ListDir{}, env, pathArgs(gobin)); v.Policy != settings.PolicyAllow {
 			t.Errorf("%s list: %+v", mode, v)
 		}
-		if v := perms.Check(tools.Bash{}, env, commandArgs("ls "+gobin+" 2>/dev/null")); v.Policy != settings.PolicyAsk {
+		if v := perms.Check(tools.Bash{}, env, commandArgs(`ls "`+gobin+`" 2>/dev/null`)); v.Policy != settings.PolicyAllow {
 			t.Errorf("%s command: %+v", mode, v)
 		}
 		if v := perms.Check(tools.Bash{}, env, commandArgs("rm -rf "+gobin)); v.Policy != settings.PolicyDeny {

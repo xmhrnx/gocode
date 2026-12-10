@@ -38,6 +38,7 @@ func (Bash) Spec() llm.ToolSpec {
 	return llm.ToolSpec{
 		Name: "bash",
 		Description: "Run a shell command in the project root or a specified project subdirectory and return its combined stdout and stderr, followed by \"exit code: N\" when it fails. " +
+			"Familiar discovery requests such as command -v go, where.exe go and go version are handled as native reads. " +
 			"Each call starts a fresh shell: `cd` and environment changes do not carry over. Use workdir to choose a project subdirectory. " +
 			"Stdin is closed, so interactive commands fail; pass non-interactive flags. Long output is truncated in the middle, keeping the start and the end. " +
 			"Commands are killed, with any processes they started, after the timeout. " +
@@ -71,7 +72,10 @@ func (Bash) Summary(raw json.RawMessage) string {
 }
 
 // Run executes the command.
-func (Bash) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (b Bash) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+	if inspection, ok := BashInspection(b, raw).(shellInspection); ok {
+		return inspection.Run(ctx, env, raw)
+	}
 	var args bashArgs
 	if err := decodeArgs(raw, &args); err != nil {
 		return Errorf("%v", err)

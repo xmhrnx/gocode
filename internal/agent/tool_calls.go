@@ -39,6 +39,7 @@ func runToolCall(ctx context.Context, cfg Config, call llm.ToolCall, repeats int
 		emit(Event{Kind: EventToolFinished, Call: &call, Result: &result})
 		return result
 	}
+	tool = tools.BashInspection(tool, call.Arguments)
 	summary := tool.Summary(call.Arguments)
 	emit(Event{Kind: EventToolStarted, Call: &call, Summary: summary})
 	result, approved, decision := authorize(ctx, cfg, tool, call, summary, repeats)

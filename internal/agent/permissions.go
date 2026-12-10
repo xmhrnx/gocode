@@ -107,6 +107,7 @@ func approvalKey(tool tools.Tool, env tools.Env, args json.RawMessage) [32]byte 
 // running, the tool folders; and changing anything outside the project
 // folder is denied. Looking outside it follows the mode.
 func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage) Verdict {
+	tool = tools.BashInspection(tool, args)
 	paths := tools.CallPaths(tool, env, args)
 	readOnly := tools.ReadOnlyCall(tool, args)
 	for _, path := range paths {

@@ -17,6 +17,13 @@ explicit Deny setting wins over chat modes, remembered approvals and tool hints.
   pagers, external diff or text-conversion commands. When the checkout
   configures executable Git filters, use staged diff or log, or review a shell
   call to inspect the worktree.
+- `find_tools` checks PATH and common toolchain locations in one read-only
+  call. For older prompts that still use `bash`, GoCode also recognizes common
+  discovery forms such as `command -v go`, `where.exe go`, `Get-Command go`,
+  `go version`, and simple directory listings. It performs those reads itself
+  without starting a shell or running the discovered programs. Version probes
+  report when only availability could be confirmed. A batch that includes an
+  actual command such as a build still follows the normal shell policy.
 - Native file mutations use the selected project root. They reject outside
   targets and `.git` metadata. Writes replace the destination entry rather than
   writing through hard links. In other modes, outside reads need review unless

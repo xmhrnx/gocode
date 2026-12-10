@@ -24,7 +24,7 @@ func TestBash(t *testing.T) {
 		want    string
 		wantErr bool
 	}{
-		{"runs in workdir", "ls", "marker.txt\n", false},
+		{"runs in workdir", "ls -1", "marker.txt\n", false},
 		{"combines stderr", "echo out; echo err >&2", "out\nerr\n", false},
 		{"no output", "true", "(no output)", false},
 		{"exit code", "echo bad; exit 3", "bad\n\nexit code: 3", true},

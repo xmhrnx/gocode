@@ -102,9 +102,13 @@ func TestDownloadPreservesFileChangedDuringRequest(t *testing.T) {
 
 func TestBashRejectsOutsideWorkingDirectory(t *testing.T) {
 	env := newTestEnv(t, map[string]string{"sub/marker.txt": ""})
-	outside, _ := json.Marshal(bashArgs{Command: "echo should not run", WorkDir: t.TempDir()})
-	if res := (Bash{}).Run(t.Context(), env, outside); !res.IsError || strings.Contains(res.Output, "should not run") {
+	outDir := t.TempDir()
+	outside, _ := json.Marshal(bashArgs{Command: "echo should not run > marker.txt", WorkDir: outDir})
+	if res := (Bash{}).Run(t.Context(), env, outside); !res.IsError || !strings.Contains(res.Output, "workdir must be inside") {
 		t.Fatalf("outside working directory accepted: %+v", res)
+	}
+	if _, err := os.Stat(filepath.Join(outDir, "marker.txt")); !os.IsNotExist(err) {
+		t.Fatalf("command wrote outside the project: %v", err)
 	}
 	preview, err := (Bash{}).Preview(env, json.RawMessage(`{"command":"go test ./...","workdir":"sub","description":"something else"}`))
 	if err != nil || !strings.Contains(preview, filepath.Join(env.WorkDir, "sub")) || !strings.Contains(preview, "go test ./...") {

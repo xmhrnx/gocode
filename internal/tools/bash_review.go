@@ -47,7 +47,8 @@ var dangerousShell = regexp.MustCompile(
 		`^(?:remove-item|ri|rmdir|rd)\s+.*\s(?:-recurse|/s)(?:\s|$)|^(?:[^\s]+[/\\])?git(?:\.exe)?\s+(?:` +
 		`reset\s+.*--hard(?:\s|$)|clean\s+.*(?:--force(?:\s|$)|-[a-z]*f[a-z]*(?:\s|$))|` +
 		`push\s+.*(?:--force(?:-with-lease|-if-includes)?(?:[=\s]|$)|-[a-z]*f[a-z]*(?:\s|$))|` +
-		`(?:restore|checkout)\s+(?:--\s+)?\.(?:\s|$))`)
+		`(?:restore|checkout)\s+(?:--\s+)?\.(?:\s|$))|` +
+		`^(?:[^\s]+[/\\])?go(?:\.exe)?\s+env\s+(?:[^\s]+\s+)*-(?:w|u)(?:[=\s]|$)`)
 
 func (Bash) HostAction() {}
 
