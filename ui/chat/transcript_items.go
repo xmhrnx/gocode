@@ -35,7 +35,6 @@ const (
 	itemReasoning
 	itemTool
 	itemNotice
-	itemPermission
 	itemStatus
 	itemSearch
 	itemMedia
@@ -60,10 +59,9 @@ func (c *ChatTab) buildItems(items []item) []item {
 	items, _ = appendNotices(items, notices, len(c.session.Messages))
 	if run := c.run; run != nil {
 		items = c.appendMessageItems(items, run.draftMessage(), len(c.session.Messages), true)
-		if run.ask != nil {
-			items = append(items, item{kind: itemPermission, key: "permission", version: c.revision})
+		if run.ask == nil {
+			items = append(items, item{kind: itemStatus, key: "status", version: c.revision})
 		}
-		items = append(items, item{kind: itemStatus, key: "status", version: c.revision})
 	}
 	markTurnEnds(items)
 	return items

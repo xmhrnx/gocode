@@ -25,7 +25,7 @@ func newPermissionCard(a *App) *permissionCard {
 	p.deny = outlineButton("Deny", func() { p.answer(wire.DecisionDeny) })
 	p.preview = giode.Scroll(func() giode.Element {
 		return giode.Text(p.detail, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont})
-	}, giode.Styles{Width: -1, MaxHeight: 180}).Axis(scroll.Vertical | scroll.Horizontal)
+	}).Axis(scroll.Vertical | scroll.Horizontal).FitContent(true)
 	return p
 }
 
@@ -52,7 +52,7 @@ func (p *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
 			giode.Text("The agent asks to "+lowerFirst(req.Summary), giode.Styles{Color: theme.Text, FontWeight: giode.FontWeightMedium, FlexGrow: 1})),
 	}
 	if p.detail != "" {
-		children = append(children, giode.Box(giode.Styles{Width: -1, Padding: giode.SymmetricInset(10, 8),
+		children = append(children, giode.Box(giode.Styles{Width: -1, MaxHeight: 180, Padding: giode.SymmetricInset(10, 8),
 			BorderRadius: 8, Background: theme.CodeBack}, p.preview))
 	}
 	if req.Review != "" {

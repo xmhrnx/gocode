@@ -20,6 +20,7 @@ func (c *ChatTab) View() giode.Element {
 			       {c.transcript.element()}
 			       {c.scrollDown.element()}
 		       </box>
+		       {c.approval}
 		       {c.composer.view()}
 	       </stack>
 }

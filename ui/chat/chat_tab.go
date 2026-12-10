@@ -48,6 +48,7 @@ type ChatTab struct {
 	header     *header
 	transcript *transcript
 	scrollDown *scrollDownButton
+	approval   *permissionCard
 	composer   *composer
 }
 
@@ -82,6 +83,7 @@ func newTab(services *core.Services, sess *session.Session, prompt string) *Chat
 	c.header = newHeader(c)
 	c.transcript = newTranscript(c)
 	c.scrollDown = newScrollDownButton(c)
+	c.approval = newPermissionCard(c)
 	c.composer = newComposer(c)
 	c.composer.editor.SetText(prompt)
 	c.composer.applySettings()

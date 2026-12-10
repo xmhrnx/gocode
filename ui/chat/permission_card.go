@@ -1,19 +1,23 @@
 package chat
 
 import (
+	"strings"
+
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/input"
 	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 
 	"gocode/internal/agent"
 	"gocode/internal/tools"
 	"gocode/ui/theme"
 )
 
-// permissionRow asks the user to approve a tool call, showing what it
-// would do and, for edits, the diff.
-type permissionRow struct {
-	rowBase
+// permissionCard keeps approvals above the composer, independent of the
+// transcript's virtual rows and where the user has scrolled.
+type permissionCard struct {
+	tab      *ChatTab
+	shown    *pendingPermission
 	feedback *input.Input
 	allow    *giode.ButtonElement
 	always   *giode.ButtonElement
@@ -22,8 +26,8 @@ type permissionRow struct {
 	detail   string
 }
 
-func newPermissionRow(tab *ChatTab) *permissionRow {
-	r := &permissionRow{rowBase: rowBase{tab: tab}}
+func newPermissionCard(tab *ChatTab) *permissionCard {
+	r := &permissionCard{tab: tab}
 	r.feedback = giode.Input.Text("Optional: tell the agent what to do instead", giode.Styles{
 		Background: theme.Canvas, BorderColor: theme.Border, BorderRadius: 8, Color: theme.Text, FontSize: theme.Sizes.Small,
 	}).Submit(func(string) { r.answer(agent.DecisionDeny) })
@@ -37,44 +41,51 @@ func newPermissionRow(tab *ChatTab) *permissionRow {
 		OnClick(func() { r.answer(agent.DecisionDeny) })
 	r.preview = giode.Scroll(func() giode.Element {
 		return giode.Text(r.detail, theme.Mono()).Selectable(r)
-	}, giode.Styles{Width: -1, MaxHeight: 230}).Axis(scroll.Vertical | scroll.Horizontal)
+	}).Axis(scroll.Vertical | scroll.Horizontal).FitContent(true)
 	return r
 }
 
-func (r *permissionRow) version() int { return 0 }
-
-func (r *permissionRow) answer(decision agent.Decision) {
-	r.tab.answerPermission(decision, r.feedback.Text())
-	r.feedback.SetText("")
+func (r *permissionCard) answer(decision agent.Decision) {
+	if r.shown != nil && r.tab.pendingRequest() == r.shown {
+		r.tab.answerPermission(decision, r.feedback.Text())
+		r.feedback.SetText("")
+	}
 }
 
-func (r *permissionRow) Layout(gtx giode.Context) giode.Dimensions {
+func (r *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
 	pending := r.tab.pendingRequest()
 	if pending == nil {
+		r.shown, r.detail = nil, ""
 		return giode.Dimensions{}
 	}
 	req := pending.request
-	if r.detail != req.Preview {
-		r.detail = req.Preview
+	if r.shown != pending {
+		r.shown = pending
+		r.detail = permissionPreview(req)
 		r.preview.ScrollTo(0)
 		r.preview.ScrollToX(0)
+		r.feedback.SetText("")
 	}
 	children := []giode.Element{
 		giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter},
 			theme.Icon("shield-alert", 17, theme.Warning),
 			giode.Text(accessQuestion(req.Access), giode.Styles{Color: theme.Text, FontWeight: giode.FontWeightSemiBold})),
-		giode.Box(giode.Styles{Width: -1, Background: theme.CodeBack, BorderRadius: 8, Padding: giode.SymmetricInset(12, 8)},
-			giode.Text(req.Summary, theme.Mono())),
-	}
-	if len(req.Outside) > 0 {
-		children = append(children, outsideWarning(req.Outside))
+		giode.Text(req.Summary, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}),
 	}
 	if req.Review != "" {
-		children = append(children, giode.Text(req.Review, theme.Body()))
+		children = append(children, giode.Text(req.Review, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small}))
 	}
-	if req.Preview != "" {
-		children = append(children, giode.Box(giode.Styles{Width: -1, BorderRadius: 8, Background: theme.CodeBack,
-			Padding: giode.SymmetricInset(12, 8)}, r.preview))
+	if len(req.Outside) != 0 {
+		children = append(children, giode.Text("Outside the project folder", giode.Styles{Color: theme.Danger,
+			FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightSemiBold}))
+	}
+	if r.detail != "" {
+		// Scroll takes its viewport from the parent's constraints, not from
+		// size styles on the Scroll itself. Leave room for the controls on
+		// short windows, and grow the preview when there's room to read it.
+		limit := min(230, max(60, gtx.Constraints.Max.Y/(4*max(1, gtx.Dp(1)))))
+		children = append(children, giode.Box(giode.Styles{Width: -1, MaxHeight: properties.MaxHeight(limit),
+			BorderRadius: 8, Background: theme.CodeBack, Padding: giode.SymmetricInset(12, 6)}, r.preview))
 	}
 	buttons := []giode.Element{r.allow}
 	if !req.OneShot {
@@ -83,11 +94,22 @@ func (r *permissionRow) Layout(gtx giode.Context) giode.Dimensions {
 	buttons = append(buttons, r.deny)
 	children = append(children, r.feedback,
 		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, buttons...))
-	return giode.Box(giode.Styles{Width: -1, Padding: giode.SymmetricInset(0, 8)},
-		giode.Stack(giode.Styles{Width: -1, Gap: 12, Padding: giode.UniformInset(16), BorderRadius: 12,
+	return giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyCenter, Padding: giode.Inset{Left: 20, Right: 20, Bottom: 8}},
+		giode.Stack(giode.Styles{Width: -1, MaxWidth: chatWidth(r.tab), Gap: 7, Padding: giode.UniformInset(12), BorderRadius: 12,
 			Background: theme.WarningSoft, BorderWidth: 1, BorderColor: giode.Mix("theme.warning", "theme.surface", 0.45)},
 			children...),
 	).Layout(gtx)
+}
+
+func permissionPreview(req agent.PermissionRequest) string {
+	if len(req.Outside) == 0 {
+		return req.Preview
+	}
+	paths := "Outside paths:\n" + strings.Join(req.Outside, "\n")
+	if req.Preview == "" {
+		return paths
+	}
+	return req.Preview + "\n\n" + paths
 }
 
 func accessQuestion(access tools.Access) string {
@@ -100,17 +122,4 @@ func accessQuestion(access tools.Access) string {
 		return "Allow this network request?"
 	}
 	return "Allow this action?"
-}
-
-// outsideWarning marks a call that reaches outside the project folder.
-func outsideWarning(paths []string) giode.Element {
-	lines := []giode.Element{giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter},
-		theme.Icon("triangle-alert", 15, theme.Danger),
-		giode.Text("Outside the project folder", giode.Styles{Color: theme.Danger, FontWeight: giode.FontWeightSemiBold,
-			FontSize: theme.Sizes.Small}))}
-	for _, path := range paths {
-		lines = append(lines, giode.Text(path, theme.Mono()))
-	}
-	return giode.Stack(giode.Styles{Width: -1, Gap: 4, Padding: giode.SymmetricInset(12, 8), BorderRadius: 8,
-		Background: theme.DangerSoft}, lines...)
 }

@@ -4,6 +4,7 @@ go 1.26.11
 
 require (
 	github.com/flynn/noise v1.1.0
+	gioui.org v0.10.2
 	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
 	github.com/psanford/wormhole-william v1.0.8
 	github.com/quic-go/quic-go v0.66.0
@@ -14,7 +15,6 @@ require (
 
 require (
 	fyne.io/systray v1.12.2 // indirect
-	gioui.org v0.10.2 // indirect
 	gioui.org/shader v1.0.9 // indirect
 	gioui.org/x v0.10.2 // indirect
 	git.wow.st/gmp/jni v0.0.0-20210610011705-34026c7e22d0 // indirect

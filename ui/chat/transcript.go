@@ -96,8 +96,6 @@ func (t *transcript) newRow(it item) rowView {
 		return newReasoningRow(t.tab, it)
 	case itemTool:
 		return newToolRow(t.tab, it)
-	case itemPermission:
-		return newPermissionRow(t.tab)
 	case itemStatus:
 		return newStatusRow(t.tab)
 	case itemSearch:

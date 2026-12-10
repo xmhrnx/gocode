@@ -13,7 +13,7 @@ type pendingPermission struct {
 	answer  chan agent.PermissionAnswer
 }
 
-// ask is the agent's Asker: it shows the request in the transcript and
+// ask is the agent's Asker: it shows the request above the composer and
 // waits for the user. It runs on the run's goroutine.
 func (c *ChatTab) ask(ctx context.Context, req agent.PermissionRequest) agent.PermissionAnswer {
 	answer := make(chan agent.PermissionAnswer, 1)

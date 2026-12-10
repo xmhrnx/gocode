@@ -23,5 +23,5 @@ func (c *ChatTab) View() giode.Element {
 	if c.services.Settings.Chat.SendKey == settings.SendCtrlEnter {
 		giode.Shortcuts(giode.Shortcut("Mod+Enter", c.send))
 	}
-	return /*line chat_view.gox:17:9*/ gox_giode.Stack(gox_giode.Styles{ /*line chat_view.gox:17:23*/ Width: -1 /*line chat_view.gox:17:33*/, Height: -1 /*line chat_view.gox:17:45*/, Background: "theme.background"} /*line chat_view.gox:18:9*/, c.header /*line chat_view.gox:19:9*/, gox_giode.Box(gox_giode.Styles{ /*line chat_view.gox:19:22*/ Width: -1 /*line chat_view.gox:19:32*/, FlexGrow: 1} /*line chat_view.gox:20:10*/, c.transcript.element() /*line chat_view.gox:21:10*/, c.scrollDown.element()) /*line chat_view.gox:23:9*/, c.composer.view()) /*line chat_view.gox:24:17*/
+	return /*line chat_view.gox:17:9*/ gox_giode.Stack(gox_giode.Styles{ /*line chat_view.gox:17:23*/ Width: -1 /*line chat_view.gox:17:33*/, Height: -1 /*line chat_view.gox:17:45*/, Background: "theme.background"} /*line chat_view.gox:18:9*/, c.header /*line chat_view.gox:19:9*/, gox_giode.Box(gox_giode.Styles{ /*line chat_view.gox:19:22*/ Width: -1 /*line chat_view.gox:19:32*/, FlexGrow: 1} /*line chat_view.gox:20:10*/, c.transcript.element() /*line chat_view.gox:21:10*/, c.scrollDown.element()) /*line chat_view.gox:23:9*/, c.approval /*line chat_view.gox:24:9*/, c.composer.view()) /*line chat_view.gox:25:17*/
 }
