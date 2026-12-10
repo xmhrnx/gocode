@@ -22,21 +22,21 @@ var policies = []option[settings.Policy]{
 func permissionEntries(s *core.Services) []entry {
 	a := &s.Settings.Agent
 	entries := []entry{
-		{title: "Reading files", description: "Reading, listing and searching files. Project mode can read unprotected files without a separate prompt.",
+		{title: "Reading files", description: "Reading, listing and searching unprotected files, including outside the project.",
 			keywords: "read permission access", control: choice(s, &a.ReadPolicy, policies)},
-		{title: "Changing files", description: "Native file tools only write inside the project. Project mode includes whole-file replacements. Never allow also disables the shell.",
+		{title: "Changing files", description: "Creating and editing files. You see a diff before approving.",
 			keywords: "write edit permission access", control: choice(s, &a.WritePolicy, policies)},
-		{title: "Running commands", description: "Project mode runs commands without asking only when Linux Bubblewrap can restrict filesystem writes. Host shell commands still need review unless you already approved the exact call.",
+		{title: "Running commands", description: "Running shell commands, tests and builds.",
 			keywords: "bash shell execute permission access", control: choice(s, &a.ExecutePolicy, policies)},
-		{title: "Network access", description: "Fetching pages, searching, downloading and inspecting shared browser tabs. Browser actions that can change state still require review.",
+		{title: "Fetching web pages", description: "Downloading pages and documentation from the internet.",
 			keywords: "web fetch network internet permission", control: choice(s, &a.NetworkPolicy, policies)},
-		{title: "Protected paths", description: "One file or folder per line. GoCode blocks native access to protected paths except configured exceptions. An approved host shell is not sandboxed. ~ is your home folder.",
+		{title: "Protected paths", description: "Folders and files the agent may never touch, in any mode, one per line. ~ is your home folder.",
 			keywords: "protected blocked forbidden paths folders private system files secrets keys deny", wide: true,
 			control: pathListEditor(s, &a.ProtectedPaths, tools.DefaultProtectedPaths())},
-		{title: "Allowed paths", description: "One read exception per line. GoCode's own skills and plugins are included by default. These reads follow the Read policy without a separate outside-project review. Native tools cannot write outside the project.",
+		{title: "Allowed paths", description: "Folders inside protected paths the agent may use anyway, one per line: by default GoCode's skills and plugins, whose instructions point at their own files. Reading them never asks; like everything outside the project, they can't be changed.",
 			keywords: "allowed whitelist exceptions paths folders protected skills plugins references", wide: true,
 			control: pathListEditor(s, &a.AllowedPaths, tools.DefaultAllowedPaths())},
-		{title: "Tool folders", description: "Compiler, SDK and tool directories the agent can inspect, one per line. Directories on PATH are included. These exceptions do not grant approval to run programs.",
+		{title: "Tool folders", description: "Where compilers, SDKs and other tools are installed, one per line. The agent may look in them and run what they hold without asking, in any mode, even where they're protected, so it can find the tools a task needs; changing them is never allowed. The folders on your PATH are included too.",
 			keywords: "tools toolchain compilers sdk path find installed program files usr local homebrew go node python", wide: true,
 			control: pathListEditor(s, &a.ToolPaths, tools.DefaultToolPaths())},
 	}

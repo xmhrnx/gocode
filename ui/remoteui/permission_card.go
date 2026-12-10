@@ -21,7 +21,7 @@ type permissionCard struct {
 func newPermissionCard(a *App) *permissionCard {
 	p := &permissionCard{app: a}
 	p.allow = primaryButton("Allow", func() { p.answer(wire.DecisionAllow) })
-	p.always = outlineButton("Allow this exact call again", func() { p.answer(wire.DecisionAlways) })
+	p.always = outlineButton("Always allow", func() { p.answer(wire.DecisionAlways) })
 	p.deny = outlineButton("Deny", func() { p.answer(wire.DecisionDeny) })
 	p.preview = giode.Scroll(func() giode.Element {
 		return giode.Text(p.detail, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont})
@@ -55,20 +55,7 @@ func (p *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
 		children = append(children, giode.Box(giode.Styles{Width: -1, MaxHeight: 180, Padding: giode.SymmetricInset(10, 8),
 			BorderRadius: 8, Background: theme.CodeBack}, p.preview))
 	}
-	if req.Review != "" {
-		children = append(children, giode.Text(req.Review, theme.Body()))
-	}
-	buttons := []giode.Element{}
-	if req.DesktopOnly {
-		children = append(children, giode.Text("Review the full action on the desktop.", theme.Body()))
-	} else {
-		buttons = append(buttons, p.allow)
-		if !req.OneShot {
-			buttons = append(buttons, p.always)
-		}
-	}
-	buttons = append(buttons, p.deny)
-	children = append(children, giode.Row(giode.Styles{Gap: 8}, buttons...))
+	children = append(children, giode.Row(giode.Styles{Gap: 8}, p.allow, p.always, p.deny))
 	return giode.Box(giode.Styles{Width: -1, Padding: giode.SymmetricInset(10, 6)},
 		giode.Stack(giode.Styles{Width: -1, Gap: 10, Padding: giode.SymmetricInset(14, 12), BorderRadius: 12,
 			Background: theme.WarningSoft, BorderWidth: 1, BorderColor: theme.Border}, children...)).Layout(gtx)

@@ -23,16 +23,8 @@ func (c *ChatTab) RemoteStop() { c.stop() }
 
 // RemoteDecide answers the chat's permission request from a phone.
 func (c *ChatTab) RemoteDecide(d wire.Decide) error {
-	pending := c.pendingRequest()
-	if pending == nil {
+	if c.pendingRequest() == nil {
 		return errors.New("nothing is waiting for an answer")
-	}
-	detail := pending.request.Preview
-	if detail == "" {
-		detail = string(pending.request.Call.Arguments)
-	}
-	if d.Decision != wire.DecisionDeny && requiresDesktopReview(detail) {
-		return errors.New("review the full action on the desktop")
 	}
 	switch d.Decision {
 	case wire.DecisionAllow:

@@ -33,7 +33,7 @@ func newPermissionCard(tab *ChatTab) *permissionCard {
 	}).Submit(func(string) { r.answer(agent.DecisionDeny) })
 	r.allow = giode.Button("Allow", giode.Styles{Background: theme.Primary, Color: theme.OnPrimary, BorderRadius: 8,
 		FontSize: theme.Sizes.Small, Padding: giode.SymmetricInset(14, 7)}).OnClick(func() { r.answer(agent.DecisionAllow) })
-	r.always = giode.Button("Allow this exact call again", giode.Styles{BorderColor: theme.Border, Color: theme.Text, BorderRadius: 8,
+	r.always = giode.Button("Always allow", giode.Styles{BorderColor: theme.Border, Color: theme.Text, BorderRadius: 8,
 		FontSize: theme.Sizes.Small, Padding: giode.SymmetricInset(14, 7)}).Variant(giode.VariantOutlined).
 		OnClick(func() { r.answer(agent.DecisionAllowAlways) })
 	r.deny = giode.Button("Deny", giode.Styles{Background: theme.Danger, Color: theme.Danger, BorderRadius: 8,
@@ -72,9 +72,6 @@ func (r *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
 			giode.Text(accessQuestion(req.Access), giode.Styles{Color: theme.Text, FontWeight: giode.FontWeightSemiBold})),
 		giode.Text(req.Summary, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}),
 	}
-	if req.Review != "" {
-		children = append(children, giode.Text(req.Review, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small}))
-	}
 	if len(req.Outside) != 0 {
 		children = append(children, giode.Text("Outside the project folder", giode.Styles{Color: theme.Danger,
 			FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightSemiBold}))
@@ -87,13 +84,8 @@ func (r *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
 		children = append(children, giode.Box(giode.Styles{Width: -1, MaxHeight: properties.MaxHeight(limit),
 			BorderRadius: 8, Background: theme.CodeBack, Padding: giode.SymmetricInset(12, 6)}, r.preview))
 	}
-	buttons := []giode.Element{r.allow}
-	if !req.OneShot {
-		buttons = append(buttons, r.always)
-	}
-	buttons = append(buttons, r.deny)
 	children = append(children, r.feedback,
-		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, buttons...))
+		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, r.allow, r.always, r.deny))
 	return giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyCenter, Padding: giode.Inset{Left: 20, Right: 20, Bottom: 8}},
 		giode.Stack(giode.Styles{Width: -1, MaxWidth: chatWidth(r.tab), Gap: 7, Padding: giode.UniformInset(12), BorderRadius: 12,
 			Background: theme.WarningSoft, BorderWidth: 1, BorderColor: giode.Mix("theme.warning", "theme.surface", 0.45)},

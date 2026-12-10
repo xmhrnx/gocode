@@ -19,7 +19,7 @@ func BashInspection(tool Tool, raw json.RawMessage) Tool {
 		return tool
 	}
 	var args bashArgs
-	if decodeArgs(raw, &args) != nil || BlockedCommand(tool, raw) != "" {
+	if decodeArgs(raw, &args) != nil || len(args.Command) > 16<<10 {
 		return tool
 	}
 	if calls := inspectionBatch(args.Command); len(calls) != 0 {

@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"gocode/internal/fsretry"
 )
@@ -24,7 +23,7 @@ type existingFile struct {
 const maxEditableBytes = 8 << 20
 
 // resolveWritePath restricts native mutations even if a caller uses a tool
-// directly. Git's internal metadata is not a project source file.
+// directly.
 func resolveWritePath(env Env, path string) (string, error) {
 	abs, err := resolvePath(env, path)
 	if err != nil {
@@ -32,13 +31,6 @@ func resolveWritePath(env Env, path string) (string, error) {
 	}
 	if !InProject(env, abs) {
 		return "", errors.New("the destination must be inside the project")
-	}
-	for _, target := range []string{abs, resolveExisting(abs)} {
-		for _, part := range strings.FieldsFunc(target, func(r rune) bool { return r == '/' || r == '\\' }) {
-			if strings.EqualFold(part, ".git") {
-				return "", errors.New("Git metadata is not writable through file tools")
-			}
-		}
 	}
 	return abs, nil
 }

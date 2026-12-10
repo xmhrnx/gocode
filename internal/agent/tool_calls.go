@@ -3,7 +3,6 @@ package agent
 import (
 	"context"
 	"fmt"
-	"slices"
 
 	"gocode/internal/llm"
 	"gocode/internal/settings"
@@ -39,17 +38,14 @@ func runToolCall(ctx context.Context, cfg Config, call llm.ToolCall, repeats int
 		emit(Event{Kind: EventToolFinished, Call: &call, Result: &result})
 		return result
 	}
-	tool = tools.BashInspection(tool, call.Arguments)
 	summary := tool.Summary(call.Arguments)
 	emit(Event{Kind: EventToolStarted, Call: &call, Summary: summary})
-	result, approved, decision := authorize(ctx, cfg, tool, call, summary, repeats)
+	result, approved := authorize(ctx, cfg, tool, call, summary, repeats)
 	switch runner, isRunner := tool.(callRunner); {
 	case approved && isRunner:
 		result = runner.runCall(ctx, call, emit)
 	case approved:
 		env := cfg.Env
-		env.NativeDownloads = decision.NativeDownloads
-		env.NoShellNetwork = !cfg.Permissions.OffersHostedSearch()
 		env.TextOnlyToolResults = cfg.TextOnlyToolResults
 		env.Progress = func(p tools.Progress) { emit(Event{Kind: EventToolProgress, Call: &call, Progress: &p}) }
 		result = tool.Run(ctx, env, call.Arguments)
@@ -60,24 +56,20 @@ func runToolCall(ctx context.Context, cfg Config, call llm.ToolCall, repeats int
 
 // authorize applies the permission policy, asking the user when needed.
 // It returns the result to report when the call must not run.
-func authorize(ctx context.Context, cfg Config, tool tools.Tool, call llm.ToolCall, summary string, repeats int) (tools.Result, bool, Verdict) {
+func authorize(ctx context.Context, cfg Config, tool tools.Tool, call llm.ToolCall, summary string, repeats int) (tools.Result, bool) {
 	verdict := cfg.Permissions.Check(tool, cfg.Env, call.Arguments)
 	if repeats >= repeatLimit && verdict.Policy == settings.PolicyAllow {
-		if cfg.Permissions.Mode() == ModeFullAccess {
-			return tools.Errorf("This exact tool call has already repeated %d times. Use a different check or report what is blocking progress.", repeats), false, verdict
-		}
-		verdict.OneShot = true
 		verdict.Policy = settings.PolicyAsk // a call stuck in a loop is worth a look, even when allowed
 		summary = fmt.Sprintf("Repeated %d times in a row: %s", repeats, summary)
 	}
 	switch verdict.Policy {
 	case settings.PolicyAllow:
-		return tools.Result{}, true, verdict
+		return tools.Result{}, true
 	case settings.PolicyDeny:
-		return tools.Errorf("%s", verdict.Reason), false, verdict
+		return tools.Errorf("%s", verdict.Reason), false
 	}
 	if cfg.Ask == nil {
-		return tools.Errorf("This action requires user approval."), false, verdict
+		return tools.Errorf("This action requires user approval."), false
 	}
 	detail := preview(tool, cfg.Env, call)
 	if detail == "" {
@@ -85,33 +77,22 @@ func authorize(ctx context.Context, cfg Config, tool tools.Tool, call llm.ToolCa
 	}
 	answer := cfg.Ask(ctx, PermissionRequest{
 		Call: call, Access: tool.Access(), Summary: summary, Preview: detail,
-		Outside: verdict.Outside, Review: verdict.Review, OneShot: verdict.OneShot,
+		Outside: verdict.Outside,
 	})
-	if ctx.Err() != nil {
-		return tools.Result{Output: cancelledOutput, IsError: true}, false, verdict
-	}
-	if answer.Decision == DecisionAllow || answer.Decision == DecisionAllowAlways {
-		checked := cfg.Permissions.Check(tool, cfg.Env, call.Arguments)
-		if checked.Policy == settings.PolicyDeny {
-			return tools.Errorf("%s", checked.Reason), false, checked
-		}
-		nextDetail := preview(tool, cfg.Env, call)
-		if nextDetail == "" {
-			nextDetail = string(call.Arguments)
-		}
-		if nextDetail != detail || checked.Review != verdict.Review || checked.NativeDownloads != verdict.NativeDownloads || !slices.Equal(checked.Outside, verdict.Outside) {
-			return tools.Errorf("The action or its target changed while awaiting approval. Review it again."), false, checked
-		}
-		if answer.Decision == DecisionAllowAlways && !verdict.OneShot && !checked.OneShot {
-			cfg.Permissions.AllowAgain(tool, cfg.Env, call.Arguments)
-		}
-		return tools.Result{}, true, checked
+	switch {
+	case ctx.Err() != nil:
+		return tools.Result{Output: cancelledOutput, IsError: true}, false
+	case answer.Decision == DecisionAllowAlways:
+		cfg.Permissions.AllowAlways(call.Name)
+		return tools.Result{}, true
+	case answer.Decision == DecisionAllow:
+		return tools.Result{}, true
 	}
 	output := "The user denied this tool call."
 	if answer.Feedback != "" {
 		output += " Their feedback: " + answer.Feedback
 	}
-	return tools.Result{Output: output, IsError: true}, false, verdict
+	return tools.Result{Output: output, IsError: true}, false
 }
 
 func preview(tool tools.Tool, env tools.Env, call llm.ToolCall) string {

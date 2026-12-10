@@ -87,8 +87,8 @@ func (b Bash) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	if err != nil {
 		return Errorf("%v", err)
 	}
-	if reason := BlockedCommand(Bash{}, raw); reason != "" {
-		return Errorf("%s", reason)
+	if !InProject(env, dir) && Modifies(args.Command) {
+		return Errorf("shell workdir must be inside the project for commands that change files")
 	}
 	timeout := commandTimeout(env, args.TimeoutSeconds)
 	runCtx, cancel := context.WithTimeout(ctx, timeout)
@@ -103,16 +103,8 @@ func (b Bash) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 		return Errorf("cannot prepare the command: %v", err)
 	}
 	defer cleanup()
-	var cmd *exec.Cmd
-	if env.ProjectShell != nil {
-		cmd, err = env.ProjectShell.Command(runCtx, dir, program, scriptArgs, env.NoShellNetwork)
-		if err != nil {
-			return Errorf("cannot prepare the confined shell: %v", err)
-		}
-	} else {
-		cmd = exec.CommandContext(runCtx, program, scriptArgs...)
-		cmd.Dir = dir
-	}
+	cmd := exec.CommandContext(runCtx, program, scriptArgs...)
+	cmd.Dir = dir
 	cmd.Stdout, cmd.Stderr = output, output
 	if env.Progress != nil {
 		both := io.MultiWriter(output, newProgressScanner(env))
@@ -171,9 +163,6 @@ func commandDir(env Env, requested string) (string, error) {
 	dir, err := resolveReadPath(env, requested)
 	if err != nil {
 		return "", err
-	}
-	if !InProject(env, dir) {
-		return "", errors.New("shell workdir must be inside the project")
 	}
 	info, err := os.Stat(dir)
 	if err != nil {

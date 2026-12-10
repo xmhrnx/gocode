@@ -25,7 +25,7 @@ func commandArgs(command string) json.RawMessage {
 	return raw
 }
 
-func TestProjectModeAllowsUnprotectedReadsAndChangesOnlyTheProject(t *testing.T) {
+func TestFullAccessLooksAnywhereButChangesOnlyTheProject(t *testing.T) {
 	env := permissionEnv(t)
 	perms := NewPermissions(ModeFullAccess, settings.Default().Agent)
 	outside := filepath.Join(filepath.Dir(env.WorkDir), "other", "x.go")
@@ -33,15 +33,15 @@ func TestProjectModeAllowsUnprotectedReadsAndChangesOnlyTheProject(t *testing.T)
 		tool tools.Tool
 		args json.RawMessage
 	}{
-		"write inside": {tools.WriteFile{}, pathArgs("main.go")},
+		"write inside":   {tools.WriteFile{}, pathArgs("main.go")},
+		"command inside": {tools.Bash{}, commandArgs("go test ./...")},
+		"read outside":   {tools.ReadFile{}, pathArgs(outside)},
+		"look outside":   {tools.Bash{}, commandArgs("ls ../other && cat ../other/x.go 2>/dev/null")},
 	}
 	for name, call := range allowed {
 		if v := perms.Check(call.tool, env, call.args); v.Policy != settings.PolicyAllow {
 			t.Errorf("%s: %+v", name, v)
 		}
-	}
-	if v := perms.Check(tools.ReadFile{}, env, pathArgs(outside)); v.Policy != settings.PolicyAllow || len(v.Outside) == 0 {
-		t.Errorf("outside read: %+v", v)
 	}
 	denied := map[string]struct {
 		tool tools.Tool
@@ -63,7 +63,7 @@ func TestChangesOutsideAreDeniedInEveryMode(t *testing.T) {
 	env := permissionEnv(t)
 	for _, mode := range []Mode{ModeAsk, ModeAutoEdit, ModeFullAccess} {
 		perms := NewPermissions(mode, settings.Default().Agent)
-		perms.AllowAgain(tools.WriteFile{}, env, pathArgs("../a.txt"))
+		perms.AllowAlways("write_file")
 		if v := perms.Check(tools.WriteFile{}, env, pathArgs("../a.txt")); v.Policy != settings.PolicyDeny {
 			t.Errorf("%s: %+v", mode, v)
 		}
@@ -112,7 +112,7 @@ func TestToolFoldersAreSearchedWithoutAsking(t *testing.T) {
 		if v := perms.Check(tools.ListDir{}, env, pathArgs(gobin)); v.Policy != settings.PolicyAllow {
 			t.Errorf("%s list: %+v", mode, v)
 		}
-		if v := perms.Check(tools.Bash{}, env, commandArgs(`ls "`+gobin+`" 2>/dev/null`)); v.Policy != settings.PolicyAllow {
+		if v := perms.Check(tools.Bash{}, env, commandArgs("ls "+gobin+" 2>/dev/null")); mode == ModeFullAccess && v.Policy != settings.PolicyAllow {
 			t.Errorf("%s command: %+v", mode, v)
 		}
 		if v := perms.Check(tools.Bash{}, env, commandArgs("rm -rf "+gobin)); v.Policy != settings.PolicyDeny {

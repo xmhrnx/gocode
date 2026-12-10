@@ -71,7 +71,7 @@ func newTab(services *core.Services, sess *session.Session, prompt string) *Chat
 	c := &ChatTab{
 		services: services, session: sess, useTools: true, effort: services.Settings.Agent.ReasoningEffort,
 		model:    initialModel(services, sess),
-		perms:    agent.NewPermissions(agent.ModeFullAccess, services.Settings.Agent),
+		perms:    agent.NewPermissions(agent.ModeAsk, services.Settings.Agent),
 		registry: tools.Default(), toggledReasoning: map[string]bool{},
 	}
 	sess.Model = c.model.String()

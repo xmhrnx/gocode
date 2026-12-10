@@ -31,15 +31,14 @@ func TestPermissionControlsStayVisibleAndClickable(t *testing.T) {
 		size     image.Point
 		preview  string
 		scrolled bool
-		oneShot  bool
 		outside  []string
 		decision agent.Decision
 	}{
 		{name: "first request", size: image.Pt(1240, 760), preview: "go test ./...", decision: agent.DecisionAllow},
-		{name: "long request while scrolled up", size: image.Pt(560, 380), scrolled: true, oneShot: true,
+		{name: "long request while scrolled up", size: image.Pt(560, 380), scrolled: true,
 			preview: strings.Repeat("echo "+strings.Repeat("x", 200)+"\n", 80),
 			outside: []string{"/example/path"}, decision: agent.DecisionDeny},
-		{name: "remember exact call", size: image.Pt(560, 380), preview: "git status", decision: agent.DecisionAllowAlways},
+		{name: "remember tool approval", size: image.Pt(560, 380), preview: "git status", decision: agent.DecisionAllowAlways},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := settings.Default()
@@ -79,8 +78,7 @@ func TestPermissionControlsStayVisibleAndClickable(t *testing.T) {
 			}
 			ask := &pendingPermission{
 				request: agent.PermissionRequest{Access: tools.AccessExecute, Summary: "Run project checks", Preview: tt.preview,
-					Review:  "This shell command has your account's permissions. GoCode does not sandbox its subprocesses.",
-					Outside: tt.outside, OneShot: tt.oneShot},
+					Outside: tt.outside},
 				answer: make(chan agent.PermissionAnswer, 1),
 			}
 			tab.run.ask = ask
@@ -88,11 +86,7 @@ func TestPermissionControlsStayVisibleAndClickable(t *testing.T) {
 			bounds := frame()
 			frameRect := image.Rectangle{Max: tt.size}
 			labels := []string{"Allow this command?", "Allow", "Deny", "Message box"}
-			if !tt.oneShot {
-				labels = append(labels, "Allow this exact call again")
-			} else if !bounds["Allow this exact call again"].Empty() {
-				t.Error("a one-shot approval offered to remember the decision")
-			}
+			labels = append(labels, "Always allow")
 			if len(tt.outside) != 0 {
 				labels = append(labels, "Outside the project folder")
 			}
@@ -109,7 +103,7 @@ func TestPermissionControlsStayVisibleAndClickable(t *testing.T) {
 			if tt.scrolled && (preview.ContentHeight() <= preview.ViewportHeight() || preview.MaxOffsetX() <= 0 || tab.transcript.list.Following()) {
 				t.Error("long preview should scroll in both directions without moving the transcript")
 			}
-			choice := map[agent.Decision]string{agent.DecisionAllow: "Allow", agent.DecisionAllowAlways: "Allow this exact call again", agent.DecisionDeny: "Deny"}[tt.decision]
+			choice := map[agent.Decision]string{agent.DecisionAllow: "Allow", agent.DecisionAllowAlways: "Always allow", agent.DecisionDeny: "Deny"}[tt.decision]
 			button := bounds[choice]
 			if t.Failed() {
 				return

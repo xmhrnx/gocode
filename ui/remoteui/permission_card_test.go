@@ -39,14 +39,9 @@ func TestPermissionPreviewLeavesRoomForPhoneActions(t *testing.T) {
 	if view, content := card.preview.ViewportHeight(), card.preview.ContentHeight(); view <= 0 || view > 180 || content <= view {
 		t.Errorf("preview does not scroll within its cap: view %d, content %d", view, content)
 	}
-	for _, label := range []string{"Allow", "Allow this exact call again", "Deny"} {
+	for _, label := range []string{"Allow", "Always allow", "Deny"} {
 		if r := bounds[label]; r.Empty() || !r.In(image.Rectangle{Max: area}) {
 			t.Errorf("phone action %q is not fully visible: %v", label, r)
 		}
-	}
-	w.DesktopOnly = true
-	bounds = frame()
-	if !bounds["Allow"].Empty() || !bounds["Allow this exact call again"].Empty() || bounds["Deny"].Empty() {
-		t.Error("a desktop-only request must offer only Deny on the phone")
 	}
 }

@@ -65,13 +65,6 @@ func TestNeedsCompaction(t *testing.T) {
 }
 
 func TestRepeatedCallsAskEvenWhenAllowed(t *testing.T) {
-	for _, mode := range []Mode{ModeAsk, ModeFullAccess} {
-		t.Run(string(mode), func(t *testing.T) { checkRepeatedCalls(t, mode) })
-	}
-}
-
-func checkRepeatedCalls(t *testing.T, mode Mode) {
-	t.Helper()
 	var replies [][]llm.Event
 	for i := 0; i < repeatLimit; i++ {
 		replies = append(replies, []llm.Event{toolCallEvent("c", "same")})
@@ -83,17 +76,9 @@ func checkRepeatedCalls(t *testing.T, mode Mode) {
 		return PermissionAnswer{Decision: DecisionAllow}
 	}
 	cfg := newTestConfig(&scriptedClient{replies: replies}, tools.AccessRead, ask)
-	cfg.Permissions = NewPermissions(mode, settings.Default().Agent)
-	added, err := Run(context.Background(), cfg, nil, func(Event) {})
-	if err != nil {
+	cfg.Permissions = NewPermissions(ModeFullAccess, settings.Default().Agent)
+	if _, err := Run(context.Background(), cfg, nil, func(Event) {}); err != nil {
 		t.Fatal(err)
-	}
-	if mode == ModeFullAccess {
-		result := added[len(added)-2].Parts[0].ToolResult
-		if asked != 0 || result == nil || !result.IsError || !strings.Contains(result.Content, "repeated") {
-			t.Fatalf("Project mode should stop the repeat without another approval: asked %d, result %+v", asked, result)
-		}
-		return
 	}
 	if asked != 1 {
 		t.Fatalf("asked %d times, want once on the third repeat", asked)

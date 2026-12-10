@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -10,126 +11,67 @@ import (
 
 	"gocode/internal/browser"
 	"gocode/internal/llm"
-	"gocode/internal/projectexec"
 	"gocode/internal/settings"
 	"gocode/internal/tools"
 )
 
-func TestShellApprovalShowsAndRemembersOnlyTheExactCall(t *testing.T) {
+func TestAlwaysAllowRestoresSessionWideToolApproval(t *testing.T) {
 	env := tools.Env{WorkDir: t.TempDir()}
-	p := NewPermissions(ModeFullAccess, settings.Default().Agent)
-	approved := commandArgs("go test ./...")
-	other := commandArgs("go build ./...")
-	if got := p.Check(tools.Bash{}, env, approved); got.Policy != settings.PolicyAsk {
-		t.Fatalf("new shell command skipped approval: %+v", got)
-	}
-	p.AllowAgain(tools.Bash{}, env, approved)
-	if got := p.Check(tools.Bash{}, env, approved); got.Policy != settings.PolicyAllow {
-		t.Fatalf("same approval was not reusable: %+v", got)
-	}
-	if got := p.Check(tools.Bash{}, env, other); got.Policy != settings.PolicyAsk {
-		t.Fatalf("approval leaked to another command: %+v", got)
-	}
-	if got := p.Check(tools.Bash{}, env, []byte(`{"description":"Run Go tests","workdir":".","command":"go test ./..."}`)); got.Policy != settings.PolicyAllow {
-		t.Fatalf("changing only the label should not require approval: %+v", got)
-	}
-	otherEnv := env
-	otherEnv.WorkDir = t.TempDir()
-	if got := p.Check(tools.Bash{}, otherEnv, approved); got.Policy != settings.PolicyAsk {
-		t.Fatalf("approval leaked to a different project: %+v", got)
-	}
+	perm := NewPermissions(ModeAsk, settings.Default().Agent)
 	tool := tools.Bash{}
-	cfg := Config{Permissions: p, Env: env, Ask: func(_ context.Context, req PermissionRequest) PermissionAnswer {
-		if !strings.HasPrefix(req.Preview, "Working directory: "+env.WorkDir) || !strings.Contains(req.Preview, "\nShell: ") || !strings.HasSuffix(req.Preview, "\ngo build ./...") || req.Review == "" {
-			t.Errorf("review lacks the exact command or scope: %+v", req)
+	asks := 0
+	cfg := Config{Permissions: perm, Env: env, Ask: func(_ context.Context, req PermissionRequest) PermissionAnswer {
+		asks++
+		if !strings.HasSuffix(req.Preview, "\ngo test ./...") {
+			t.Errorf("approval did not show the actual command: %q", req.Preview)
 		}
-		p.SetMode(ModeReadOnly)
 		return PermissionAnswer{Decision: DecisionAllowAlways}
 	}}
-	_, ok, _ := authorize(t.Context(), cfg, tool, llm.ToolCall{Name: "bash", Arguments: other}, "A model-generated summary", 1)
-	if ok {
-		t.Fatal("tool was approved after permissions changed")
+	for _, command := range []string{"go test ./...", "go build ./..."} {
+		call := llm.ToolCall{Name: "bash", Arguments: commandArgs(command)}
+		if result, ok := authorize(t.Context(), cfg, tool, call, "Run Go", 1); !ok {
+			t.Fatalf("command was not authorized: %+v", result)
+		}
+	}
+	if asks != 1 {
+		t.Fatalf("expected one approval for bash in the session, got %d", asks)
+	}
+	if v := perm.Check(tool, env, commandArgs("echo data > ../outside.txt")); v.Policy != settings.PolicyDeny {
+		t.Fatalf("tool approval bypassed the outside-write guard: %+v", v)
+	}
+	if v := NewPermissions(ModeAsk, settings.Default().Agent).Check(tool, env, commandArgs("go build ./...")); v.Policy != settings.PolicyAsk {
+		t.Fatalf("tool approval leaked to a new session: %+v", v)
 	}
 }
 
-func TestBrowserObservationsCanFollowNetworkPolicy(t *testing.T) {
+func TestBrowserUsesOriginalNetworkPermission(t *testing.T) {
 	cfg := settings.Default().Agent
-	cfg.NetworkPolicy = settings.PolicyAllow
-	p := NewPermissions(ModeAutoEdit, cfg)
+	p := NewPermissions(ModeAsk, cfg)
 	tool := browser.Tool{}
-	if v := p.Check(tool, tools.Env{}, []byte(`{"action":"inspect","tab":7}`)); v.Policy != settings.PolicyAllow || v.OneShot {
-		t.Fatalf("passive inspection should not require another prompt: %+v", v)
-	}
-	for _, call := range []string{`{"action":"click","tab":7,"ref":1}`, `{"action":"evaluate","script":"return 1"}`, `{"action":"open","url":"http://localhost:3000"}`} {
-		if v := p.Check(tool, tools.Env{}, []byte(call)); v.Policy != settings.PolicyAsk || !v.OneShot {
-			t.Errorf("browser mutation skipped review: %+v", v)
-		}
-	}
-	cfg.NetworkPolicy = settings.PolicyDeny
-	p.SetPolicies(cfg)
-	if v := p.Check(tool, tools.Env{}, []byte(`{"action":"inspect","tab":7}`)); v.Policy != settings.PolicyDeny {
-		t.Fatalf("network denial was ignored: %+v", v)
-	}
-}
-
-func TestExplicitDenyAndRiskyReviewsWinInEveryMode(t *testing.T) {
-	env := tools.Env{WorkDir: t.TempDir()}
-	writeFixture(t, env.WorkDir, "app.txt", "existing\n")
-	for _, mode := range []Mode{ModeAsk, ModeAutoEdit, ModeFullAccess} {
-		cfg := settings.Default().Agent
-		cfg.NetworkPolicy = settings.PolicyAllow
-		cfg.WritePolicy = settings.PolicyDeny
-		perms := NewPermissions(mode, cfg)
-		if perms.Offers(tools.DownloadFile{}) || perms.Check(tools.DownloadFile{}, env, pathArgs("new.bin")).Policy != settings.PolicyDeny {
-			t.Fatalf("%s: download bypassed write denial", mode)
-		}
-		cfg.WritePolicy = settings.PolicyAllow
-		perms.SetPolicies(cfg)
-		v := perms.Check(tools.WriteFile{}, env, pathArgs("app.txt"))
-		if mode != ModeFullAccess && (v.Policy != settings.PolicyAsk || !v.OneShot) {
-			t.Fatalf("%s: replacing an existing file must be reviewed: %+v", mode, v)
-		}
-		if mode == ModeFullAccess && v.Policy != settings.PolicyAllow {
-			t.Fatalf("project mode prompted for a native in-project replacement: %+v", v)
-		}
-		for _, command := range []string{"rm -rf build", "git reset --hard HEAD", "git clean -fd", "git push --force origin main", "sudo true", "go env -w GOPATH=/outside", "go env -u GOPATH"} {
-			if v := perms.Check(tools.Bash{}, env, commandArgs(command)); v.Policy != settings.PolicyDeny {
-				t.Fatalf("%s: %q not denied: %+v", mode, command, v)
-			}
-		}
-	}
-	perms := NewPermissions(ModeAutoEdit, settings.Default().Agent)
-	if v := perms.Check(tools.EditFile{}, env, pathArgs("app.txt")); v.Policy != settings.PolicyAllow {
-		t.Fatalf("targeted workspace edits should remain frictionless: %+v", v)
-	}
-	if v := perms.Check(tools.ReadFile{}, env, pathArgs(filepath.Join(filepath.Dir(env.WorkDir), "other.txt"))); v.Policy != settings.PolicyAsk ||
-		!strings.Contains(v.Review, "outside") {
-		t.Fatalf("unconfigured outside read was not reviewed: %+v", v)
-	}
-}
-
-func TestProjectShellOnlyAutoRunsWithConfinement(t *testing.T) {
-	cfg := settings.Default().Agent
-	p := NewPermissions(ModeFullAccess, cfg)
-	tool := tools.Bash{}
-	env := tools.Env{WorkDir: t.TempDir()}
-	call := commandArgs("go test ./...")
-	if got := p.Check(tool, env, call); got.Policy != settings.PolicyAsk {
-		t.Fatalf("unconfined shell skipped review: %+v", got)
-	}
-	env.ProjectShell = new(projectexec.Sandbox) // policy test only; never launch this handle
-	if got := p.Check(tool, env, call); got.Policy != settings.PolicyAllow {
-		t.Fatalf("confined shell prompted: %+v", got)
-	}
-	p.SetMode(ModeAsk)
-	if got := p.Check(tool, env, call); got.Policy != settings.PolicyAsk {
-		t.Fatalf("Ask mode lost shell review: %+v", got)
+	call := []byte(`{"action":"open","url":"http://localhost:3000"}`)
+	if v := p.Check(tool, tools.Env{}, call); v.Policy != settings.PolicyAsk {
+		t.Fatalf("default browser policy: %+v", v)
 	}
 	p.SetMode(ModeFullAccess)
-	cfg.WritePolicy = settings.PolicyDeny
-	p.SetPolicies(cfg)
-	if got := p.Check(tool, env, call); got.Policy != settings.PolicyDeny {
-		t.Fatalf("confined shell bypassed Write denial: %+v", got)
+	if v := p.Check(tool, tools.Env{}, call); v.Policy != settings.PolicyAllow {
+		t.Fatalf("Full access should allow browser calls without an extra review: %+v", v)
+	}
+}
+
+func TestOutsideFileSearchDoesNotRequireApprovalUnderDefaultReadPolicy(t *testing.T) {
+	outside := t.TempDir()
+	writeFixture(t, outside, "found.txt", "outside search fixture\n")
+	cfg := Config{Permissions: NewPermissions(ModeAsk, settings.Default().Agent),
+		Env: tools.Env{WorkDir: t.TempDir()}, Tools: tools.NewRegistry(tools.Glob{}),
+		Ask: func(context.Context, PermissionRequest) PermissionAnswer {
+			t.Error("normal outside search should not prompt under the original Read default")
+			return PermissionAnswer{Decision: DecisionDeny}
+		},
+	}
+	args, _ := json.Marshal(map[string]string{"path": outside, "pattern": "*.txt"})
+	result := runToolCall(t.Context(), cfg, llm.ToolCall{Name: "glob", Arguments: args}, 1, func(Event) {})
+	if result.IsError || !strings.Contains(result.Output, "found.txt") {
+		t.Fatalf("outside search failed: %+v", result)
 	}
 }
 
@@ -166,7 +108,7 @@ func TestToolDiscoveryDoesNotInterruptProjectRun(t *testing.T) {
 			t.Errorf("could not discover tools without a shell: %+v", got)
 		}
 	}
-	for _, command := range []string{`ls "` + protected + `"`, "which go; rm -rf .", "go env -w GOPATH=../other"} {
+	for _, command := range []string{`ls "` + protected + `"`, "rm -rf ../other", "echo data > ../other"} {
 		call := llm.ToolCall{Name: "bash", Arguments: commandArgs(command)}
 		if got := runToolCall(t.Context(), cfg, call, 1, func(Event) {}); !got.IsError {
 			t.Errorf("%q: expected the boundary to block the call: %+v", command, got)

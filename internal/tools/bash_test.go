@@ -11,8 +11,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"gocode/internal/projectexec"
 )
 
 func TestBash(t *testing.T) {
@@ -87,13 +85,14 @@ func TestBashRunsInProjectSubdirectory(t *testing.T) {
 	}
 }
 
-func TestConfinedShellDoesNotFallBackToHostWhenSetupFails(t *testing.T) {
-	env := Env{WorkDir: t.TempDir(), Shell: "/bin/sh", ProjectShell: new(projectexec.Sandbox)}
-	res := runTool(t, Bash{}, env, bashArgs{Command: "printf host > marker"})
-	if !res.IsError || !strings.Contains(res.Output, "confined shell") {
-		t.Fatalf("expected setup refusal: %+v", res)
+func TestBashCanReadFromOutsideWorkingDirectory(t *testing.T) {
+	env := Env{WorkDir: t.TempDir(), Shell: "/bin/sh"}
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "note.txt"), []byte("outside fixture\n"), 0600); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(env.WorkDir, "marker")); !os.IsNotExist(err) {
-		t.Fatalf("a failed sandbox must not run the command on the host: %v", err)
+	res := runTool(t, Bash{}, env, bashArgs{Command: "cat note.txt", WorkDir: outside})
+	if res.IsError || res.Output != "outside fixture\n" {
+		t.Fatalf("shell lookup outside the project failed: %+v", res)
 	}
 }

@@ -58,16 +58,14 @@ func TestGitInspectShowsChangesWithoutTouchingIndex(t *testing.T) {
 	}
 }
 
-func TestFileToolsKeepOutsideAndGitMetadataIntact(t *testing.T) {
-	env := newTestEnv(t, map[string]string{".git/config": "fixture config\n", "note.txt": "first\n"})
+func TestFileToolsKeepOutsideFilesIntact(t *testing.T) {
+	env := newTestEnv(t, map[string]string{"note.txt": "first\n"})
 	out := filepath.Join(t.TempDir(), "untouched.txt")
 	if err := os.WriteFile(out, []byte("outside\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{out, ".git/config"} {
-		if res := runTool(t, WriteFile{}, env, writeFileArgs{Path: path, Content: "second\n"}); !res.IsError {
-			t.Fatalf("write accepted for %s", path)
-		}
+	if res := runTool(t, WriteFile{}, env, writeFileArgs{Path: out, Content: "second\n"}); !res.IsError {
+		t.Fatalf("write accepted for %s", out)
 	}
 	link := filepath.Join(env.WorkDir, "linked.txt")
 	if err := os.Link(out, link); err == nil {

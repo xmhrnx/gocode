@@ -52,15 +52,10 @@ func ExpandPaths(paths []string) []string {
 // doesn't keep the agent out of the project itself. Symbolic links are
 // followed, so a link in the project can't lead into a protected folder.
 func ProtectedPath(env Env, abs string) string {
-	if len(env.Protected) == 0 && runtime.GOOS != "linux" {
+	if len(env.Protected) == 0 {
 		return ""
 	}
 	real := resolveExisting(abs)
-	// The host process tree may expose credentials through environ, mem or
-	// file-descriptor links. Keep ordinary project mode reads out of it.
-	if runtime.GOOS == "linux" && (Within(abs, "/proc") || Within(real, "/proc")) {
-		return "/proc"
-	}
 	if AllowedPath(env, abs) {
 		return ""
 	}
@@ -192,8 +187,7 @@ func pathOf(env Env, raw json.RawMessage, fallback string) []string {
 // DefaultProtectedPaths are the private folders the agent is kept out of
 // on a fresh install: keys, credentials, browser profiles and GoCode's own
 // settings. System folders aren't among them: the agent may read them,
-// and native file tools can't change them outside the project. Approved shell
-// commands still use the account's OS permissions.
+// and like everything outside the project folder they can't be changed.
 func DefaultProtectedPaths() []string {
 	private := []string{
 		"~/.ssh", "~/.gnupg", "~/.aws", "~/.azure", "~/.kube", "~/.docker",

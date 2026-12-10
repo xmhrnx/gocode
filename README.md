@@ -11,8 +11,7 @@ webview or JavaScript runtime inside. The UI is drawn straight to the GPU.
   current tab with Ctrl/⌘+Shift+Page Up / Page Down.
 - **Agent loop**: the model streams a reply, calls tools, sees their results and
   continues until the task is done. There is no step limit by default. A run
-  that repeats the same tool call 3 times in a row is interrupted so the agent
-  can change course.
+  that repeats the same tool call 3 times in a row pauses for approval.
   Failed requests are retried with backoff. Esc stops a run, and the agent's
   plan shows above the composer.
 - **Messages while it works**: send messages while the agent is running.
@@ -58,10 +57,10 @@ webview or JavaScript runtime inside. The UI is drawn straight to the GPU.
   models can use their provider's own search instead, and the MCP server
   form has presets for the Brave, Tavily and Exa MCP servers.
 - **Permissions**: approval cards show the actual shell command or edit diff.
-  Reusable approvals apply to the exact call in the chat, not the whole tool.
-  Project mode is the default. It accepts native edits inside the project and
-  reviews unconfined shell commands and external actions. Each chat can also
-  ask before changes, plan read-only, or turn tools off. [Tool permissions and limits](docs/tool-permissions.md)
+  **Always allow** remembers the tool for the rest of the chat. **Full access**
+  allows searches and shell commands without per-call prompts, subject to
+  protected paths and checks on writes outside the project. **Ask before
+  changes** is the default. [Tool permissions and limits](docs/tool-permissions.md)
 - **Chat cost**: the upper-right header tracks model API spend for the chat.
   It uses provider-reported charges when available, then published text-token
   prices for estimates. A `+` marks a partial total. This is not an invoice.

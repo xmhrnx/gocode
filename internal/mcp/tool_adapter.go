@@ -43,10 +43,13 @@ func (t *serverTool) Spec() llm.ToolSpec {
 	return llm.ToolSpec{Name: t.name, Description: t.info.Description, Parameters: schema}
 }
 
-// Access is execute. Read-only hints are useful descriptions, not
-// enforcement by an external MCP server.
-func (*serverTool) Access() tools.Access { return tools.AccessExecute }
-func (*serverTool) HostAction()          {}
+// Access is execute unless the server marks the tool as read-only.
+func (t *serverTool) Access() tools.Access {
+	if t.info.Annotations != nil && t.info.Annotations.ReadOnlyHint {
+		return tools.AccessRead
+	}
+	return tools.AccessExecute
+}
 
 func (t *serverTool) Preview(_ tools.Env, args json.RawMessage) (string, error) {
 	return t.server + " / " + t.info.Name + "\n" + compactArgs(args), nil
