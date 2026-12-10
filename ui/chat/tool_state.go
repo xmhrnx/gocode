@@ -39,14 +39,18 @@ func (c *ChatTab) toolResult(callID string) *llm.ToolResult {
 // indexToolResults maps call IDs to their results.
 func indexToolResults(messages []llm.Message) map[string]*llm.ToolResult {
 	results := map[string]*llm.ToolResult{}
+	addToolResults(results, messages)
+	return results
+}
+
+func addToolResults(results map[string]*llm.ToolResult, messages []llm.Message) {
 	for _, msg := range messages {
 		for _, part := range msg.Parts {
-			if part.Kind == llm.PartToolResult {
+			if part.Kind == llm.PartToolResult && part.ToolResult != nil {
 				results[part.ToolResult.CallID] = part.ToolResult
 			}
 		}
 	}
-	return results
 }
 
 // toolRunning reports whether the call is executing now.
@@ -56,6 +60,12 @@ func (c *ChatTab) toolRunning(callID string) bool {
 
 // part returns the message part an item shows.
 func (c *ChatTab) part(it item) (llm.Part, bool) {
+	if it.draft {
+		if c.run == nil || it.part < 0 || it.part >= c.run.draft.Len() {
+			return llm.Part{}, false
+		}
+		return c.run.draft.Part(it.part), true
+	}
 	msg := c.message(it)
 	if it.part < 0 || it.part >= len(msg.Parts) {
 		return llm.Part{}, false

@@ -82,9 +82,9 @@ func (ReadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	if offset > math.MaxInt32 || limit > math.MaxInt32 {
 		return Errorf("offset and limit must be below %d", math.MaxInt32)
 	}
-	out, err := numberedLines(f, offset, limit)
+	out, err := numberedLines(ctx, f, offset, limit, outputLimit(env))
 	if err != nil {
 		return Errorf("reading %s: %v", args.Path, err)
 	}
-	return Result{Output: truncateHead(out, outputLimit(env))}
+	return Result{Output: out, ReadPath: abs}
 }

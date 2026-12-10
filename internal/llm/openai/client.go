@@ -4,6 +4,7 @@ package openai
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -14,6 +15,7 @@ import (
 
 // Options configures a Client.
 type Options struct {
+	Provider string
 	// BaseURL is the API root, e.g. "https://api.openai.com/v1".
 	BaseURL string
 	APIKey  string
@@ -69,13 +71,18 @@ func New(opts Options) *Client {
 // Stream implements llm.Client.
 func (c *Client) Stream(ctx context.Context, req llm.Request, emit func(llm.Event)) error {
 	url := c.opts.BaseURL + "/chat/completions"
-	resp, err := httpapi.Send(ctx, c.http, http.MethodPost, url, c.header(), c.buildRequest(req))
+	body := c.buildRequest(req)
+	resp, err := httpapi.Send(ctx, c.http, http.MethodPost, url, c.header(), body)
+	if err != nil && body.swapUnsupportedOutputField(err) {
+		resp, err = httpapi.Send(ctx, c.http, http.MethodPost, url, c.header(), body)
+	}
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
 	stream := newStreamState(emit)
 	stream.fetch = c.fetchImage(ctx)
+	stream.replayScope = c.replayScope(req.Model)
 	if err := sse.ForEach(resp.Body, stream.handle); err != nil {
 		return err
 	}
@@ -95,4 +102,28 @@ func (c *Client) header() http.Header {
 		header.Set(name, value)
 	}
 	return header
+}
+
+// Some compatible endpoints only accept one spelling. Retry a rejected
+// field once, before any streaming output, keeping the same token budget.
+func (r *chatRequest) swapUnsupportedOutputField(err error) bool {
+	var api *llm.APIError
+	if !errors.As(err, &api) || (api.StatusCode != 400 && api.StatusCode != 422) {
+		return false
+	}
+	message := strings.ToLower(api.Message)
+	if !strings.Contains(message, "unsupported") && !strings.Contains(message, "unknown") &&
+		!strings.Contains(message, "unrecognized") && !strings.Contains(message, "not supported") &&
+		!strings.Contains(message, "extra inputs") {
+		return false
+	}
+	switch {
+	case r.MaxCompletionTokens > 0 && strings.Contains(message, MaxCompletionTokens):
+		r.MaxTokens, r.MaxCompletionTokens = r.MaxCompletionTokens, 0
+	case r.MaxTokens > 0 && strings.Contains(message, MaxTokens):
+		r.MaxCompletionTokens, r.MaxTokens = r.MaxTokens, 0
+	default:
+		return false
+	}
+	return true
 }

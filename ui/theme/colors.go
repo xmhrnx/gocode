@@ -1,6 +1,6 @@
 package theme
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // Semantic colors. Mixed from theme tokens, so they follow theme switches.
 var (

@@ -19,14 +19,17 @@ const (
 	titleMaxTokens = 4000
 )
 
-// maybeGenerateTitle names a chat that has a folder already: at once
-// from the first message, then with a model call in the background.
-func (c *ChatTab) maybeGenerateTitle(firstMessage string) {
+// prepareTitle sets a local title immediately. The optional model title
+// is deferred until the foreground run is done.
+func (c *ChatTab) prepareTitle(firstMessage string) func(context.Context) string {
 	if c.session.Title != "" || strings.TrimSpace(firstMessage) == "" {
-		return
+		return nil
 	}
 	c.session.Title = fallbackTitle(firstMessage)
-	ask := c.titleRequest(firstMessage)
+	return c.titleRequest(firstMessage)
+}
+
+func (c *ChatTab) generateTitle(ask func(context.Context) string) {
 	if ask == nil {
 		return
 	}

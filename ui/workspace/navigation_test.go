@@ -3,7 +3,7 @@ package workspace
 import (
 	"testing"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // stubTab is a minimal tab for workspace tests.

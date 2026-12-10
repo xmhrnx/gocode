@@ -9,7 +9,7 @@ func generalEntries(s *core.Services) []entry {
 			keywords: "directory working dir path cwd projects default folder workspace", control: newProjectsFolderControl(s)},
 		{title: "Reopen tabs from last time", description: "Start with the chats and settings that were open when GoCode closed.",
 			keywords: "restore tabs session startup reopen", control: switchControl(s, &g.RestoreTabs)},
-		{title: "Name chats automatically", description: "Ask the model for a short title after the first message.",
+		{title: "Name chats automatically", description: "Ask the model for a short title after the first run finishes.",
 			keywords: "title rename auto", control: switchControl(s, &g.AutoTitle)},
 		{title: "Confirm quitting while working", description: "Ask before closing the window while an agent or command is running.",
 			keywords: "close exit quit busy", control: switchControl(s, &g.ConfirmCloseBusy)},

@@ -3,7 +3,7 @@ package settingsview
 import (
 	"strings"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // entry is one setting: a title and description beside (or above) the

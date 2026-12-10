@@ -3,7 +3,7 @@ package remoteui
 import (
 	"unicode"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/remote/wire"
 	"gocode/ui/theme"
@@ -50,7 +50,7 @@ func (p *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
 	if detail != "" {
 		children = append(children, giode.Box(giode.Styles{Width: -1, MaxHeight: 180, Padding: giode.SymmetricInset(10, 8),
 			BorderRadius: 8, Background: theme.CodeBack},
-			giode.Text(detail, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: "JetBrains Mono"})))
+			giode.Text(detail, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont})))
 	}
 	children = append(children, giode.Row(giode.Styles{Gap: 8}, p.allow, p.always, p.deny))
 	return giode.Box(giode.Styles{Width: -1, Padding: giode.SymmetricInset(10, 6)},

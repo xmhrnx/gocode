@@ -14,7 +14,8 @@ type chunkDelta struct {
 	Content          json.RawMessage   `json:"content"`
 	ReasoningContent json.RawMessage   `json:"reasoning_content"`
 	Reasoning        json.RawMessage   `json:"reasoning"`
-	ReasoningDetails []reasoningDetail `json:"reasoning_details"`
+	ReasoningText    json.RawMessage   `json:"reasoning_text"`
+	ReasoningDetails []json.RawMessage `json:"reasoning_details"`
 	ToolCalls        []toolCallDelta   `json:"tool_calls"`
 	// Images are pictures the model made (OpenRouter and others).
 	Images []imageItem `json:"images"`
@@ -29,7 +30,8 @@ type imageItem struct {
 
 // reasoningDetail is an OpenRouter reasoning_details entry.
 type reasoningDetail struct {
-	Text string `json:"text"`
+	Text    string `json:"text"`
+	Summary string `json:"summary"`
 }
 
 // contentItem is one element of an array-valued content field.
@@ -57,9 +59,16 @@ func (d chunkDelta) reasoningText() string {
 	if reasoning, _ := jsonstr.Decode(d.Reasoning); reasoning != "" {
 		return reasoning
 	}
+	if reasoning, _ := jsonstr.Decode(d.ReasoningText); reasoning != "" {
+		return reasoning
+	}
 	var text strings.Builder
-	for _, detail := range d.ReasoningDetails {
-		text.WriteString(detail.Text)
+	for _, raw := range d.ReasoningDetails {
+		var detail reasoningDetail
+		if json.Unmarshal(raw, &detail) == nil {
+			text.WriteString(detail.Text)
+			text.WriteString(detail.Summary)
+		}
 	}
 	return text.String()
 }

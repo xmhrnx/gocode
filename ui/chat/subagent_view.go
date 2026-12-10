@@ -3,7 +3,7 @@ package chat
 import (
 	"fmt"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/ui/theme"
 )
@@ -22,7 +22,7 @@ func subagentView(p *subagentProgress) giode.Element {
 	for _, step := range p.activity {
 		rows = append(rows, giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
 			theme.Icon("corner-down-left", 12, theme.Faint),
-			giode.Text(step, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: "JetBrains Mono",
+			giode.Text(step, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont,
 				TextOverflow: giode.TextOverflowEllipsis})))
 	}
 	status := fmt.Sprintf("%d steps", p.steps)

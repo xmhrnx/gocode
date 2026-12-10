@@ -22,6 +22,8 @@ type Message struct {
 	// Stats times the model call that wrote an assistant message; it is
 	// never sent to a provider.
 	Stats *ReplyStats `json:"stats,omitempty"`
+	// Synthetic marks a harness instruction sent as a user-role message.
+	Synthetic bool `json:"synthetic,omitempty"`
 }
 
 // ReplyStats is how long a model call took and how much it wrote.
@@ -91,6 +93,7 @@ type ToolResult struct {
 	Name    string `json:"name"`
 	Content string `json:"content"`
 	IsError bool   `json:"is_error,omitempty"`
+	Image   *Image `json:"image,omitempty"`
 }
 
 const (

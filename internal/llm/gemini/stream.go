@@ -139,7 +139,7 @@ func stopReason(finish string, calledTools bool) string {
 	case finish == "STOP":
 		return "end_turn"
 	case finish == "MAX_TOKENS":
-		return "max_tokens"
+		return llm.StopOutputLimit
 	}
 	return strings.ToLower(finish)
 }

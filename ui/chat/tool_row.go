@@ -1,7 +1,7 @@
 package chat
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/agent"
 	"gocode/internal/llm"
@@ -87,7 +87,7 @@ func (r *toolRow) headerContent(state giode.PressState) giode.Element {
 		r.statusIcon(call.ID, result),
 		theme.Icon(toolIcon(call.Name), 14, theme.Muted),
 		giode.Text(r.tab.toolSummary(call.Name, call.Arguments), giode.Styles{
-			Color: theme.Text, FontSize: theme.Sizes.Small, FontFamily: "JetBrains Mono", FlexGrow: 1,
+			Color: theme.Text, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont, FlexGrow: 1,
 			TextOverflow: giode.TextOverflowEllipsis}),
 		chevron,
 	)

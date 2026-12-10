@@ -11,19 +11,21 @@ import (
 
 // skillRoot is a folder whose subfolders are skills.
 type skillRoot struct {
-	dir    string
-	source Source
+	dir     string
+	source  Source
+	project string
 }
 
 // projectSkillDirs are searched under the project root, lowest precedence
-// first, so GoCode's own folder wins over the Claude Code one.
+// first, so GoCode's own folder wins over compatibility sources.
 var projectSkillDirs = []string{
 	filepath.Join(".claude", "skills"),
+	filepath.Join(".agents", "skills"),
 	filepath.Join(".gocode", "skills"),
 }
 
 // Discover finds the skills in userDir and in the project's .claude/skills
-// and .gocode/skills folders under workDir, sorted by name. Project skills
+// and .agents/skills and .gocode/skills folders under workDir, sorted by name. Project skills
 // override user skills with the same name. Folders whose SKILL.md is invalid
 // are reported as problems instead. Either directory may be empty to skip it.
 // pluginDirs are skill folders added by plugins, between the two.
@@ -54,36 +56,60 @@ func skillRoots(userDir, workDir string, pluginDirs []string) []skillRoot {
 	}
 	if workDir != "" {
 		for _, rel := range projectSkillDirs {
-			roots = append(roots, skillRoot{dir: filepath.Join(workDir, rel), source: SourceProject})
+			roots = append(roots, skillRoot{dir: filepath.Join(workDir, rel), source: SourceProject, project: workDir})
 		}
 	}
 	return roots
 }
 
-// scanRoot reads every skill folder directly inside root. Hidden entries
-// are skipped: they include in-progress installs.
+// scanRoot includes skills organized in category folders. A directory
+// with its own SKILL.md is a skill, not another search root.
 func scanRoot(root skillRoot) ([]Skill, []Problem) {
-	entries, err := os.ReadDir(root.dir)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil // most projects have no skills folder
+	if root.project != "" && !projectContains(root.project, root.dir) {
+		return nil, nil
 	}
-	if err != nil {
-		return nil, []Problem{{Dir: root.dir, Err: err}}
-	}
+	const maxDepth = 4
+	const maxEntries = 2048
 	var skills []Skill
 	var problems []Problem
-	for _, entry := range entries {
-		dir := filepath.Join(root.dir, entry.Name())
-		if strings.HasPrefix(entry.Name(), ".") || !hasSkillFile(dir) {
-			continue
-		}
-		skill, _, err := readSkill(dir, root.source)
+	seen := 0
+	var scan func(string, int)
+	scan = func(parent string, depth int) {
+		entries, err := os.ReadDir(parent)
 		if err != nil {
-			problems = append(problems, Problem{Dir: dir, Err: err})
-			continue
+			if depth > 0 || !errors.Is(err, fs.ErrNotExist) {
+				problems = append(problems, Problem{Dir: parent, Err: err})
+			}
+			return
 		}
-		skills = append(skills, skill)
+		for _, entry := range entries {
+			if seen >= maxEntries {
+				return
+			}
+			seen++
+			if strings.HasPrefix(entry.Name(), ".") {
+				continue
+			}
+			dir := filepath.Join(parent, entry.Name())
+			if !entry.IsDir() && entry.Type()&fs.ModeSymlink == 0 {
+				continue
+			}
+			if hasSkillFile(dir) {
+				if root.project != "" && !projectContains(root.project, filepath.Join(dir, SkillFile)) {
+					continue
+				}
+				skill, _, err := readSkill(dir, root.source)
+				if err != nil {
+					problems = append(problems, Problem{Dir: dir, Err: err})
+					continue
+				}
+				skills = append(skills, skill)
+			} else if depth < maxDepth && entry.IsDir() {
+				scan(dir, depth+1)
+			}
+		}
 	}
+	scan(root.dir, 0)
 	return skills, problems
 }
 
@@ -92,4 +118,18 @@ func scanRoot(root skillRoot) ([]Skill, []Problem) {
 func hasSkillFile(dir string) bool {
 	info, err := os.Stat(filepath.Join(dir, SkillFile))
 	return err == nil && info.Mode().IsRegular()
+}
+
+// Do not treat project symlinks outside the checkout as installed skills.
+func projectContains(project, path string) bool {
+	root, err := filepath.EvalSymlinks(project)
+	if err != nil {
+		return false
+	}
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(root, target)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }

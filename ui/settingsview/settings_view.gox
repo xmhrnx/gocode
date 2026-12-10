@@ -1,0 +1,18 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"gocode/ui/theme"
+)
+
+// View implements core.Tab.
+func (t *Tab) View() giode.Element {
+	return <row style={{Width: -1, Height: -1, Wrap: giode.WrapNoWrap, Align: giode.AlignStretch}}>
+		       <stack style={{Width: 236, Gap: 2, Padding: giode.UniformInset(14), Background: theme.Panel}}>
+			       <box style={{Width: -1, Padding: giode.Inset{Bottom: 10}}}>{t.search}</box>
+			       <stack style={{Width: -1, Gap: 2}}>{...t.nav}</stack>
+		       </stack>
+		       <box style={{Width: 1, Background: theme.SoftBorder}} />
+		       <box style={{FlexGrow: 1, Height: -1}}>{t.content}</box>
+	       </row>
+}

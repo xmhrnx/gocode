@@ -3,7 +3,7 @@ package chat
 import (
 	"strings"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/attach"
 	"gocode/ui/components"

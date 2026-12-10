@@ -3,8 +3,8 @@ package settingsview
 import (
 	"fmt"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/checkbox"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
 
 	"gocode/internal/catalog"
 	"gocode/internal/providers"

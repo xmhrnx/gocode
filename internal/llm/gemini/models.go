@@ -15,6 +15,7 @@ type modelPage struct {
 		Name                       string   `json:"name"`
 		DisplayName                string   `json:"displayName"`
 		InputTokenLimit            int      `json:"inputTokenLimit"`
+		OutputTokenLimit           int      `json:"outputTokenLimit"`
 		SupportedGenerationMethods []string `json:"supportedGenerationMethods"`
 		Thinking                   *bool    `json:"thinking"`
 	} `json:"models"`
@@ -38,10 +39,11 @@ func (c *Client) ListModels(ctx context.Context) ([]llm.ModelInfo, error) {
 		for _, model := range page.Models {
 			if slices.Contains(model.SupportedGenerationMethods, "generateContent") {
 				models = append(models, llm.ModelInfo{
-					ID:            strings.TrimPrefix(model.Name, "models/"),
-					Name:          model.DisplayName,
-					ContextWindow: model.InputTokenLimit,
-					Efforts:       thinkingEfforts(model.Thinking),
+					ID:              strings.TrimPrefix(model.Name, "models/"),
+					Name:            model.DisplayName,
+					ContextWindow:   model.InputTokenLimit,
+					MaxOutputTokens: model.OutputTokenLimit,
+					Efforts:         thinkingEfforts(model.Thinking),
 				})
 			}
 		}

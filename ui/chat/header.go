@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/files"
-	"github.com/xmhrnx/giode/system/open"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/files"
+	"github.com/xmhrnx/giode/v2/system/open"
 
 	"gocode/ui/components"
 )

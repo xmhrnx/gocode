@@ -269,3 +269,24 @@ export async function evaluateScript(script: string): Promise<PageResult<{ value
     return { error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) };
   }
 }
+
+export interface PageChecks {
+  viewport: string;
+  horizontalOverflow: number;
+  brokenImages: number;
+  failedResources: number;
+  fonts: string;
+}
+
+/** Measures the rendered page without injecting persistent page listeners. */
+export function inspectPage(): PageResult<PageChecks> {
+  const width = document.documentElement.clientWidth;
+  return {
+    ok: true,
+    viewport: `${width}x${document.documentElement.clientHeight}`,
+    horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - width),
+    brokenImages: Array.from(document.images).filter((image) => image.complete && image.currentSrc && image.naturalWidth === 0).length,
+    failedResources: performance.getEntriesByType("resource").filter((entry) => ((entry as PerformanceResourceTiming).responseStatus ?? 0) >= 400).length,
+    fonts: document.fonts.status,
+  };
+}

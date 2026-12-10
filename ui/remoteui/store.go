@@ -6,9 +6,9 @@ import (
 	"os"
 	"slices"
 
-	"github.com/xmhrnx/giode/system/device"
-	"github.com/xmhrnx/giode/system/securestore"
-	"github.com/xmhrnx/giode/system/settings"
+	"github.com/xmhrnx/giode/v2/system/device"
+	"github.com/xmhrnx/giode/v2/system/securestore"
+	"github.com/xmhrnx/giode/v2/system/settings"
 
 	"gocode/internal/remote/client"
 	"gocode/internal/remote/secure"

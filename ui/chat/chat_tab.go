@@ -3,13 +3,10 @@
 package chat
 
 import (
-	"github.com/xmhrnx/giode"
-
 	"gocode/internal/agent"
 	"gocode/internal/catalog"
 	"gocode/internal/llm"
 	"gocode/internal/session"
-	"gocode/internal/settings"
 	"gocode/internal/tools"
 	"gocode/ui/core"
 )
@@ -34,10 +31,11 @@ type ChatTab struct {
 
 	run *activeRun
 	// queue holds messages sent while the agent works.
-	queue   messageQueue
-	todos   []tools.Todo
-	notices []notice
-	results map[string]*llm.ToolResult
+	queue           messageQueue
+	todos           []tools.Todo
+	notices         []notice
+	results         map[string]*llm.ToolResult
+	indexedMessages int
 	// contextTokens is the size of the last request, for the context gauge.
 	contextTokens int
 	revision      int
@@ -88,22 +86,6 @@ func newTab(services *core.Services, sess *session.Session, prompt string) *Chat
 	c.composer.editor.SetText(prompt)
 	c.composer.applySettings()
 	return c
-}
-
-// View implements core.Tab.
-func (c *ChatTab) View() giode.Element {
-	giode.Shortcuts(
-		giode.Shortcut("Mod+K", c.composer.picker.Open),
-		giode.Shortcut("Esc", c.stop),
-	)
-	if c.services.Settings.Chat.SendKey == settings.SendCtrlEnter {
-		giode.Shortcuts(giode.Shortcut("Mod+Enter", c.send))
-	}
-	return giode.Stack(giode.Styles{Width: -1, Height: -1, Background: "theme.background"},
-		c.header,
-		giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, c.transcript.element(), c.scrollDown.element()),
-		c.composer.view(),
-	)
 }
 
 // changed marks the transcript as changed, so rows rebuild.

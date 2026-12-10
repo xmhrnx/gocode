@@ -6,6 +6,7 @@ package skills
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,6 +25,7 @@ type Skill struct {
 	Dir string
 	// Source is SourceUser or SourceProject.
 	Source Source
+	inline string // instructions supplied by GoCode rather than a file
 }
 
 // Problem is a skill folder that could not be read, kept so the UI can
@@ -50,9 +52,26 @@ var ErrExists = errors.New("skill already installed")
 
 // readSkill parses dir's SKILL.md and returns the skill and its body.
 func readSkill(dir string, source Source) (Skill, string, error) {
-	data, err := os.ReadFile(filepath.Join(dir, SkillFile))
+	path := filepath.Join(dir, SkillFile)
+	info, err := os.Stat(path)
 	if err != nil {
 		return Skill{}, "", err
+	}
+	if !info.Mode().IsRegular() {
+		return Skill{}, "", fmt.Errorf("%s is not a regular skill file", path)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return Skill{}, "", err
+	}
+	defer f.Close()
+	const maxSkillText = 128 << 10
+	data, err := io.ReadAll(io.LimitReader(f, maxSkillText+1))
+	if err != nil {
+		return Skill{}, "", err
+	}
+	if len(data) > maxSkillText {
+		return Skill{}, "", fmt.Errorf("%s exceeds the %d KiB skill text limit", path, maxSkillText>>10)
 	}
 	skill, body, err := parseSkill(string(data))
 	if err != nil {

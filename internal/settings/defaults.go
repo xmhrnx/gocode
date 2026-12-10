@@ -9,7 +9,7 @@ func Default() Settings {
 		General: General{RestoreTabs: true, ConfirmCloseBusy: true, AutoTitle: true},
 		Appearance: Appearance{
 			Theme: "system", UIFontSize: 14, CodeFontSize: 13, ChatWidth: 820,
-			MaxFPS: 120,
+			MaxFPS: 60,
 		},
 		Chat: Chat{
 			SendKey: SendEnter, ShowReasoning: true, ShowTokenUsage: true,

@@ -3,9 +3,9 @@ package chat
 import (
 	"context"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/open"
-	_ "github.com/xmhrnx/giode/ui/formula" // typesets the math in replies
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/open"
+	_ "github.com/xmhrnx/giode/v2/ui/formula" // typesets the math in replies
 
 	"gocode/ui/components"
 	"gocode/ui/theme"
@@ -54,7 +54,7 @@ func (r *textRow) Layout(gtx giode.Context) giode.Dimensions {
 func markdown(tab *ChatTab, text string) giode.Element {
 	return giode.Markdown(text, giode.MarkdownOptions{
 		Styles:         theme.Body(),
-		CodeFont:       "JetBrains Mono",
+		CodeFont:       theme.CodeFont,
 		CodeBackground: theme.CodeBack,
 		Math:           true,
 		OnLink: func(url string) {

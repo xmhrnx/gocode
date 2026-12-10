@@ -43,9 +43,15 @@ const (
 
 // buildItems lays the conversation out as rows: user messages, assistant
 // parts (tool results fold into their calls), notices, and the live run.
-func (c *ChatTab) buildItems() []item {
-	var items []item
-	c.results = indexToolResults(c.session.Messages)
+func (c *ChatTab) buildItems(items []item) []item {
+	// Streaming text doesn't change committed tool results. Index only the
+	// newly committed messages, not the entire chat on every repaint.
+	if c.results == nil || c.indexedMessages > len(c.session.Messages) {
+		c.results = make(map[string]*llm.ToolResult)
+		c.indexedMessages = 0
+	}
+	addToolResults(c.results, c.session.Messages[c.indexedMessages:])
+	c.indexedMessages = len(c.session.Messages)
 	notices := c.notices
 	for i, msg := range c.session.Messages {
 		items, notices = appendNotices(items, notices, i)
@@ -139,6 +145,9 @@ func markTurnEnds(items []item) {
 // hasUserContent reports whether a user message holds more than tool
 // results, which are shown with their calls instead.
 func hasUserContent(msg llm.Message) bool {
+	if msg.Synthetic {
+		return false
+	}
 	for _, part := range msg.Parts {
 		if part.Kind == llm.PartText || part.Kind == llm.PartImage || part.Kind == llm.PartDocument {
 			return true

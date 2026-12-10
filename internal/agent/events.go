@@ -27,6 +27,8 @@ type Event struct {
 	// model made, for EventPart.
 	Part  *llm.Part
 	Usage *llm.Usage
+	// KeepMessages is the number of recent messages left verbatim after compaction.
+	KeepMessages int
 	// Parent is the ID of the task call whose sub-agent produced the
 	// event; empty for the main agent's own events.
 	Parent string

@@ -44,14 +44,13 @@ func (c *ChatTab) handleEvent(ev agent.Event) {
 	case agent.EventNotice:
 		c.addNotice(noticeInfo, ev.Text)
 	case agent.EventCompacted:
-		c.session.Compacted(ev.Text)
+		c.session.Compacted(ev.Text, ev.KeepMessages)
 		c.contextTokens = 0
-		c.addNotice(noticeInfo, "Context compacted: earlier messages were summarized for the model. They stay visible here.")
+		c.addNotice(noticeInfo, "Context compacted: earlier messages were summarized for the model. Recent messages are kept verbatim.")
 	}
 	if ev.Kind != agent.EventRetry {
 		run.status = ""
 	}
-	c.changed()
 }
 
 func (c *ChatTab) commitMessage(msg llm.Message) {

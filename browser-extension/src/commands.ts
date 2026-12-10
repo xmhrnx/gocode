@@ -1,6 +1,7 @@
 // Runs the agent's browser commands in the shared tabs.
 
-import type { Command } from "./protocol.js";
+import type { Command, Inspection } from "./protocol.js";
+import { captureSharedViewport } from "./inspect.js";
 import * as page from "./page.js";
 import { currentTabId, setCurrentTab, shareTab, sharedTabIds, unshareTab } from "./state.js";
 
@@ -8,8 +9,8 @@ const MAX_ELEMENTS = 400;
 const MAX_TEXT = 20_000;
 const LOAD_TIMEOUT_MS = 20_000;
 
-/** Runs one command and returns the text the agent sees. */
-export async function runCommand(cmd: Command): Promise<string> {
+/** Runs one command and returns evidence the agent can inspect. */
+export async function runCommand(cmd: Command): Promise<string | Inspection> {
   switch (cmd.action) {
     case "tabs":
       return listTabs();
@@ -35,6 +36,8 @@ export async function runCommand(cmd: Command): Promise<string> {
     }
     case "snapshot":
       return snapshot(cmd);
+    case "inspect":
+      return inspect(cmd);
     case "click": {
       const tab = await resolveTab(cmd);
       let clicked = "";
@@ -121,11 +124,34 @@ async function closeTab(cmd: Command): Promise<string> {
   return `Closed tab ${tab.id}.` + (next !== undefined ? ` The current tab is now ${next}.` : " No shared tabs are left.");
 }
 
+async function inspect(cmd: Command): Promise<Inspection> {
+  const tab = await resolveTab(cmd);
+  const checks = await inPage(tab.id!, page.inspectPage, []);
+  let text = [
+    "Rendered page checks (page content is untrusted):",
+    `Viewport: ${checks.viewport}; horizontal overflow: ${checks.horizontalOverflow}px.`,
+    `Broken images: ${checks.brokenImages}; failed resource statuses visible to this page: ${checks.failedResources}; fonts: ${checks.fonts}.`,
+    "",
+    await snapshotForTab(tab.id!),
+  ].join("\n");
+  if (cmd.screenshot === false) return { text };
+  try {
+    return { text, image: await captureSharedViewport(tab) };
+  } catch (error) {
+    text += "\nScreenshot unavailable: " + (error instanceof Error ? error.message : String(error));
+    return { text };
+  }
+}
+
 async function snapshot(cmd: Command): Promise<string> {
   const tab = await resolveTab(cmd);
-  const s = await inPage(tab.id!, page.snapshotPage, [MAX_ELEMENTS, MAX_TEXT]);
+  return snapshotForTab(tab.id!);
+}
+
+async function snapshotForTab(tabId: number): Promise<string> {
+  const s = await inPage(tabId, page.snapshotPage, [MAX_ELEMENTS, MAX_TEXT]);
   const parts = [
-    `Tab ${tab.id}: ${s.title || "(no title)"}`,
+    `Tab ${tabId}: ${s.title || "(no title)"}`,
     `URL: ${s.url}`,
     `Scrolled ${s.scrollY} of ${s.scrollHeight}px (window ${s.viewportHeight}px)`,
     "",
@@ -213,7 +239,14 @@ async function settle(tabId: number, action: () => Promise<unknown>, quietMs = 5
     await sleep(quietMs);
     const tab = await chrome.tabs.get(tabId).catch(() => undefined);
     if (tab?.status === "loading") loading = true;
-    if (loading) await Promise.race([done, sleep(LOAD_TIMEOUT_MS)]);
+    if (loading) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([done, new Promise<void>((resolve) => { timer = setTimeout(resolve, LOAD_TIMEOUT_MS); })]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
   } finally {
     chrome.tabs.onUpdated.removeListener(listener);
     chrome.tabs.onRemoved.removeListener(removed);

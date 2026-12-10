@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/tools"
 	"gocode/ui/theme"
@@ -51,6 +51,6 @@ func progressView(p *callProgress) giode.Element {
 			Color: theme.Primary, Background: theme.SoftBorder}))
 	}
 	children = append(children, giode.Text(detail, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small,
-		FontFamily: "JetBrains Mono", MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}))
+		FontFamily: theme.CodeFont, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}))
 	return giode.Stack(giode.Styles{Width: -1, Gap: 6, Padding: giode.Inset{Left: 12, Right: 12, Bottom: 10}}, children...)
 }

@@ -1,8 +1,8 @@
 package theme
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/styles/properties"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 // Icon returns a registered icon at the given size and color; an empty

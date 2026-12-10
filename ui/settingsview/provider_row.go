@@ -1,8 +1,8 @@
 package settingsview
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/toggle"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
 
 	"gocode/internal/catalog"
 	"gocode/internal/providers"
@@ -74,7 +74,7 @@ func (r *providerRow) headerContent(state giode.PressState) giode.Element {
 	return giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 10, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(4, 10)},
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
 			giode.Text(def.Name, giode.Styles{Color: theme.Text, FontWeight: giode.FontWeightMedium}),
-			giode.Text(def.BaseURL, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Tiny, FontFamily: "JetBrains Mono",
+			giode.Text(def.BaseURL, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Tiny, FontFamily: theme.CodeFont,
 				TextOverflow: giode.TextOverflowEllipsis}),
 		),
 		r.page.keyBadge(def),

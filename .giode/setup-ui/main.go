@@ -5,7 +5,7 @@ package main
 import (
 	"embed"
 
-	"github.com/xmhrnx/giode/system/setup"
+	"github.com/xmhrnx/giode/v2/system/setup"
 )
 
 //go:embed payload

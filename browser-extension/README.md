@@ -54,6 +54,15 @@ are events sent by the page's scripts, which nearly every site accepts; a few
 that check for real input (some games, CAPTCHAs) won't react. `evaluate`
 doesn't work on sites whose Content Security Policy forbids `eval`.
 
+## Verify an app
+
+With a tab shared, the agent can use `inspect` to get its visible text,
+interactive controls, viewport width, horizontal overflow, broken images and
+available resource status checks. It can click a control and inspect again
+to verify the resulting state. Only the active shared HTTP(S) tab can supply
+a screenshot. For older installs, rebuild and reload the unpacked extension
+to enable the new action.
+
 ## Layout
 
 | Path | What lives there |

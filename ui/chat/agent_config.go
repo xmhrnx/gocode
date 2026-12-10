@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"gocode/internal/agent"
+	"gocode/internal/browser"
 	"gocode/internal/plugins"
 	"gocode/internal/prompts"
 	"gocode/internal/shell"
@@ -16,8 +17,6 @@ type promptInputs struct {
 	template, rules string
 	loadRules       bool
 	vars            prompts.Vars
-	skills          func() []skills.Skill
-	useSkills       bool
 }
 
 // agentConfig snapshots the settings for a run; it is called on the UI
@@ -55,11 +54,44 @@ func (c *ChatTab) agentConfig() agent.Config {
 		temperature := cfg.Temperature
 		run.Temperature = &temperature
 	}
+	if model, ok := c.modelInfo(); ok {
+		run.ModelMaxTokens = model.MaxOutputTokens
+		run.TextOnlyToolResults = model.ImageInput != nil && !*model.ImageInput
+	}
 	if c.useTools {
+		run.ToolGuidance = prompts.ToolGuidance
+		run.LoadProjectRules = cfg.LoadProjectRules
 		disabled := slices.Clone(cfg.DisabledTools)
 		c.registry = c.toolRegistry()
 		run.Tools = c.registry
-		run.LiveTools = c.services.MCP.Tools
+		mcpTools := c.services.MCP.Tools
+		bridge, browserEnabled := c.services.Browser, c.services.Settings.Browser.Enabled
+		listSkills := c.skillLister()
+		browserSkill := !slices.Contains(c.services.Settings.Skills.Disabled, skills.BrowserVerificationName)
+		permissions := c.perms
+		run.LiveTools = func() []tools.Tool {
+			live := slices.Clone(mcpTools())
+			inspect := false
+			if browserEnabled && bridge != nil && !slices.Contains(disabled, browser.ToolName) {
+				tool := browser.Tool{Bridge: bridge}
+				if status := bridge.Status(); status.Connected && permissions.Offers(tool) {
+					live = append(live, tool)
+					inspect = status.Inspection
+				}
+			}
+			if !slices.Contains(disabled, "skill") {
+				available := listSkills()
+				if inspect && browserSkill && !slices.ContainsFunc(available, func(skill skills.Skill) bool {
+					return skill.Name == skills.BrowserVerificationName
+				}) {
+					available = append(available, skills.BrowserVerification())
+				}
+				if len(available) != 0 {
+					live = append(live, skills.NewCatalogTool(available))
+				}
+			}
+			return live
+		}
 		run.ToolEnabled = func(t tools.Tool) bool { return !slices.Contains(disabled, t.Spec().Name) }
 		run.Subagents = !slices.Contains(disabled, agent.TaskToolName)
 	}
@@ -77,19 +109,13 @@ func (c *ChatTab) promptVars() promptInputs {
 		template: template, rules: p.CustomRules,
 		loadRules: c.useTools && c.services.Settings.Agent.LoadProjectRules,
 		vars:      prompts.Vars{WorkDir: c.session.WorkDir, Shell: c.shell()},
-		skills:    c.skillLister(),
-		useSkills: c.useTools,
 	}
 }
 
 // systemPrompt builds the prompt; it reads project files, so it runs on
 // the run's goroutine.
 func (c *ChatTab) systemPrompt(in promptInputs) string {
-	prompt := prompts.Build(in.template, in.rules, in.vars, in.loadRules)
-	if section := skills.PromptSection(in.skills()); in.useSkills && section != "" {
-		prompt += "\n\n" + section
-	}
-	return prompt
+	return prompts.Build(in.template, in.rules, in.vars, in.loadRules)
 }
 
 func (c *ChatTab) shell() string {

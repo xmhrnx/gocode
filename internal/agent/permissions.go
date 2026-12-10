@@ -32,6 +32,8 @@ const (
 	ModeFullAccess Mode = "full"
 	// ModeReadOnly denies edits and commands: for exploring and planning.
 	ModeReadOnly Mode = "read-only"
+	// ModeChat disables tools even if the mode changes during a run.
+	ModeChat Mode = "chat"
 )
 
 // Verdict is what to do about one tool call, and why.
@@ -115,6 +117,8 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 	access := tool.Access()
 	verdict := Verdict{Policy: settings.PolicyAsk, Outside: outside}
 	switch {
+	case p.mode == ModeChat:
+		verdict.Policy, verdict.Reason = settings.PolicyDeny, "Tools are disabled in Chat only mode."
 	case p.mode == ModeReadOnly && (access == tools.AccessWrite || access == tools.AccessExecute || writesFiles(tool)):
 		verdict.Policy = settings.PolicyDeny
 		verdict.Reason = fmt.Sprintf("This action is not allowed in the current permission mode (%s). Do not try to achieve it another way.", p.mode)
@@ -140,4 +144,38 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 func writesFiles(tool tools.Tool) bool {
 	_, ok := tool.(tools.DownloadFile)
 	return ok
+}
+
+// Offers reports whether some call to this tool can be authorized in the
+// current mode. Path and argument restrictions still apply at execution.
+func (p *Permissions) Offers(tool tools.Tool) bool {
+	if p == nil {
+		return true
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	access := tool.Access()
+	switch {
+	case p.mode == ModeChat:
+		return false
+	case p.mode == ModeReadOnly && (access == tools.AccessWrite || access == tools.AccessExecute || writesFiles(tool)):
+		return false
+	case p.mode == ModeFullAccess || (p.mode == ModeAutoEdit && access == tools.AccessWrite):
+		return true
+	case p.alwaysAllowed[tool.Spec().Name]:
+		return true
+	default:
+		return p.policies[access] != settings.PolicyDeny
+	}
+}
+
+// OffersHostedSearch respects a network denial. Hosted search is a separate
+// opt-in setting because these providers do not offer a local approval step.
+func (p *Permissions) OffersHostedSearch() bool {
+	if p == nil {
+		return true
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.mode != ModeChat && (p.mode == ModeFullAccess || p.policies[tools.AccessNetwork] != settings.PolicyDeny)
 }

@@ -5,8 +5,8 @@ import (
 	"embed"
 	"fmt"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/styles/properties"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 // fontFile names an embedded font and the family and weight it provides.
@@ -26,17 +26,17 @@ var AppIcon []byte
 
 // Font families registered by Load.
 const (
-	UIFont   = "Inter"
-	CodeFont = "JetBrains Mono"
+	UIFont   = "Geist"
+	CodeFont = "Geist Mono"
 )
 
 var fontFiles = []fontFile{
-	{"fonts/Inter-Regular.ttf", UIFont, giode.FontWeightNormal},
-	{"fonts/Inter-Medium.ttf", UIFont, giode.FontWeightMedium},
-	{"fonts/Inter-SemiBold.ttf", UIFont, giode.FontWeightSemiBold},
-	{"fonts/Inter-Bold.ttf", UIFont, giode.FontWeightBold},
-	{"fonts/JetBrainsMono-Regular.ttf", CodeFont, giode.FontWeightNormal},
-	{"fonts/JetBrainsMono-Bold.ttf", CodeFont, giode.FontWeightBold},
+	{"fonts/Geist-Regular.ttf", UIFont, giode.FontWeightNormal},
+	{"fonts/Geist-Medium.ttf", UIFont, giode.FontWeightMedium},
+	{"fonts/Geist-SemiBold.ttf", UIFont, giode.FontWeightSemiBold},
+	{"fonts/Geist-Bold.ttf", UIFont, giode.FontWeightBold},
+	{"fonts/GeistMono-Regular.ttf", CodeFont, giode.FontWeightNormal},
+	{"fonts/GeistMono-Bold.ttf", CodeFont, giode.FontWeightBold},
 }
 
 // Load registers the fonts and icons with Giode. Icons are named after

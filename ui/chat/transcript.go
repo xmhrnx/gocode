@@ -1,8 +1,8 @@
 package chat
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/lazylist"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/lazylist"
 )
 
 // rowView is a transcript row. Its version changes when its own state
@@ -58,7 +58,11 @@ func newTranscript(tab *ChatTab) *transcript {
 // changed.
 func (t *transcript) element() giode.Element {
 	if t.builtAt != t.tab.revision {
-		t.items = t.tab.buildItems()
+		previous := len(t.items)
+		t.items = t.tab.buildItems(t.items[:0])
+		if len(t.items) < previous && previous <= cap(t.items) {
+			clear(t.items[len(t.items):previous])
+		}
 		t.builtAt = t.tab.revision
 	}
 	if len(t.items) == 0 {

@@ -3,7 +3,7 @@ package history
 import (
 	"strings"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/session"
 	"gocode/ui/theme"

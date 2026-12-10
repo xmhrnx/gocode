@@ -2,7 +2,7 @@
 package workspace
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/ui/core"
 )

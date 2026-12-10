@@ -1,8 +1,8 @@
 package workspace
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/elements"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/elements"
 
 	"gocode/ui/components"
 	"gocode/ui/theme"

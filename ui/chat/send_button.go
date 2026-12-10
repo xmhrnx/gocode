@@ -1,7 +1,8 @@
 package chat
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
+	"time"
 
 	"gocode/ui/theme"
 )
@@ -47,5 +48,6 @@ func (b *sendButton) content(state giode.PressState) giode.Element {
 	return giode.Box(giode.Styles{
 		Width: 32, Height: 32, BorderRadius: 16, Background: background,
 		Align: giode.AlignCenter, Justify: giode.JustifyCenter, Margin: giode.Inset{Left: 4},
-	}, theme.Icon(icon, 16, color))
+		Transition: giode.StyleTransition{Duration: 120 * time.Millisecond, Easing: giode.EaseOut},
+	}, theme.Icon(icon, 16, color)).Animate(b)
 }

@@ -50,6 +50,8 @@ type Env struct {
 	CommandTimeoutSeconds int
 	// MaxOutputBytes bounds what a tool returns to the model.
 	MaxOutputBytes int
+	// TextOnlyToolResults skips generating inline images for this call.
+	TextOnlyToolResults bool
 	// Todos receives the agent's task list from the todo tool; may be nil.
 	Todos func([]Todo)
 	// Progress receives how far the running call is; may be nil. Tools
@@ -61,6 +63,10 @@ type Env struct {
 type Result struct {
 	// Output is sent to the model.
 	Output string
+	// Image is optional visual evidence associated with the tool result.
+	Image *llm.Image
+	// ReadPath is the verified file or directory read by a built-in tool.
+	ReadPath string
 	// IsError marks a failed call.
 	IsError bool
 	// Display, when set, is shown in the UI instead of Output (a diff).

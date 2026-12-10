@@ -3,8 +3,8 @@ package chat
 import (
 	"context"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/open"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/open"
 
 	"gocode/internal/integrations"
 	"gocode/ui/components"

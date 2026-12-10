@@ -15,6 +15,8 @@ import (
 // activeRun is the agent run in progress, and what it has streamed so far.
 type activeRun struct {
 	cancel context.CancelFunc
+	// title is a background naming request to run after the foreground task.
+	title func(context.Context) string
 	// sendNow marks a run stopped so the queued messages go out at once.
 	sendNow bool
 	started time.Time
@@ -71,13 +73,15 @@ func (c *ChatTab) submit(msg llm.Message) error {
 	if c.model.IsZero() {
 		return errNoModel
 	}
-	c.session.Messages = append(c.session.Messages, msg)
-	if c.session.WorkDir == "" {
-		c.nameThenRun(msg)
-		return nil
+	if err := c.ensureFolder(fallbackTitle(msg.Text())); err != nil {
+		return err
 	}
-	c.maybeGenerateTitle(msg.Text())
+	c.session.Messages = append(c.session.Messages, msg)
+	title := c.prepareTitle(msg.Text())
 	c.startRun()
+	if c.run != nil {
+		c.run.title = title
+	}
 	return nil
 }
 
@@ -100,9 +104,13 @@ func (c *ChatTab) startRun() {
 		if err == nil {
 			cfg.Client = client
 			cfg.System = c.systemPrompt(vars)
-			_, err = agent.Run(ctx, cfg, history, func(ev agent.Event) {
-				app.Post(func() { c.handleEvent(ev) })
-			})
+			events := eventQueue{post: app.Post, apply: func(batch []agent.Event) {
+				for _, ev := range batch {
+					c.handleEvent(ev)
+				}
+				c.changed()
+			}}
+			_, err = agent.Run(ctx, cfg, history, events.push)
 		}
 		app.Post(func() { c.finishRun(err) })
 	}()
@@ -177,6 +185,10 @@ func (c *ChatTab) sendQueuedNow() {
 
 func (c *ChatTab) finishRun(err error) {
 	sendNow := c.run != nil && c.run.sendNow && errors.Is(err, context.Canceled)
+	var title func(context.Context) string
+	if c.run != nil {
+		title = c.run.title
+	}
 	c.run = nil
 	queued := c.queue.drain()
 	switch {
@@ -186,12 +198,18 @@ func (c *ChatTab) finishRun(err error) {
 		c.appendUserMessages(queued)
 		c.save()
 		c.startRun()
+		if c.run != nil {
+			c.run.title = title
+		}
 		return
 	case len(queued) > 0 && err == nil:
 		// Sent just as the run ended: answer them in a new run.
 		c.session.Messages = append(c.session.Messages, queued...)
 		c.save()
 		c.startRun()
+		if c.run != nil {
+			c.run.title = title
+		}
 		return
 	case len(queued) > 0:
 		c.composer.restoreQueued(queued) // the run stopped; let the user decide
@@ -202,6 +220,7 @@ func (c *ChatTab) finishRun(err error) {
 	c.todos = nil
 	switch {
 	case err == nil:
+		c.generateTitle(title)
 		c.services.PlaySound(chime.Done)
 	case errors.Is(err, context.Canceled):
 		c.addNotice(noticeInfo, "Stopped.")

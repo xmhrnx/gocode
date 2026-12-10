@@ -84,3 +84,28 @@ func TestRepeatedCallsAskEvenWhenAllowed(t *testing.T) {
 		t.Fatalf("asked %d times, want once on the third repeat", asked)
 	}
 }
+
+func TestCompactionRetainsRecentToolPairVerbatim(t *testing.T) {
+	long := strings.Repeat("earlier work ", 3000)
+	call := llm.ToolCall{ID: "check", Name: "test"}
+	older := llm.Message{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart(long)}}
+	res := llm.Message{Role: llm.RoleUser, Parts: []llm.Part{
+		llm.ToolResultPart(llm.ToolResult{CallID: call.ID, Name: call.Name, Content: "actual output"}),
+	}}
+	history := []llm.Message{
+		older,
+		{Role: llm.RoleAssistant, Parts: []llm.Part{{Kind: llm.PartToolCall, ToolCall: &call}}},
+		res,
+	}
+	client := &scriptedClient{replies: [][]llm.Event{{{Kind: llm.EventText, Text: "earlier summary"}}}}
+	out, checkpoint, err := compact(t.Context(), Config{Client: client, ContextWindow: 16000}, history)
+	if err != nil || checkpoint.Keep != 2 || len(out) != 3 {
+		t.Fatalf("out=%+v checkpoint=%+v err=%v", out, checkpoint, err)
+	}
+	if out[1].Parts[0].ToolCall != &call || out[2].Parts[0].ToolResult != res.Parts[0].ToolResult {
+		t.Fatal("recent call or result was copied or dropped")
+	}
+	if strings.Contains(client.requests[0].Messages[0].Text(), "actual output") {
+		t.Fatal("recent output was unnecessarily sent to the summary call")
+	}
+}

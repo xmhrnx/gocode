@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/kit"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/kit"
 
 	"gocode/internal/remote/host"
 	"gocode/ui/core"
@@ -106,7 +106,7 @@ func (p *pairingControl) Layout(gtx giode.Context) giode.Dimensions {
 	return giode.Stack(giode.Styles{Gap: 8},
 		giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter},
 			giode.Text(p.code, giode.Styles{Color: theme.Text, FontSize: theme.Sizes.Heading, FontWeight: giode.FontWeightSemiBold,
-				FontFamily: "JetBrains Mono"}),
+				FontFamily: theme.CodeFont}),
 			p.copy),
 		giode.Text("Type this code in GoCode on the other device, on the same network as this computer. It works for "+
 			fmt.Sprintf("%d:%02d", int(left.Minutes()), int(left.Seconds())%60)+" more.", theme.Caption()),

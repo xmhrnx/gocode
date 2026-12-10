@@ -12,10 +12,11 @@ import (
 
 type modelList struct {
 	Data []struct {
-		ID             string `json:"id"`
-		DisplayName    string `json:"display_name"`
-		MaxInputTokens int    `json:"max_input_tokens"`
-		Capabilities   struct {
+		ID              string `json:"id"`
+		DisplayName     string `json:"display_name"`
+		MaxInputTokens  int    `json:"max_input_tokens"`
+		MaxOutputTokens int    `json:"max_tokens"`
+		Capabilities    struct {
 			Effort map[string]json.RawMessage `json:"effort"`
 		} `json:"capabilities"`
 	} `json:"data"`
@@ -56,7 +57,7 @@ func (c *Client) ListModels(ctx context.Context) ([]llm.ModelInfo, error) {
 	}
 	models := make([]llm.ModelInfo, 0, len(list.Data))
 	for _, entry := range list.Data {
-		models = append(models, llm.ModelInfo{ID: entry.ID, Name: entry.DisplayName, ContextWindow: entry.MaxInputTokens,
+		models = append(models, llm.ModelInfo{ID: entry.ID, Name: entry.DisplayName, ContextWindow: entry.MaxInputTokens, MaxOutputTokens: entry.MaxOutputTokens,
 			Efforts: efforts(entry.Capabilities.Effort)})
 	}
 	slices.SortFunc(models, func(a, b llm.ModelInfo) int { return strings.Compare(a.ID, b.ID) })

@@ -12,6 +12,7 @@ export interface Command {
   key?: string;
   value?: string;
   script?: string;
+  screenshot?: boolean;
 }
 
 /** What the app sends: a command to run. */
@@ -25,10 +26,12 @@ export interface AppRequest {
 export type AppMessage = AppRequest | { type: "pong" };
 
 /** What the extension sends to the app. */
+export type Inspection = { text: string; image?: string };
+
 export type ExtensionMessage =
-  | { type: "hello"; browser: string; version: string }
+  | { type: "hello"; browser: string; version: string; inspection?: boolean }
   | { type: "ping" }
-  | { id: number; result: string }
+  | { id: number; result: string | Inspection }
   | { id: number; error: string };
 
 export type ConnectionState = "off" | "connecting" | "connected";

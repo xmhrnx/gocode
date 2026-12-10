@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 
-	"gocode/internal/browser"
 	"gocode/internal/integrations"
 	"gocode/internal/plugins"
 	"gocode/internal/secrets"
@@ -14,17 +13,12 @@ import (
 	"gocode/internal/websearch"
 )
 
-// toolRegistry returns the tools for a run: the built-in ones, web search
-// when a service is set up, the browser when its bridge is on, the skill
-// loader and the app opener. MCP servers' tools are added at every step
-// (liveTools), as apps the agent opens bring theirs.
+// toolRegistry returns the fixed tools for a run. Skills, the connected
+// browser and MCP tools are added to each request by LiveTools.
 func (c *ChatTab) toolRegistry() *tools.Registry {
-	all := append(c.builtinTools(), skills.NewTool(c.skillLister()))
+	all := c.builtinTools()
 	if search, ok := c.webSearchTool(); ok {
 		all = append(all, search)
-	}
-	if c.services.Settings.Browser.Enabled {
-		all = append(all, browser.Tool{Bridge: c.services.Browser})
 	}
 	if open, ok := c.openAppTool(); ok {
 		all = append(all, open)

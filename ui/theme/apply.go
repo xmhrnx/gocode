@@ -1,6 +1,6 @@
 package theme
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // Apply switches the app to the theme with the given ID. SystemID follows
 // the operating system's dark mode setting.

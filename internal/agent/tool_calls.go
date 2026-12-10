@@ -13,7 +13,7 @@ const cancelledOutput = "The user cancelled this tool call."
 
 // runToolCalls runs each call in order and returns a message with all the
 // results. When ctx ends, the calls not yet run get a cancelled result.
-func runToolCalls(ctx context.Context, cfg Config, calls []llm.ToolCall, guard *loopGuard, emit func(Event)) (llm.Message, error) {
+func runToolCalls(ctx context.Context, cfg Config, calls []llm.ToolCall, guard *loopGuard, emit func(Event), rules *scopedRules) (llm.Message, error) {
 	msg := llm.Message{Role: llm.RoleUser}
 	for i, call := range calls {
 		if ctx.Err() != nil {
@@ -21,8 +21,11 @@ func runToolCalls(ctx context.Context, cfg Config, calls []llm.ToolCall, guard *
 			return msg, ctx.Err()
 		}
 		result := runToolCall(ctx, cfg, call, guard.observe(call), emit)
+		if !result.IsError && rules != nil {
+			result.Output += rules.discover(cfg, result.ReadPath)
+		}
 		msg.Parts = append(msg.Parts, llm.ToolResultPart(llm.ToolResult{
-			CallID: call.ID, Name: call.Name, Content: result.Output, IsError: result.IsError,
+			CallID: call.ID, Name: call.Name, Content: result.Output, IsError: result.IsError, Image: result.Image,
 		}))
 	}
 	return msg, ctx.Err()
@@ -43,6 +46,7 @@ func runToolCall(ctx context.Context, cfg Config, call llm.ToolCall, repeats int
 		result = runner.runCall(ctx, call, emit)
 	case approved:
 		env := cfg.Env
+		env.TextOnlyToolResults = cfg.TextOnlyToolResults
 		env.Progress = func(p tools.Progress) { emit(Event{Kind: EventToolProgress, Call: &call, Progress: &p}) }
 		result = tool.Run(ctx, env, call.Arguments)
 	}

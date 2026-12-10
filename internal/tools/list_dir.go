@@ -90,5 +90,5 @@ func (ListDir) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	if tree.capped {
 		tree.lines = append(tree.lines, fmt.Sprintf("[listing stopped at %d entries; list a subdirectory or lower depth]", maxListEntries))
 	}
-	return Result{Output: truncateHead(strings.Join(tree.lines, "\n"), outputLimit(env))}
+	return Result{Output: truncateHead(strings.Join(tree.lines, "\n"), outputLimit(env)), ReadPath: abs}
 }

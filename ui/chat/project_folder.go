@@ -1,23 +1,23 @@
 package chat
 
 import (
+	"fmt"
+
 	"gocode/internal/projects"
 )
 
 // ensureFolder gives a chat without a folder a new one in the projects
-// folder, named after the chat, and reports whether the chat has a
-// folder now.
-func (c *ChatTab) ensureFolder(name string) bool {
+// folder, named after the first message.
+func (c *ChatTab) ensureFolder(name string) error {
 	if c.session.WorkDir != "" {
-		return true
+		return nil
 	}
 	dir, err := projects.Create(c.projectsDir(), name)
 	if err != nil {
-		c.services.Error("Couldn't create a folder for this chat: " + err.Error())
-		return false
+		return fmt.Errorf("create the chat project folder: %w", err)
 	}
 	c.session.WorkDir = dir
-	return true
+	return nil
 }
 
 // projectsDir is where new project folders go.

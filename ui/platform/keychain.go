@@ -4,7 +4,7 @@ package platform
 import (
 	"errors"
 
-	"github.com/xmhrnx/giode/system/securestore"
+	"github.com/xmhrnx/giode/v2/system/securestore"
 
 	"gocode/internal/secrets"
 )

@@ -1,8 +1,8 @@
 package theme
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/styles/properties"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 // Type holds the text sizes in use, derived from the user's base size.
@@ -43,5 +43,5 @@ func Label() giode.Styles {
 
 // Mono returns the style of code and command output.
 func Mono() giode.Styles {
-	return giode.Styles{Color: Text, FontSize: Sizes.Code, FontFamily: "JetBrains Mono", LineHeight: lineHeight(Sizes.Code)}
+	return giode.Styles{Color: Text, FontSize: Sizes.Code, FontFamily: CodeFont, LineHeight: lineHeight(Sizes.Code)}
 }

@@ -36,6 +36,7 @@ func NewClient(def Definition, apiKey string, httpClient *http.Client) (llm.Clie
 			MaxTokensField:      def.MaxTokensField,
 			EchoReasoningField:  def.EchoReasoningField,
 			SendReasoningEffort: def.SendReasoningEffort,
+			Provider:            def.ID,
 			WebSearchTool:       def.WebSearchTool,
 			FileInput:           def.FileInput,
 			AudioInput:          def.AudioInput,

@@ -12,12 +12,12 @@ website = "https://xmhrnx.github.io/gocode/"
 
 # GitHub Actions: giode ci -f writes .github/workflows/release.yml from
 # this. After regenerating, redo two edits by hand: pin the CLI
-# (giode-cli/cmd/giode@v0.1.35-alpha.1, not @latest) and use
+# (giode-cli/cmd/giode@v0.1.50-alpha.1, not @latest) and use
 # go-version-file: go.mod instead of go-version: stable.
 [ci]
 trigger = "release"
 arch = ["amd64", "arm64"]
-test = "go vet ./... && go test ./..."
+test = "bash scripts/generate-views.sh --check && go vet ./... && go test ./..."
 
 [macos]
 min_os = 11

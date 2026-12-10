@@ -1,7 +1,7 @@
 package settingsview
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/prompts"
 	"gocode/ui/core"

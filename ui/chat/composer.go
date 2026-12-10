@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/input"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
 
 	"gocode/internal/attach"
 	"gocode/internal/llm"
@@ -113,43 +113,6 @@ func (c *composer) restore(msg llm.Message) {
 func (c *composer) applySettings() {
 	c.editor.SubmitOn(components.SubmitMode(c.tab.services.Settings.Chat.SendKey))
 	c.editor.Styles(components.MessageFieldStyle(false))
-}
-
-func (c *composer) view() giode.Element {
-	c.model.SetLabel(modelLabel(c.tab.model.Model))
-	return giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyCenter, Padding: giode.Inset{Left: 20, Right: 20, Bottom: 16}},
-		giode.Stack(giode.Styles{Width: -1, MaxWidth: chatWidth(c.tab), Gap: 8},
-			c.todos,
-			queuedPanel(c.tab),
-			c.card(),
-			c.picker,
-		),
-	)
-}
-
-func (c *composer) card() giode.Element {
-	return c.box
-}
-
-func (cc composerContent) Layout(gtx giode.Context) giode.Dimensions {
-	c := cc.composer
-	return giode.Stack(giode.Styles{Width: -1, Gap: 8},
-		c.attachmentRow(),
-		giode.Box(giode.Styles{Width: -1, Padding: giode.Inset{Right: 4}}, c.editor),
-		c.toolbar(),
-	).Layout(gtx)
-}
-
-func (c *composer) toolbar() giode.Element {
-	return giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 4, Wrap: giode.WrapNoWrap},
-		c.attachFile,
-		c.pasteButton,
-		c.modes,
-		c.effort,
-		giode.Box(giode.Styles{FlexGrow: 1}),
-		c.model,
-		c.send,
-	)
 }
 
 func (c *composer) attachmentRow() giode.Element {

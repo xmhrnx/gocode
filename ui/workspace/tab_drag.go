@@ -1,6 +1,6 @@
 package workspace
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // tabDrag is a tab being dragged to a new place. Positions come from the
 // tabs' widths when the drag started and from how far the pointer has

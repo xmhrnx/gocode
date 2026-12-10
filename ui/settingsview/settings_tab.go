@@ -3,9 +3,9 @@
 package settingsview
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/input"
-	"github.com/xmhrnx/giode/ui/components/scroll"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
 
 	"gocode/internal/tabstate"
 	"gocode/ui/core"
@@ -90,15 +90,3 @@ func (t *Tab) Close() {}
 
 // Focus implements core.Focusable.
 func (t *Tab) Focus() { t.search.Focus() }
-
-// View implements core.Tab.
-func (t *Tab) View() giode.Element {
-	return giode.Row(giode.Styles{Width: -1, Height: -1, Wrap: giode.WrapNoWrap, Align: giode.AlignStretch},
-		giode.Stack(giode.Styles{Width: 236, Gap: 2, Padding: giode.UniformInset(14), Background: theme.Panel},
-			giode.Box(giode.Styles{Width: -1, Padding: giode.Inset{Bottom: 10}}, t.search),
-			giode.Stack(giode.Styles{Width: -1, Gap: 2}, t.nav...),
-		),
-		giode.Box(giode.Styles{Width: 1, Background: theme.SoftBorder}),
-		giode.Box(giode.Styles{FlexGrow: 1, Height: -1}, t.content),
-	)
-}

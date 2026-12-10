@@ -5,9 +5,9 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/files"
-	"github.com/xmhrnx/giode/ui/components/input"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/files"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
 
 	"gocode/internal/projects"
 	"gocode/ui/core"

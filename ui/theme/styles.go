@@ -1,6 +1,6 @@
 package theme
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // MenuStyle returns the style of popup menus.
 func MenuStyle() giode.Styles {

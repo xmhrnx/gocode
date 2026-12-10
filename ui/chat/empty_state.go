@@ -1,7 +1,8 @@
 package chat
 
 import (
-	"github.com/xmhrnx/giode"
+ "time"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/ui/theme"
 )
@@ -10,6 +11,7 @@ import (
 type emptyState struct {
 	tab      *ChatTab
 	starters []giode.Element
+ entrance *giode.KeyframeAnimation
 }
 
 var starterPrompts = []struct{ icon, label, prompt string }{
@@ -20,7 +22,10 @@ var starterPrompts = []struct{ icon, label, prompt string }{
 }
 
 func newEmptyState(tab *ChatTab) *emptyState {
-	e := &emptyState{tab: tab}
+	e := &emptyState{tab: tab, entrance: giode.Keyframes(180*time.Millisecond,
+		giode.Keyframe{At: 0, Styles: giode.Styles{Opacity: 0.35}},
+		giode.Keyframe{At: 1, Styles: giode.Styles{Opacity: 1}},
+	).Easing(giode.EaseOut)}
 	for _, s := range starterPrompts {
 		e.starters = append(e.starters, giode.Pressable(func(state giode.PressState) giode.Element {
 			return starterChip(s.icon, s.label, state.Hovered)
@@ -30,17 +35,6 @@ func newEmptyState(tab *ChatTab) *emptyState {
 		}))
 	}
 	return e
-}
-
-func (e *emptyState) Layout(gtx giode.Context) giode.Dimensions {
-	return giode.Stack(giode.Styles{Width: -1, Height: -1, Align: giode.AlignCenter, Justify: giode.JustifyCenter, Gap: 14,
-		Padding: giode.UniformInset(24)},
-		giode.Box(giode.Styles{Width: 52, Height: 52, BorderRadius: 16, Background: theme.PrimarySoft,
-			Align: giode.AlignCenter, Justify: giode.JustifyCenter}, theme.Icon("square-terminal", 26, theme.Primary)),
-		giode.Text("What are we building?", giode.Styles{Color: theme.Text, FontSize: theme.Sizes.Heading, FontWeight: giode.FontWeightSemiBold}),
-		giode.Text(e.tab.folderLabel(), giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: "JetBrains Mono"}),
-		giode.Row(giode.Styles{Gap: 8, Justify: giode.JustifyCenter, MaxWidth: 760, Margin: giode.Inset{Top: 10}}, e.starters...),
-	).Layout(gtx)
 }
 
 func starterChip(icon, label string, hovered bool) giode.Element {

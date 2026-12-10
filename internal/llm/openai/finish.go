@@ -20,7 +20,17 @@ func (s *streamState) finish() error {
 		return errIncomplete
 	}
 	s.think.flush(s.emitSplit)
-	calls := s.calls.complete()
+	if raw := s.details.complete(); len(raw) > 0 {
+		s.emit(llm.Event{Kind: llm.EventPart, Part: &llm.Part{
+			Kind: llm.PartProvider, Provider: s.replayScope, Raw: raw,
+		}})
+	}
+	var calls []llm.ToolCall
+	// A length or content filter finish can leave partial arguments. Do
+	// not publish them as executable calls or put them into the history.
+	if s.finishReason != "length" && s.finishReason != "content_filter" {
+		calls = s.calls.complete()
+	}
 	for i := range calls {
 		s.emit(llm.Event{Kind: llm.EventToolCall, ToolCall: &calls[i]})
 	}
@@ -46,12 +56,12 @@ func (u chunkUsage) toLLM() *llm.Usage {
 // adapters. Some servers say "stop" even when calling tools.
 func stopReason(finish string, calledTools bool) string {
 	switch {
+	case finish == "length":
+		return llm.StopOutputLimit
 	case calledTools || finish == "tool_calls" || finish == "function_call":
 		return "tool_use"
 	case finish == "stop" || finish == "":
 		return "end_turn"
-	case finish == "length":
-		return "max_tokens"
 	}
 	return finish
 }

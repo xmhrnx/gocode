@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/remote/wire"
 	"gocode/ui/theme"
@@ -22,7 +22,7 @@ func rowView(r wire.Row) giode.Element {
 				BorderWidth: 1, BorderColor: theme.SoftBorder, MaxWidth: 520},
 				giode.Text(r.Text, giode.Styles{Color: theme.Text})))
 	case wire.RowText:
-		return giode.Markdown(r.Text, giode.MarkdownOptions{Styles: theme.Body(), CodeFont: "JetBrains Mono",
+		return giode.Markdown(r.Text, giode.MarkdownOptions{Styles: theme.Body(), CodeFont: theme.CodeFont,
 			CodeBackground: theme.CodeBack, Math: true})
 	case wire.RowReasoning:
 		text := r.Text

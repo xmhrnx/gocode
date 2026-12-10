@@ -1,8 +1,8 @@
 package prompts
 
 import (
+	"io"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -13,10 +13,6 @@ type Vars struct {
 	WorkDir string
 	Shell   string
 }
-
-// projectRuleFiles are read from the project root, in order, and appended
-// to the prompt so the agent follows each project's own instructions.
-var projectRuleFiles = []string{"AGENTS.md", "CLAUDE.md", ".gocode/rules.md"}
 
 const maxRuleFileBytes = 64 << 10
 
@@ -29,24 +25,38 @@ func Build(template, customRules string, vars Vars, loadProjectRules bool) strin
 		b.WriteString("\n\n# User rules\n")
 		b.WriteString(rules)
 	}
-	if loadProjectRules {
-		for _, name := range projectRuleFiles {
-			appendRuleFile(&b, vars.WorkDir, name)
+	if loadProjectRules && vars.WorkDir != "" {
+		if root, err := os.OpenRoot(vars.WorkDir); err == nil {
+			defer root.Close()
+			if !appendRuleFile(&b, root, "AGENTS.md") {
+				appendRuleFile(&b, root, "CLAUDE.md")
+			}
+			appendRuleFile(&b, root, ".gocode/rules.md")
 		}
 	}
 	return b.String()
 }
 
-func appendRuleFile(b *strings.Builder, workDir, name string) {
-	data, err := os.ReadFile(filepath.Join(workDir, name))
-	if err != nil || len(data) == 0 {
-		return // a project without rule files is normal
+func appendRuleFile(b *strings.Builder, root *os.Root, name string) bool {
+	info, err := root.Stat(name)
+	if err != nil || !info.Mode().IsRegular() {
+		return false
 	}
-	if len(data) > maxRuleFileBytes {
-		data = data[:maxRuleFileBytes]
+	f, err := root.Open(name)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxRuleFileBytes+1))
+	if err != nil || len(data) == 0 || strings.IndexByte(string(data), 0) >= 0 {
+		return false
 	}
 	b.WriteString("\n\n# Project instructions (" + name + ")\n")
-	b.Write(data)
+	b.WriteString(strings.ToValidUTF8(string(data[:min(len(data), maxRuleFileBytes)]), "�"))
+	if len(data) > maxRuleFileBytes {
+		b.WriteString("\n[Project instructions truncated]")
+	}
+	return true
 }
 
 func expand(template string, vars Vars) string {

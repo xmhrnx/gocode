@@ -81,14 +81,14 @@ func (c *ChatTab) compactNow() {
 	app, connect := c.services.App, c.modelClient(def)
 	go func() {
 		client, err := connect(ctx)
-		summary := ""
+		var checkpoint agent.Checkpoint
 		if err == nil {
 			cfg.Client = client
-			summary, err = agent.Compact(ctx, cfg, history)
+			checkpoint, err = agent.Compact(ctx, cfg, history)
 		}
 		app.Post(func() {
 			if err == nil {
-				c.handleEvent(agent.Event{Kind: agent.EventCompacted, Text: summary})
+				c.handleEvent(agent.Event{Kind: agent.EventCompacted, Text: checkpoint.Summary, KeepMessages: checkpoint.Keep})
 			}
 			c.finishRun(err)
 		})

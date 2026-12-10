@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/toggle"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
 
 	"gocode/internal/mcp"
 	"gocode/internal/settings"
@@ -64,7 +64,7 @@ func (r *mcpServerRow) Layout(gtx giode.Context) giode.Dimensions {
 		r.enabled,
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
 			giode.Text(server.Name, giode.Styles{Color: theme.Text, FontWeight: giode.FontWeightMedium}),
-			giode.Text(address(*server), giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Tiny, FontFamily: "JetBrains Mono",
+			giode.Text(address(*server), giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Tiny, FontFamily: theme.CodeFont,
 				TextOverflow: giode.TextOverflowEllipsis}),
 			r.statusLine(),
 		),

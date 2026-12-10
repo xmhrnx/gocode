@@ -1,7 +1,7 @@
 package settingsview
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/ui/core"
 	"gocode/ui/theme"
@@ -17,6 +17,6 @@ func aboutEntries(s *core.Services) []entry {
 			keywords: "version about", control: giode.Text(version, theme.Caption())},
 		{title: "Settings file", description: "Settings are plain JSON. API keys are kept in the system keychain, not here.",
 			keywords: "config path file json location", control: giode.Text(s.SettingsPath, giode.Styles{
-				Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: "JetBrains Mono"}).Selectable("settings-path")},
+				Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont}).Selectable("settings-path")},
 	}
 }

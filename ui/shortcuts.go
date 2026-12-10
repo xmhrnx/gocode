@@ -3,7 +3,7 @@ package ui
 import (
 	"fmt"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // registerShortcuts registers the window-wide keyboard shortcuts.

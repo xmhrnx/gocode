@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/input"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
 
 	"gocode/internal/remote/client"
 	"gocode/internal/remote/pair"
@@ -31,7 +31,7 @@ const pairTimeout = 45 * time.Second
 func newPairScreen(a *App) *pairScreen {
 	p := &pairScreen{app: a, back: backButton(a)}
 	p.code = giode.Input.Text("Code, like 7-crossover-clockwork", giode.Styles{Background: theme.Panel, BorderColor: theme.Border,
-		BorderRadius: 10, Color: theme.Text, FontFamily: "JetBrains Mono", Padding: giode.SymmetricInset(14, 12)}).
+		BorderRadius: 10, Color: theme.Text, FontFamily: theme.CodeFont, Padding: giode.SymmetricInset(14, 12)}).
 		Submit(func(string) { p.start() })
 	p.submit = wideButton("Pair", p.start)
 	return p

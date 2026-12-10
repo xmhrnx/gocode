@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/open"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/open"
 
 	"gocode/internal/llm"
 	"gocode/internal/session"

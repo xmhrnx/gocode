@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/kit"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/kit"
 
 	"gocode/ui/theme"
 )

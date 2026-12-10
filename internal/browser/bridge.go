@@ -35,8 +35,9 @@ type Status struct {
 	Listening bool
 	Port      int
 	// Connected is true while a browser is connected; Browser names it.
-	Connected bool
-	Browser   string
+	Connected  bool
+	Inspection bool
+	Browser    string
 	// Err is why the bridge couldn't listen, e.g. the port is taken.
 	Err string
 }
@@ -113,6 +114,7 @@ func (b *Bridge) Status() Status {
 	}
 	if b.current != nil {
 		status.Connected, status.Browser = true, b.current.browser
+		status.Inspection = b.current.inspection
 	}
 	return status
 }
@@ -196,6 +198,7 @@ func (b *Bridge) serve(ws *websocket.Conn) {
 	}
 	_ = ws.SetReadDeadline(time.Time{})
 	p.browser = hello.Browser
+	p.inspection = hello.Inspection
 	b.attach(p)
 	defer b.detach(p)
 	p.readLoop()

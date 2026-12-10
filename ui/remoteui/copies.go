@@ -3,7 +3,7 @@ package remoteui
 import (
 	"sort"
 
-	"github.com/xmhrnx/giode/system/settings"
+	"github.com/xmhrnx/giode/v2/system/settings"
 
 	"gocode/internal/remote/wire"
 )

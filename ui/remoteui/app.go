@@ -4,8 +4,8 @@
 package remoteui
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/toaster"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/toaster"
 
 	"gocode/internal/remote/client"
 	"gocode/ui/theme"

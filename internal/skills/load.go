@@ -15,6 +15,9 @@ const maxListedFiles = 100
 // and the other files in its folder as slash-separated relative paths,
 // at most 100 of them, skipping hidden files and folders.
 func Load(skill Skill) (body string, files []string, err error) {
+	if skill.inline != "" {
+		return skill.inline, nil, nil
+	}
 	_, body, err = readSkill(skill.Dir, skill.Source)
 	if err != nil {
 		return "", nil, err

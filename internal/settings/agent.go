@@ -7,7 +7,7 @@ type Policy string
 type Agent struct {
 	// MaxSteps stops a run after this many model calls; 0 means no limit.
 	MaxSteps int `json:"max_steps"`
-	// MaxOutputTokens caps one model reply; 0 leaves it to the provider.
+	// MaxOutputTokens caps one model reply; 0 chooses a budget based on the model and remaining context.
 	MaxOutputTokens int `json:"max_output_tokens"`
 	// AutoCompact summarizes the conversation when it nears the model's
 	// context window, and when the provider rejects it as too long.

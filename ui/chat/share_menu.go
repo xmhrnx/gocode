@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/menu"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/menu"
 
 	"gocode/internal/remote/host"
 	"gocode/internal/session"

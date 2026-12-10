@@ -31,6 +31,8 @@ type streamState struct {
 	finishReason string
 	sawDone      bool
 	mediaCount   int
+	replayScope  string
+	details      reasoningDetails
 	// fetch downloads images given as links; nil leaves them as links.
 	fetch imageFetcher
 }
@@ -72,6 +74,9 @@ func (s *streamState) handle(event sse.Event) error {
 }
 
 func (s *streamState) handleDelta(delta chunkDelta) {
+	if s.replayScope != "" {
+		s.details.add(delta.ReasoningDetails)
+	}
 	if reasoning := delta.reasoningText(); reasoning != "" {
 		s.emit(llm.Event{Kind: llm.EventReasoning, Text: reasoning})
 	}

@@ -5,7 +5,7 @@ Publishing a GitHub release with a tag like `v1.0.0` runs
 builds every package and attaches them to the release. The workflow is written
 by the Giode CLI from `giode.toml`: after changing `[ci]` or a store section,
 run `giode ci -f` instead of editing it, then redo the two pins by hand (the
-CLI at `giode-cli/cmd/giode@v0.1.35-alpha.1` instead of `@latest`, and
+CLI at `giode-cli/cmd/giode@v0.1.50-alpha.1` instead of `@latest`, and
 `go-version-file: go.mod` instead of `go-version: stable`).
 
 | Where | What the release gets | Needs |

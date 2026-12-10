@@ -1,7 +1,7 @@
 // Package theme holds GoCode's color themes, typography and shared styles.
 package theme
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // Theme is one selectable look.
 type Theme struct {

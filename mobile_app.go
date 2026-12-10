@@ -3,9 +3,9 @@
 package main
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/securestore"
-	_ "github.com/xmhrnx/giode/ui/formula" // typesets the math in replies
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/securestore"
+	_ "github.com/xmhrnx/giode/v2/ui/formula" // typesets the math in replies
 
 	"gocode/assets"
 	"gocode/ui/remoteui"

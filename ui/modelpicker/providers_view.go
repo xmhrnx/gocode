@@ -3,7 +3,7 @@ package modelpicker
 import (
 	"fmt"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/catalog"
 	"gocode/internal/providers"

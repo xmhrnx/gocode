@@ -4,9 +4,9 @@ import (
 	"context"
 	"slices"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/open"
-	"github.com/xmhrnx/giode/ui/components/toggle"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/open"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
 
 	"gocode/internal/integrations"
 	"gocode/ui/core"

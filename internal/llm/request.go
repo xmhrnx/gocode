@@ -28,6 +28,9 @@ const WebSearchTool = "web_search"
 // middle of its own tool use; sending the conversation again resumes it.
 const StopPaused = "pause_turn"
 
+// StopOutputLimit means the provider cut the response short.
+const StopOutputLimit = "max_tokens"
+
 // WithoutTool returns specs without the tool called name.
 func WithoutTool(specs []ToolSpec, name string) []ToolSpec {
 	out := make([]ToolSpec, 0, len(specs))

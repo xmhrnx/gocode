@@ -1,0 +1,25 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"gocode/internal/settings"
+)
+
+// View implements core.Tab.
+func (c *ChatTab) View() giode.Element {
+	giode.Shortcuts(
+		giode.Shortcut("Mod+K", c.composer.picker.Open),
+		giode.Shortcut("Esc", c.stop),
+	)
+	if c.services.Settings.Chat.SendKey == settings.SendCtrlEnter {
+		giode.Shortcuts(giode.Shortcut("Mod+Enter", c.send))
+	}
+	return <stack style={{Width: -1, Height: -1, Background: "theme.background"}}>
+		       {c.header}
+		       <box style={{Width: -1, FlexGrow: 1}}>
+			       {c.transcript.element()}
+			       {c.scrollDown.element()}
+		       </box>
+		       {c.composer.view()}
+	       </stack>
+}

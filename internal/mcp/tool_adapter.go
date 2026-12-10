@@ -3,6 +3,7 @@ package mcp
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 
 	"gocode/internal/llm"
@@ -77,7 +78,11 @@ func (t *serverTool) Run(ctx context.Context, env tools.Env, args json.RawMessag
 	if output == "" {
 		output = "(no output)"
 	}
-	return tools.Result{Output: truncateMiddle(output, limit), IsError: result.IsError}
+	res := tools.Result{Output: truncateMiddle(output, limit), IsError: result.IsError}
+	if !env.TextOnlyToolResults {
+		res.Image = firstImage(result.Content)
+	}
+	return res
 }
 
 // compactArgs renders args as compact JSON, or "" when there are none.
@@ -93,4 +98,19 @@ func compactArgs(args json.RawMessage) string {
 		return ""
 	}
 	return compact.String()
+}
+
+func firstImage(items []contentItem) *llm.Image {
+	for _, item := range items {
+		if item.Type != "image" || base64.StdEncoding.DecodedLen(len(item.Data)) > llm.MaxToolImageBytes+2 {
+			continue
+		}
+		data, err := base64.StdEncoding.DecodeString(item.Data)
+		if err == nil {
+			if image := llm.ToolImage(item.MimeType, data); image != nil {
+				return image
+			}
+		}
+	}
+	return nil
 }

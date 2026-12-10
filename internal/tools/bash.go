@@ -39,8 +39,8 @@ func (Bash) Spec() llm.ToolSpec {
 			"Each call starts a fresh shell: `cd` and environment changes do not carry over, so chain steps with && instead. " +
 			"Stdin is closed, so interactive commands fail; pass non-interactive flags. Long output is truncated in the middle, keeping the start and the end. " +
 			"Commands are killed, with any processes they started, after the timeout. " +
-			"Prefer read_file, list_dir, glob and grep over cat, ls, find and grep for reading and searching. " +
-			"Never create or change files with the shell (heredocs, echo or printf redirection, sed -i): use write_file and edit_file, which write the exact bytes.",
+			"Prefer available dedicated file tools when reading and searching. " +
+			"Use normal project scaffolders, generators and formatters, including when they create or update files. Prefer dedicated file tools for hand-written edits.",
 		Parameters: json.RawMessage(`{
   "type": "object",
   "properties": {

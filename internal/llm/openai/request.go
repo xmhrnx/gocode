@@ -2,21 +2,39 @@ package openai
 
 import (
 	"encoding/json"
+	"net/url"
+	"strings"
 
 	"gocode/internal/llm"
 )
 
 // chatRequest is the body of POST /chat/completions.
 type chatRequest struct {
-	Model               string         `json:"model"`
-	Messages            []chatMessage  `json:"messages"`
-	Tools               []any          `json:"tools,omitempty"`
-	Stream              bool           `json:"stream"`
-	StreamOptions       *streamOptions `json:"stream_options,omitempty"`
-	MaxCompletionTokens int            `json:"max_completion_tokens,omitempty"`
-	MaxTokens           int            `json:"max_tokens,omitempty"`
-	Temperature         *float64       `json:"temperature,omitempty"`
-	ReasoningEffort     string         `json:"reasoning_effort,omitempty"`
+	Model               string           `json:"model"`
+	Messages            []chatMessage    `json:"messages"`
+	Tools               []any            `json:"tools,omitempty"`
+	Stream              bool             `json:"stream"`
+	StreamOptions       *streamOptions   `json:"stream_options,omitempty"`
+	MaxCompletionTokens int              `json:"max_completion_tokens,omitempty"`
+	MaxTokens           int              `json:"max_tokens,omitempty"`
+	Temperature         *float64         `json:"temperature,omitempty"`
+	ReasoningEffort     string           `json:"reasoning_effort,omitempty"`
+	Thinking            *thinkingMode    `json:"thinking,omitempty"`
+	Reasoning           *routerReasoning `json:"reasoning,omitempty"`
+}
+
+type thinkingMode struct {
+	Type string `json:"type"`
+}
+
+type routerReasoning struct {
+	Enabled bool   `json:"enabled"`
+	Effort  string `json:"effort,omitempty"`
+}
+
+func (c *Client) nativeDeepSeek() bool {
+	u, _ := url.Parse(c.opts.BaseURL)
+	return c.opts.Provider == "deepseek" || (u != nil && strings.EqualFold(u.Hostname(), "api.deepseek.com"))
 }
 
 type streamOptions struct {
@@ -39,9 +57,16 @@ type chatFunction struct {
 var emptySchema = json.RawMessage(`{"type":"object","properties":{}}`)
 
 func (c *Client) buildRequest(req llm.Request) chatRequest {
+	native := c.nativeDeepSeek()
+	router := c.opts.Provider == "openrouter"
+	deepseek := native || strings.Contains(strings.ToLower(req.Model), "deepseek")
+	echo := c.opts.EchoReasoningField
+	if echo == "" && deepseek && !router {
+		echo = "reasoning_content"
+	}
 	body := chatRequest{
 		Model: req.Model,
-		Messages: convertMessages(req.System, req.Messages, c.opts.EchoReasoningField,
+		Messages: convertMessages(req.System, req.Messages, echo, deepseek && !router, c.replayScope(req.Model),
 			mediaInput{files: c.opts.FileInput, audio: c.opts.AudioInput}),
 		Stream:        true,
 		StreamOptions: &streamOptions{IncludeUsage: true},
@@ -58,13 +83,40 @@ func (c *Client) buildRequest(req llm.Request) chatRequest {
 		body.Tools = append(body.Tools, map[string]string{"type": c.opts.WebSearchTool})
 	}
 	if req.MaxTokens > 0 {
-		if c.opts.MaxTokensField == MaxTokens {
+		if (deepseek && !router) || c.opts.MaxTokensField == MaxTokens {
 			body.MaxTokens = req.MaxTokens
 		} else {
 			body.MaxCompletionTokens = req.MaxTokens
 		}
 	}
-	if c.opts.SendReasoningEffort {
+	if native && strings.Contains(strings.ToLower(req.Model), "deepseek-v4") {
+		switch req.ReasoningEffort {
+		case "":
+			// Respect the provider's default when the user didn't choose.
+		case llm.EffortOff:
+			body.Thinking = &thinkingMode{Type: "disabled"}
+		default:
+			body.Thinking = &thinkingMode{Type: "enabled"}
+			switch req.ReasoningEffort {
+			case "max", "xhigh":
+				body.ReasoningEffort = "max"
+			case "high":
+				body.ReasoningEffort = "high"
+			default:
+				body.ReasoningEffort = "low"
+			}
+		}
+	} else if router && req.ReasoningEffort != "" {
+		if req.ReasoningEffort == llm.EffortOff {
+			body.Reasoning = &routerReasoning{Enabled: false}
+		} else {
+			effort := req.ReasoningEffort
+			if effort == "max" {
+				effort = "xhigh"
+			}
+			body.Reasoning = &routerReasoning{Enabled: true, Effort: effort}
+		}
+	} else if c.opts.SendReasoningEffort {
 		body.ReasoningEffort = req.ReasoningEffort
 		switch body.ReasoningEffort {
 		case "max":

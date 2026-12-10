@@ -3,8 +3,8 @@ package core
 import (
 	"errors"
 
-	"github.com/xmhrnx/giode"
-	giodesound "github.com/xmhrnx/giode/media/sound"
+	"github.com/xmhrnx/giode/v2"
+	giodesound "github.com/xmhrnx/giode/v2/media/sound"
 
 	"gocode/internal/chime"
 )

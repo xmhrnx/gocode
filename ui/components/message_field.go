@@ -1,8 +1,8 @@
 package components
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/input"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
 
 	"gocode/internal/settings"
 	"gocode/ui/theme"
@@ -21,7 +21,7 @@ func MessageFieldStyle(monospace bool) giode.Styles {
 		FontSize: theme.Sizes.Base, Padding: giode.NoInset,
 	}
 	if monospace {
-		style.FontSize, style.FontFamily = theme.Sizes.Code, "JetBrains Mono"
+		style.FontSize, style.FontFamily = theme.Sizes.Code, theme.CodeFont
 	}
 	return style
 }

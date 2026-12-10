@@ -1,7 +1,7 @@
 package settingsview
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/ui/theme"
 )
@@ -32,5 +32,5 @@ func shortcutEntries() []entry {
 func keyCap(label string) giode.Element {
 	return giode.Box(giode.Styles{Padding: giode.SymmetricInset(8, 3), BorderRadius: 6, Background: theme.Hover,
 		BorderWidth: 1, BorderColor: theme.SoftBorder},
-		giode.Text(label, giode.Styles{Color: theme.Text, FontSize: theme.Sizes.Small, FontFamily: "JetBrains Mono"}))
+		giode.Text(label, giode.Styles{Color: theme.Text, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont}))
 }

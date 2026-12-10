@@ -11,11 +11,12 @@ import (
 
 // message is anything the extension sends.
 type message struct {
-	Type    string          `json:"type,omitempty"`
-	Browser string          `json:"browser,omitempty"`
-	ID      int64           `json:"id,omitempty"`
-	Result  json.RawMessage `json:"result,omitempty"`
-	Error   string          `json:"error,omitempty"`
+	Inspection bool            `json:"inspection,omitempty"`
+	Type       string          `json:"type,omitempty"`
+	Browser    string          `json:"browser,omitempty"`
+	ID         int64           `json:"id,omitempty"`
+	Result     json.RawMessage `json:"result,omitempty"`
+	Error      string          `json:"error,omitempty"`
 }
 
 // request is a command for the extension.
@@ -34,9 +35,10 @@ var errDisconnected = errors.New("the browser disconnected before answering")
 
 // peer is one connected extension.
 type peer struct {
-	ws      *websocket.Conn
-	browser string
-	writeMu sync.Mutex
+	ws         *websocket.Conn
+	browser    string
+	inspection bool
+	writeMu    sync.Mutex
 
 	mu      sync.Mutex
 	pending map[int64]chan reply

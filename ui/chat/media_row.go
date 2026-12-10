@@ -3,8 +3,8 @@ package chat
 import (
 	"fmt"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/styles/properties"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 
 	"gocode/internal/attach"
 	"gocode/internal/llm"

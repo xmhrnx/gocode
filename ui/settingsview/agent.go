@@ -16,7 +16,7 @@ func agentEntries(s *core.Services) []entry {
 			keywords: "thinking effort reasoning budget", control: choice(s, &a.ReasoningEffort, efforts)},
 		{title: "Step limit", description: "Stop a run after this many model calls. 0 means no limit: the agent works until the task is done. A run that repeats the same tool call 3 times in a row is paused for your approval either way.",
 			keywords: "loop steps iterations limit turns continue", control: number(s, &a.MaxSteps, 0, 100000)},
-		{title: "Reply token limit", description: "Caps a single model reply, not the task; a task is many replies. 0 lets the provider decide (Anthropic, which requires a value, gets 32,000).",
+		{title: "Reply token limit", description: "Caps a single model reply, not the task; a task is many replies. 0 budgets automatically using the model limit and remaining context. A manual limit cannot exceed known model or context limits.",
 			keywords: "max tokens output length reply", control: number(s, &a.MaxOutputTokens, 0, 1000000)},
 		{title: "Compact automatically", description: "When the conversation nears the model's context window, or the provider rejects it as too long, summarize it and carry on. The transcript stays visible.",
 			keywords: "compact compaction context summarize long conversation window", control: switchControl(s, &a.AutoCompact)},

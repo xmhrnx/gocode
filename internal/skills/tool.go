@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"gocode/internal/llm"
@@ -12,7 +13,8 @@ import (
 
 // skillTool lets the model load a skill's instructions on demand.
 type skillTool struct {
-	list func() []Skill
+	list        func() []Skill
+	description string
 }
 
 // skillArgs are the skill tool's arguments.
@@ -32,15 +34,36 @@ func NewTool(list func() []Skill) tools.Tool {
 	return skillTool{list: list}
 }
 
+// NewCatalogTool binds the advertised inventory and the loader to the same
+// snapshot. Large catalogs are still accessible by exact skill name.
+func NewCatalogTool(available []Skill) tools.Tool {
+	var b strings.Builder
+	b.WriteString("Load specialized instructions and resources by exact skill name before working on a matching task. Use listed base directories to locate resources. Available skills:")
+	const budget = 12 << 10
+	for _, item := range available {
+		entry := "\n- " + item.Name + ": " + oneLine(item.Description)
+		if b.Len()+len(entry) > budget {
+			b.WriteString("\n[Catalog shortened. An exact installed name can still be loaded.]")
+			break
+		}
+		b.WriteString(entry)
+	}
+	return skillTool{list: func() []Skill { return available }, description: b.String()}
+}
+
 // Spec describes the skill tool to the model.
-func (skillTool) Spec() llm.ToolSpec {
+func (t skillTool) Spec() llm.ToolSpec {
+	description := t.description
+	if description == "" {
+		description = toolDescription
+	}
 	return llm.ToolSpec{
 		Name:        "skill",
-		Description: toolDescription,
+		Description: description,
 		Parameters: json.RawMessage(`{
   "type": "object",
   "properties": {
-    "name": {"type": "string", "description": "The skill's name, as listed in the system prompt."}
+    "name": {"type": "string", "description": "The skill's exact name."}
   },
   "required": ["name"],
   "additionalProperties": false
@@ -69,6 +92,10 @@ func (t skillTool) Run(ctx context.Context, env tools.Env, raw json.RawMessage) 
 	if !ok {
 		return tools.Errorf("unknown skill %q; available skills: %s", args.Name, skillNames(available))
 	}
+	if skill.Source == SourceProject && env.WorkDir != "" &&
+		!projectContains(env.WorkDir, filepath.Join(skill.Dir, SkillFile)) {
+		return tools.Errorf("project skill %q is no longer inside the project", skill.Name)
+	}
 	body, files, err := Load(skill)
 	if err != nil {
 		return tools.Errorf("load skill %s: %v", skill.Name, err)
@@ -80,7 +107,10 @@ func (t skillTool) Run(ctx context.Context, env tools.Env, raw json.RawMessage) 
 // relative paths in the instructions against it.
 func renderSkill(skill Skill, body string, files []string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Base directory for this skill: %s\n\n%s", skill.Dir, body)
+	if skill.Dir != "" {
+		fmt.Fprintf(&b, "Base directory for this skill: %s\n\n", skill.Dir)
+	}
+	b.WriteString(body)
 	if len(files) > 0 {
 		b.WriteString("\n\nFiles in this skill (relative to the base directory):")
 		for _, file := range files {

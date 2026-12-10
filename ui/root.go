@@ -3,8 +3,8 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/titlebar"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/titlebar"
 
 	"gocode/internal/catalog"
 	"gocode/internal/session"
@@ -99,7 +99,6 @@ func (r *Root) DropFiles(paths []string) {
 	}
 }
 
-// View builds the window's content; it runs every frame.
 // Tabs returns the open tabs, for remote access.
 func (r *Root) Tabs() []core.Tab { return r.workspace.Tabs() }
 
@@ -117,24 +116,4 @@ func (r *Root) NewChat(folder string) core.Tab {
 	tab := chat.New(r.services, folder, "")
 	r.workspace.AddBehind(tab)
 	return tab
-}
-
-func (r *Root) View() giode.Element {
-	r.registerShortcuts()
-	if r.services.Phone != nil {
-		r.services.Phone.SetWorking(r.workspace.AnyBusy()) // the rendezvous room is held only then
-	}
-	content := giode.Element(giode.Box(giode.Styles{}))
-	if tab := r.workspace.Active(); tab != nil {
-		content = tab.View()
-	}
-	// The canvas color starts under the title bar: over it, a background
-	// would cover the place Windows draws its window buttons in.
-	return giode.Stack(giode.Styles{Width: -1, Height: -1},
-		r.bar,
-		giode.Box(giode.Styles{Width: -1, FlexGrow: 1, Background: theme.Canvas}, content),
-		r.history,
-		r.closing,
-		r.services.Toasts,
-	)
 }

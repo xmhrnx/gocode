@@ -10,6 +10,11 @@ type Config struct {
 	Client llm.Client
 	Model  string
 	System string
+	// ToolGuidance renders guidance using the tools this step will send.
+	ToolGuidance     func([]llm.ToolSpec) string
+	LoadProjectRules bool
+	// TextOnlyToolResults omits inline tool screenshots for text-only models.
+	TextOnlyToolResults bool
 	// Tools is nil for a plain chat without tools.
 	Tools *tools.Registry
 	// LiveTools, when set, returns tools that can come and go during a
@@ -23,6 +28,7 @@ type Config struct {
 
 	MaxSteps        int
 	MaxTokens       int
+	ModelMaxTokens  int
 	Temperature     *float64
 	ReasoningEffort string
 	MaxRetries      int
@@ -48,13 +54,22 @@ type Config struct {
 func (c Config) request(history []llm.Message) llm.Request {
 	req := llm.Request{
 		Model: c.Model, System: c.System, Messages: history,
-		MaxTokens: c.MaxTokens, Temperature: c.Temperature,
-		ReasoningEffort: c.ReasoningEffort, WebSearch: c.WebSearch,
+		Temperature:     c.Temperature,
+		ReasoningEffort: c.ReasoningEffort, WebSearch: c.WebSearch && c.Tools != nil && c.Permissions.OffersHostedSearch(),
 	}
 	if c.Tools != nil {
-		req.Tools = c.Tools.Specs(c.ToolEnabled)
+		req.Tools = c.Tools.Specs(c.offers)
+		if c.ToolGuidance != nil {
+			req.System += "\n\n" + c.ToolGuidance(req.Tools)
+		}
 	}
+	req.Messages = boundToolImages(history, c.TextOnlyToolResults)
+	req.MaxTokens = c.outputBudget(requestTokens(req))
 	return req
+}
+
+func (c Config) offers(t tools.Tool) bool {
+	return (c.ToolEnabled == nil || c.ToolEnabled(t)) && c.Permissions.Offers(t)
 }
 
 // drainInbox returns the parts of the messages waiting in the inbox.

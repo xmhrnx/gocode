@@ -1,0 +1,25 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"gocode/ui/theme"
+)
+
+// View builds the window below its native title bar.
+func (r *Root) View() giode.Element {
+	r.registerShortcuts()
+	if r.services.Phone != nil {
+		r.services.Phone.SetWorking(r.workspace.AnyBusy())
+	}
+	content := giode.Element(<box />)
+	if tab := r.workspace.Active(); tab != nil {
+		content = tab.View()
+	}
+	return <stack style={{Width: -1, Height: -1}}>
+		       {r.bar}
+		       <box style={{Width: -1, FlexGrow: 1, Background: theme.Canvas}}>{content}</box>
+		       {r.history}
+		       {r.closing}
+		       {r.services.Toasts}
+	       </stack>
+}

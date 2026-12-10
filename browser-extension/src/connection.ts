@@ -30,7 +30,7 @@ export async function connect(): Promise<void> {
   ws.onopen = () => {
     state = "connected";
     lastError = "";
-    send(ws, { type: "hello", browser: browserName(), version: chrome.runtime.getManifest().version });
+    send(ws, { type: "hello", browser: browserName(), version: chrome.runtime.getManifest().version, inspection: true });
     pingTimer = setInterval(() => send(ws, { type: "ping" }), PING_MS);
   };
   ws.onmessage = (event) => void handle(ws, String(event.data));

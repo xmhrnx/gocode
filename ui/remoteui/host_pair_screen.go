@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/kit"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/kit"
 
 	"gocode/internal/remote/host"
 	"gocode/ui/components"
@@ -107,7 +107,7 @@ func (h *hostPairScreen) Layout(gtx giode.Context) giode.Dimensions {
 		body = append(body,
 			giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter},
 				giode.Text(h.code, giode.Styles{Color: theme.Text, FontSize: theme.Sizes.Heading + 4,
-					FontWeight: giode.FontWeightSemiBold, FontFamily: "JetBrains Mono"}),
+					FontWeight: giode.FontWeightSemiBold, FontFamily: theme.CodeFont}),
 				h.copy),
 			giode.Text(fmt.Sprintf("On the other device, open GoCode's Remote page, choose “Pair with a computer” and type this code. "+
 				"It works once, for %d:%02d more, on the same network.", int(left.Minutes()), int(left.Seconds())%60), theme.Caption()))

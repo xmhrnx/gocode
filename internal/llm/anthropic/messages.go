@@ -60,7 +60,16 @@ func userBlocks(msg llm.Message) []any {
 		switch {
 		case part.Kind == llm.PartToolResult && part.ToolResult != nil:
 			result := part.ToolResult
-			blocks = append(blocks, toolResultBlock{Type: "tool_result", ToolUseID: result.CallID, Content: result.Content, IsError: result.IsError})
+			var content any
+			if result.Content != "" {
+				content = result.Content
+			}
+			if image := result.Image; image != nil {
+				content = []any{textBlock{Type: "text", Text: result.Content},
+					imageBlock{Type: "image", Source: imageSource{Type: "base64", MediaType: image.MediaType,
+						Data: base64.StdEncoding.EncodeToString(image.Data)}}}
+			}
+			blocks = append(blocks, toolResultBlock{Type: "tool_result", ToolUseID: result.CallID, Content: content, IsError: result.IsError})
 		case part.Kind == llm.PartText && part.Text != "":
 			blocks = append(blocks, textBlock{Type: "text", Text: part.Text})
 		case part.Kind == llm.PartDocument && part.Document != nil && part.Document.MediaType != "application/pdf":

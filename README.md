@@ -112,6 +112,11 @@ To build:
 go build -o gocode .
 ```
 
+The window, chat and settings layouts are authored in `.gox`. Their generated
+Go files are checked in so the plain Go build and tests work without an extra
+tool. After editing a view, run `bash scripts/generate-views.sh` from the checkout.
+To check that its output is current, run the same command with `--check`.
+
 The [Giode CLI](https://github.com/xmhrnx/giode-cli) builds packages
 (`giode build windows-installer`, `dmg`, `deb`, `appimage`, …) from
 `giode.toml`. It also builds against Giode's patched Gio, which you need for
@@ -134,7 +139,7 @@ visitor's OS and CPU from the latest release.
 | Path | What lives there |
 | --- | --- |
 | `main.go` | Wiring only |
-| `assets/` | Embedded fonts (Inter, JetBrains Mono), Lucide icons, app icon |
+| `assets/` | Embedded fonts (Geist, Geist Mono), Lucide icons, app icon |
 | `internal/llm` | Provider-neutral messages, requests, streaming events |
 | `internal/llm/{openai,anthropic,gemini,sse}` | API adapters |
 | `internal/providers` | Provider catalog and client factory |
@@ -149,8 +154,16 @@ visitor's OS and CPU from the latest release.
 | `internal/{settings,session,secrets,catalog,attach,shell}` | Preferences, chat storage, keys, model lists, attachments, the agent's shell |
 | `ui/` | Window root, shortcuts; one component per file in `chat/`, `settingsview/`, `modelpicker/`, `history/`, `workspace/`, `components/`, `theme/` |
 
-## Project instructions
+## Project instructions and verification
 
-When "Follow project instructions" is on (the default), the agent reads
-`AGENTS.md`, `CLAUDE.md` or `.gocode/rules.md` from the project folder. Your own
-rules for every project go in Settings → Prompts.
+When **Follow project instructions** is on, GoCode loads root `AGENTS.md` (or
+`CLAUDE.md` as a fallback) and `.gocode/rules.md`. Successful file reads and
+directory listings can add instructions scoped to nested directories, subject
+to the existing read permissions. Set rules for all projects in **Settings → Prompts**. Project skills can live under
+`.agents/skills`, `.claude/skills`, or `.gocode/skills`.
+
+For a web app, connect the current GoCode browser extension. The agent can
+inspect the rendered page, run an interaction and recheck the result.
+Inspection includes viewport and resource checks and can deliver a screenshot
+from the active shared tab to a vision-capable model.
+See [harness verification](docs/harness-verification.md) for test instructions.

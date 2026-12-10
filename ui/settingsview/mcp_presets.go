@@ -1,6 +1,6 @@
 package settingsview
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // mcpPreset fills the new-server form with a known server; the user adds
 // the key before adding it.

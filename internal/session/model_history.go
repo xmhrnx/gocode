@@ -15,9 +15,9 @@ func (s *Session) ModelHistory(summary func(string) llm.Message) []llm.Message {
 	return append([]llm.Message{summary(s.ContextSummary)}, s.Messages[s.ContextStart:]...)
 }
 
-// Compacted records that everything so far is replaced by summary.
-func (s *Session) Compacted(summary string) {
-	s.ContextSummary, s.ContextStart = summary, len(s.Messages)
+// Compacted replaces older context with a summary, keeping the recent tail.
+func (s *Session) Compacted(summary string, keep int) {
+	s.ContextSummary, s.ContextStart = summary, len(s.Messages)-min(max(keep, 0), len(s.Messages))
 }
 
 // repair makes a session read from disk safe to show and send: parts

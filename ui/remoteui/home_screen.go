@@ -1,7 +1,7 @@
 package remoteui
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/remote/client"
 	"gocode/ui/components"

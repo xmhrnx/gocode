@@ -1,8 +1,8 @@
 package chat
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/menu"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/menu"
 
 	"gocode/internal/agent"
 	"gocode/ui/theme"
@@ -33,7 +33,7 @@ var modeOptions = []modeOption{
 	{agent.ModeAutoEdit, "Auto-accept edits", "file-pen-line", true},
 	{agent.ModeFullAccess, "Full access (changes in the project only)", "zap", true},
 	{agent.ModeReadOnly, "Read-only (plan)", "eye", true},
-	{agent.ModeAsk, "Chat only, no tools", "message-square", false},
+	{agent.ModeChat, "Chat only, no tools", "message-square", false},
 }
 
 func newModeMenu(tab *ChatTab) *modeMenu {
