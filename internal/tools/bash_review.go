@@ -51,6 +51,20 @@ var dangerousShell = regexp.MustCompile(
 
 func (Bash) HostAction() {}
 
+// BashApprovalArgs omits the model's label, which does not affect execution.
+func BashApprovalArgs(raw json.RawMessage) json.RawMessage {
+	var args bashArgs
+	if decodeArgs(raw, &args) != nil {
+		return raw
+	}
+	args.Description = ""
+	if args.WorkDir == "" {
+		args.WorkDir = "."
+	}
+	data, _ := json.Marshal(args)
+	return data
+}
+
 // Preview shows the exact command, rather than trusting its model-authored
 // description as the basis for approval.
 func (Bash) Preview(env Env, raw json.RawMessage) (string, error) {
@@ -68,6 +82,9 @@ func (Bash) Preview(env Env, raw json.RawMessage) (string, error) {
 	}
 	if real := resolveExisting(dir); real != dir {
 		dir += " (resolves to " + real + ")"
+	}
+	if env.ProjectShell != nil {
+		program += " (project write sandbox)"
 	}
 	return fmt.Sprintf("Working directory: %s\nShell: %s\n%s", dir, program, args.Command), nil
 }

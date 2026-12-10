@@ -85,8 +85,8 @@ func ToolPath(env Env, abs string) bool {
 // such as keyrings under ~/.local, stays protected.
 func ProtectedForReading(env Env, abs string) string {
 	protected := ProtectedPath(env, abs)
-	if protected == "" {
-		return ""
+	if protected == "" || (runtime.GOOS == "linux" && protected == "/proc") {
+		return protected
 	}
 	real := resolveExisting(abs)
 	for _, path := range []string{abs, real} {

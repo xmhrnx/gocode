@@ -18,9 +18,9 @@ type ObservationalHostCalls interface {
 	ObservationalHostCall(json.RawMessage) bool
 }
 
-// ReviewOnce keeps external actions and high-impact edits from inheriting
-// standing permission. Shell approvals may instead be scoped to an exact call.
-func ReviewOnce(tool Tool, env Env, args json.RawMessage) string {
+// ReviewHostAction keeps external actions from inheriting standing permission.
+// Shell launches are classified separately by the agent.
+func ReviewHostAction(tool Tool, args json.RawMessage) string {
 	if _, host := tool.(HostAction); host {
 		if _, shell := tool.(Bash); !shell {
 			passive, bounded := tool.(ObservationalHostCalls)
@@ -29,6 +29,11 @@ func ReviewOnce(tool Tool, env Env, args json.RawMessage) string {
 			}
 		}
 	}
+	return ""
+}
+
+// ReviewFileChange previews broad edits in modes that opt into file review.
+func ReviewFileChange(tool Tool, env Env, args json.RawMessage) string {
 	switch tool.(type) {
 	case WriteFile, DownloadFile:
 		for _, path := range CallPaths(tool, env, args) {

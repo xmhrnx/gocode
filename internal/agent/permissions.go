@@ -29,7 +29,8 @@ const (
 	// ModeAutoEdit also allows file edits in the project folder without
 	// asking.
 	ModeAutoEdit Mode = "auto-edit"
-	// ModeFullAccess allows routine tools, still honoring hard denials and reviews.
+	// ModeFullAccess is the Project mode (the legacy wire value is "full").
+	// It allows bounded workspace actions, not arbitrary host subprocesses.
 	ModeFullAccess Mode = "full"
 	// ModeReadOnly denies edits and commands: for exploring and planning.
 	ModeReadOnly Mode = "read-only"
@@ -43,9 +44,10 @@ type Verdict struct {
 	// Reason explains a denial.
 	Reason string
 	// Outside are the paths the call reaches outside the project folder.
-	Outside []string
-	Review  string
-	OneShot bool
+	Outside         []string
+	Review          string
+	OneShot         bool
+	NativeDownloads bool
 }
 
 // NewPermissions returns permissions using the policies from the settings.
@@ -87,11 +89,16 @@ func (p *Permissions) AllowAgain(tool tools.Tool, env tools.Env, args json.RawMe
 }
 
 func approvalKey(tool tools.Tool, env tools.Env, args json.RawMessage) [32]byte {
+	var shellScope string
+	if bash, ok := tool.(tools.Bash); ok {
+		args = tools.BashApprovalArgs(args)
+		shellScope, _ = bash.Preview(env, args)
+	}
 	var compact bytes.Buffer
 	if json.Compact(&compact, args) != nil {
 		compact.Write(args)
 	}
-	key, _ := json.Marshal([]string{tool.Spec().Name, env.WorkDir, env.Shell, compact.String()})
+	key, _ := json.Marshal([]string{tool.Spec().Name, env.WorkDir, env.Shell, shellScope, compact.String()})
 	return sha256.Sum256(key)
 }
 
@@ -130,19 +137,44 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 	if p == nil {
 		return Verdict{Policy: settings.PolicyDeny, Reason: "No tool permission policy is configured."}
 	}
-	review := tools.ReviewOnce(tool, env, args)
+	p.mu.Lock()
+	mode, reason := p.mode, p.denied(tool)
+	p.mu.Unlock()
+	if reason != "" {
+		return Verdict{Policy: settings.PolicyDeny, Reason: reason, Outside: outside}
+	}
+	// In Project mode, native file tools already enforce the workspace
+	// boundary at execution. Replacing a file doesn't widen that boundary.
+	review := tools.ReviewHostAction(tool, args)
+	if review == "" && mode != ModeFullAccess {
+		review = tools.ReviewFileChange(tool, env, args)
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.mode != mode {
+		return Verdict{Policy: settings.PolicyDeny, Reason: "The permission mode changed. Reissue the call under the current mode."}
+	}
 	if reason := p.denied(tool); reason != "" {
 		return Verdict{Policy: settings.PolicyDeny, Reason: reason, Outside: outside}
 	}
-	v := Verdict{Policy: settings.PolicyAsk, Outside: outside}
+	_, download := tool.(tools.DownloadFile)
+	v := Verdict{Policy: settings.PolicyAsk, Outside: outside, NativeDownloads: download && mode == ModeFullAccess}
 	if review != "" {
 		v.Review, v.OneShot = review, true
 		return v
 	}
 	if _, shell := tool.(tools.Bash); shell {
-		v.Review = "This shell command has your account's permissions. GoCode does not sandbox its subprocesses."
+		if env.ProjectShell != nil {
+			v.Review = "This shell command runs with filesystem writes confined to the project and private tool scratch."
+			if p.mode == ModeFullAccess || p.policies[tools.AccessExecute] == settings.PolicyAllow || p.alwaysAllowed[approvalKey(tool, env, args)] {
+				v.Policy = settings.PolicyAllow
+			}
+			return v
+		}
+		if p.policies[tools.AccessNetwork] == settings.PolicyDeny {
+			return Verdict{Policy: settings.PolicyDeny, Reason: "A host shell cannot enforce the Network denial. Use dedicated tools instead."}
+		}
+		v.Review = "A project write sandbox isn't available for this call. It runs with your account's permissions."
 		if p.alwaysAllowed[approvalKey(tool, env, args)] {
 			v.Policy = settings.PolicyAllow
 		}
@@ -152,7 +184,7 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 		v.Policy = settings.PolicyAllow
 		return v
 	}
-	if len(outside) != 0 {
+	if len(outside) != 0 && !(p.mode == ModeFullAccess && tool.Access() == tools.AccessRead) {
 		v.Review = "This reads outside the project. Review the listed paths before proceeding."
 		return v
 	}
@@ -181,6 +213,14 @@ func (p *Permissions) denied(tool tools.Tool) string {
 	if p.mode == ModeReadOnly {
 		if _, host := tool.(tools.HostAction); host {
 			return "This action may change state and is disabled in Read only mode."
+		}
+	}
+	if _, shell := tool.(tools.Bash); shell {
+		if p.policies[tools.AccessWrite] == settings.PolicyDeny {
+			return "Shell commands can write files and are disabled while Write is set to Never allow."
+		}
+		if p.policies[tools.AccessRead] == settings.PolicyDeny {
+			return "Shell commands can read files and are disabled while Read is set to Never allow."
 		}
 	}
 	for _, access := range tools.Accesses(tool) {

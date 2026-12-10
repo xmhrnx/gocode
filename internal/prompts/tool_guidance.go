@@ -35,7 +35,7 @@ func ToolGuidance(specs []llm.ToolSpec) string {
 		rules = append(rules, "Use `git_inspect` to check repository status and diffs without running a shell.")
 	}
 	if names["bash"] {
-		rules = append(rules, "Use `bash` for builds, tests, dev servers, scaffolders, generators and formatters. Read the project's manifest or docs for the actual commands and route. Start the app and check that it's ready before testing the user flow. Commands are non-interactive. Prefer dedicated file tools for hand-written edits.")
+		rules = append(rules, "Use `bash` for builds, tests, dev servers, scaffolders, generators and formatters. Read the project's manifest or docs for the actual commands and route. Use dedicated read, edit and Git inspection tools for routine work. Group related build and verification steps in one command when they can be reviewed together. Start the app and check that it's ready before testing the user flow. Commands are non-interactive.")
 	}
 	if names["todo_write"] {
 		rules = append(rules, "For substantial work, use `todo_write` to track implementation and verification if a short plan helps.")

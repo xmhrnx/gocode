@@ -25,7 +25,7 @@ func commandArgs(command string) json.RawMessage {
 	return raw
 }
 
-func TestFewerPromptsReviewsOutsideReadsAndChangesOnlyTheProject(t *testing.T) {
+func TestProjectModeAllowsUnprotectedReadsAndChangesOnlyTheProject(t *testing.T) {
 	env := permissionEnv(t)
 	perms := NewPermissions(ModeFullAccess, settings.Default().Agent)
 	outside := filepath.Join(filepath.Dir(env.WorkDir), "other", "x.go")
@@ -40,7 +40,7 @@ func TestFewerPromptsReviewsOutsideReadsAndChangesOnlyTheProject(t *testing.T) {
 			t.Errorf("%s: %+v", name, v)
 		}
 	}
-	if v := perms.Check(tools.ReadFile{}, env, pathArgs(outside)); v.Policy != settings.PolicyAsk || len(v.Outside) == 0 {
+	if v := perms.Check(tools.ReadFile{}, env, pathArgs(outside)); v.Policy != settings.PolicyAllow || len(v.Outside) == 0 {
 		t.Errorf("outside read: %+v", v)
 	}
 	denied := map[string]struct {

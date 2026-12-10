@@ -22,15 +22,15 @@ var policies = []option[settings.Policy]{
 func permissionEntries(s *core.Services) []entry {
 	a := &s.Settings.Agent
 	entries := []entry{
-		{title: "Reading files", description: "Reading, listing and searching files in the project.",
+		{title: "Reading files", description: "Reading, listing and searching files. Project mode can read unprotected files without a separate prompt.",
 			keywords: "read permission access", control: choice(s, &a.ReadPolicy, policies)},
-		{title: "Changing files", description: "Controls routine edits inside the project. Full replacements and edits that clear an existing file still require review.",
+		{title: "Changing files", description: "Native file tools only write inside the project. Project mode includes whole-file replacements. Never allow also disables the shell.",
 			keywords: "write edit permission access", control: choice(s, &a.WritePolicy, policies)},
-		{title: "Running commands", description: "Can block shell commands and external tools entirely. Otherwise shell commands still need review unless you already approved the exact call in this chat.",
+		{title: "Running commands", description: "Project mode runs commands without asking only when Linux Bubblewrap can restrict filesystem writes. Host shell commands still need review unless you already approved the exact call.",
 			keywords: "bash shell execute permission access", control: choice(s, &a.ExecutePolicy, policies)},
 		{title: "Network access", description: "Fetching pages, searching, downloading and inspecting shared browser tabs. Browser actions that can change state still require review.",
 			keywords: "web fetch network internet permission", control: choice(s, &a.NetworkPolicy, policies)},
-		{title: "Protected paths", description: "One file or folder per line. GoCode denies tool calls that name a protected path unless an exception applies. This does not sandbox an approved shell command. ~ is your home folder.",
+		{title: "Protected paths", description: "One file or folder per line. GoCode blocks native access to protected paths except configured exceptions. An approved host shell is not sandboxed. ~ is your home folder.",
 			keywords: "protected blocked forbidden paths folders private system files secrets keys deny", wide: true,
 			control: pathListEditor(s, &a.ProtectedPaths, tools.DefaultProtectedPaths())},
 		{title: "Allowed paths", description: "One read exception per line. GoCode's own skills and plugins are included by default. These reads follow the Read policy without a separate outside-project review. Native tools cannot write outside the project.",

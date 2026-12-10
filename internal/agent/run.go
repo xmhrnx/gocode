@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"gocode/internal/llm"
+	"gocode/internal/projectexec"
 	"gocode/internal/tools"
 )
 
@@ -32,6 +33,14 @@ type runner struct {
 // returned with ctx's error, and every tool call left has a result, so
 // the conversation stays valid for the next request.
 func Run(ctx context.Context, cfg Config, history []llm.Message, emit func(Event)) ([]llm.Message, error) {
+	if cfg.Env.ProjectShell == nil && cfg.Tools != nil && cfg.Permissions != nil && cfg.Permissions.Mode() == ModeFullAccess {
+		if tool, ok := cfg.Tools.Lookup("bash"); ok && cfg.Permissions.Offers(tool) && (cfg.ToolEnabled == nil || cfg.ToolEnabled(tool)) {
+			cfg.Env.ProjectShell = projectexec.Prepare(ctx, cfg.Env.WorkDir, cfg.Env.Protected)
+			if cfg.Env.ProjectShell != nil {
+				defer cfg.Env.ProjectShell.Close()
+			}
+		}
+	}
 	if cfg.Subagents && cfg.Tools != nil {
 		cfg.Tools = cfg.Tools.With(taskTool{parent: cfg})
 	}

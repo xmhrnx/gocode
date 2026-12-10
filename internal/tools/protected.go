@@ -52,10 +52,15 @@ func ExpandPaths(paths []string) []string {
 // doesn't keep the agent out of the project itself. Symbolic links are
 // followed, so a link in the project can't lead into a protected folder.
 func ProtectedPath(env Env, abs string) string {
-	if len(env.Protected) == 0 {
+	if len(env.Protected) == 0 && runtime.GOOS != "linux" {
 		return ""
 	}
 	real := resolveExisting(abs)
+	// The host process tree may expose credentials through environ, mem or
+	// file-descriptor links. Keep ordinary project mode reads out of it.
+	if runtime.GOOS == "linux" && (Within(abs, "/proc") || Within(real, "/proc")) {
+		return "/proc"
+	}
 	if AllowedPath(env, abs) {
 		return ""
 	}

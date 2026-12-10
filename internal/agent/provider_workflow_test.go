@@ -54,9 +54,14 @@ func TestWorkflowRecoversTruncatedWriteAndChecksResult(t *testing.T) {
 				if last.Role != "tool" || last.ToolCallID != "write" {
 					t.Fatalf("missing write result: %+v", last)
 				}
-				data = `{"choices":[{"finish_reason":"tool_calls","delta":{"tool_calls":[{"id":"check","function":{"name":"read_file","arguments":"{\"path\":\"index.html\"}"}}]}}]}`
+				data = `{"choices":[{"finish_reason":"tool_calls","delta":{"tool_calls":[{"id":"replace","function":{"name":"write_file","arguments":"{\"path\":\"index.html\",\"content\":\"<h1>Project dashboard</h1><p>Overview</p>\"}"}}]}}]}`
 			case 4:
-				if last.ToolCallID != "check" || !strings.Contains(last.Content, page) {
+				if last.ToolCallID != "replace" || !strings.Contains(last.Content, "Overwrote") {
+					t.Fatalf("in-project replacement did not complete automatically: %+v", last)
+				}
+				data = `{"choices":[{"finish_reason":"tool_calls","delta":{"tool_calls":[{"id":"check","function":{"name":"read_file","arguments":"{\"path\":\"index.html\"}"}}]}}]}`
+			case 5:
+				if last.ToolCallID != "check" || !strings.Contains(last.Content, page+"<p>Overview</p>") {
 					t.Fatalf("wrong verification output: %+v", last)
 				}
 				data = `{"choices":[{"finish_reason":"stop","delta":{"content":"Built and checked the dashboard."}}]}`
@@ -73,10 +78,10 @@ func TestWorkflowRecoversTruncatedWriteAndChecksResult(t *testing.T) {
 	msgs, err := Run(t.Context(), cfg, []llm.Message{
 		{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart("Build a dashboard with a heading.")}},
 	}, func(Event) {})
-	if err != nil || step != 4 || len(msgs) == 0 || msgs[len(msgs)-1].Text() != "Built and checked the dashboard." {
+	if err != nil || step != 5 || len(msgs) == 0 || msgs[len(msgs)-1].Text() != "Built and checked the dashboard." {
 		t.Fatalf("step=%d err=%v msgs=%+v", step, err, msgs)
 	}
-	if actual, err := os.ReadFile(path); err != nil || string(actual) != page {
+	if actual, err := os.ReadFile(path); err != nil || string(actual) != page+"<p>Overview</p>" {
 		t.Fatalf("page=%q err=%v", actual, err)
 	}
 }

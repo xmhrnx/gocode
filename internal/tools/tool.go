@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"gocode/internal/llm"
+	"gocode/internal/projectexec"
 )
 
 // Access classifies what a tool can do, which decides whether it needs the
@@ -46,6 +47,12 @@ type Env struct {
 	Tools []string
 	// Shell is the program used to run commands, e.g. "/bin/bash".
 	Shell string
+	// ProjectShell confines shell writes when a kernel backend is usable.
+	ProjectShell *projectexec.Sandbox
+	// NoShellNetwork starts confined shell commands in a private network namespace.
+	NoShellNetwork bool
+	// NativeDownloads keeps downloads in GoCode instead of invoking another app.
+	NativeDownloads bool
 	// CommandTimeoutSeconds bounds a command's run time.
 	CommandTimeoutSeconds int
 	// MaxOutputBytes bounds what a tool returns to the model.

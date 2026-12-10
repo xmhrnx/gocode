@@ -99,8 +99,16 @@ func (Bash) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 		return Errorf("cannot prepare the command: %v", err)
 	}
 	defer cleanup()
-	cmd := exec.CommandContext(runCtx, program, scriptArgs...)
-	cmd.Dir = dir
+	var cmd *exec.Cmd
+	if env.ProjectShell != nil {
+		cmd, err = env.ProjectShell.Command(runCtx, dir, program, scriptArgs, env.NoShellNetwork)
+		if err != nil {
+			return Errorf("cannot prepare the confined shell: %v", err)
+		}
+	} else {
+		cmd = exec.CommandContext(runCtx, program, scriptArgs...)
+		cmd.Dir = dir
+	}
 	cmd.Stdout, cmd.Stderr = output, output
 	if env.Progress != nil {
 		both := io.MultiWriter(output, newProgressScanner(env))

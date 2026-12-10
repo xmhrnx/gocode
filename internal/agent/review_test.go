@@ -8,6 +8,7 @@ import (
 
 	"gocode/internal/browser"
 	"gocode/internal/llm"
+	"gocode/internal/projectexec"
 	"gocode/internal/settings"
 	"gocode/internal/tools"
 )
@@ -27,6 +28,9 @@ func TestShellApprovalShowsAndRemembersOnlyTheExactCall(t *testing.T) {
 	if got := p.Check(tools.Bash{}, env, other); got.Policy != settings.PolicyAsk {
 		t.Fatalf("approval leaked to another command: %+v", got)
 	}
+	if got := p.Check(tools.Bash{}, env, []byte(`{"description":"Read the Go version","workdir":".","command":"go version"}`)); got.Policy != settings.PolicyAllow {
+		t.Fatalf("changing only the label should not require approval: %+v", got)
+	}
 	otherEnv := env
 	otherEnv.WorkDir = t.TempDir()
 	if got := p.Check(tools.Bash{}, otherEnv, approved); got.Policy != settings.PolicyAsk {
@@ -40,7 +44,7 @@ func TestShellApprovalShowsAndRemembersOnlyTheExactCall(t *testing.T) {
 		p.SetMode(ModeReadOnly)
 		return PermissionAnswer{Decision: DecisionAllowAlways}
 	}}
-	_, ok := authorize(t.Context(), cfg, tool, llm.ToolCall{Name: "bash", Arguments: other}, "A model-generated summary", 1)
+	_, ok, _ := authorize(t.Context(), cfg, tool, llm.ToolCall{Name: "bash", Arguments: other}, "A model-generated summary", 1)
 	if ok {
 		t.Fatal("tool was approved after permissions changed")
 	}
@@ -79,8 +83,12 @@ func TestExplicitDenyAndRiskyReviewsWinInEveryMode(t *testing.T) {
 		}
 		cfg.WritePolicy = settings.PolicyAllow
 		perms.SetPolicies(cfg)
-		if v := perms.Check(tools.WriteFile{}, env, pathArgs("app.txt")); v.Policy != settings.PolicyAsk || !v.OneShot {
+		v := perms.Check(tools.WriteFile{}, env, pathArgs("app.txt"))
+		if mode != ModeFullAccess && (v.Policy != settings.PolicyAsk || !v.OneShot) {
 			t.Fatalf("%s: replacing an existing file must be reviewed: %+v", mode, v)
+		}
+		if mode == ModeFullAccess && v.Policy != settings.PolicyAllow {
+			t.Fatalf("project mode prompted for a native in-project replacement: %+v", v)
 		}
 		for _, command := range []string{"rm -rf build", "git reset --hard HEAD", "git clean -fd", "git push --force origin main", "sudo true"} {
 			if v := perms.Check(tools.Bash{}, env, commandArgs(command)); v.Policy != settings.PolicyDeny {
@@ -95,6 +103,31 @@ func TestExplicitDenyAndRiskyReviewsWinInEveryMode(t *testing.T) {
 	if v := perms.Check(tools.ReadFile{}, env, pathArgs(filepath.Join(filepath.Dir(env.WorkDir), "other.txt"))); v.Policy != settings.PolicyAsk ||
 		!strings.Contains(v.Review, "outside") {
 		t.Fatalf("unconfigured outside read was not reviewed: %+v", v)
+	}
+}
+
+func TestProjectShellOnlyAutoRunsWithConfinement(t *testing.T) {
+	cfg := settings.Default().Agent
+	p := NewPermissions(ModeFullAccess, cfg)
+	tool := tools.Bash{}
+	env := tools.Env{WorkDir: t.TempDir()}
+	call := commandArgs("go test ./...")
+	if got := p.Check(tool, env, call); got.Policy != settings.PolicyAsk {
+		t.Fatalf("unconfined shell skipped review: %+v", got)
+	}
+	env.ProjectShell = new(projectexec.Sandbox) // policy test only; never launch this handle
+	if got := p.Check(tool, env, call); got.Policy != settings.PolicyAllow {
+		t.Fatalf("confined shell prompted: %+v", got)
+	}
+	p.SetMode(ModeAsk)
+	if got := p.Check(tool, env, call); got.Policy != settings.PolicyAsk {
+		t.Fatalf("Ask mode lost shell review: %+v", got)
+	}
+	p.SetMode(ModeFullAccess)
+	cfg.WritePolicy = settings.PolicyDeny
+	p.SetPolicies(cfg)
+	if got := p.Check(tool, env, call); got.Policy != settings.PolicyDeny {
+		t.Fatalf("confined shell bypassed Write denial: %+v", got)
 	}
 }
 

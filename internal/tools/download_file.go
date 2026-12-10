@@ -91,7 +91,7 @@ func (t DownloadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Res
 	if err != nil {
 		return Errorf("%v", err)
 	}
-	if t.Via != nil {
+	if t.Via != nil && !env.NativeDownloads {
 		staging, err := os.MkdirTemp("", "gocode-download-")
 		if err != nil {
 			return Errorf("prepare download staging: %v", err)

@@ -5,11 +5,14 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"gocode/internal/projectexec"
 )
 
 func TestBash(t *testing.T) {
@@ -81,5 +84,16 @@ func TestBashRunsInProjectSubdirectory(t *testing.T) {
 	paths := (Bash{}).Paths(env, raw)
 	if !slices.Contains(paths, filepath.Join(env.WorkDir, "marker.txt")) {
 		t.Fatalf("relative arguments were not checked from the requested workdir: %v", paths)
+	}
+}
+
+func TestConfinedShellDoesNotFallBackToHostWhenSetupFails(t *testing.T) {
+	env := Env{WorkDir: t.TempDir(), Shell: "/bin/sh", ProjectShell: new(projectexec.Sandbox)}
+	res := runTool(t, Bash{}, env, bashArgs{Command: "printf host > marker"})
+	if !res.IsError || !strings.Contains(res.Output, "confined shell") {
+		t.Fatalf("expected setup refusal: %+v", res)
+	}
+	if _, err := os.Stat(filepath.Join(env.WorkDir, "marker")); !os.IsNotExist(err) {
+		t.Fatalf("a failed sandbox must not run the command on the host: %v", err)
 	}
 }
