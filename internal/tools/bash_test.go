@@ -5,6 +5,8 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -65,5 +67,19 @@ func TestBashTruncatesKeepingTail(t *testing.T) {
 	res := runTool(t, Bash{}, env, bashArgs{Command: "seq 1 1000; echo FINAL"})
 	if !strings.HasPrefix(res.Output, "1\n2\n") || !strings.HasSuffix(res.Output, "FINAL\n") || !strings.Contains(res.Output, "[truncated:") {
 		t.Errorf("got %q", res.Output)
+	}
+}
+
+func TestBashRunsInProjectSubdirectory(t *testing.T) {
+	env := newTestEnv(t, map[string]string{"component/marker.txt": "subdirectory\n"})
+	env.Shell = "/bin/sh"
+	res := runTool(t, Bash{}, env, bashArgs{Command: "cat marker.txt", WorkDir: "component"})
+	if res.IsError || res.Output != "subdirectory\n" {
+		t.Fatalf("subdirectory command failed: %+v", res)
+	}
+	raw, _ := json.Marshal(bashArgs{Command: "cat ../marker.txt", WorkDir: "component"})
+	paths := (Bash{}).Paths(env, raw)
+	if !slices.Contains(paths, filepath.Join(env.WorkDir, "marker.txt")) {
+		t.Fatalf("relative arguments were not checked from the requested workdir: %v", paths)
 	}
 }

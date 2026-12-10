@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"gocode/internal/llm"
 	"gocode/internal/settings"
@@ -59,6 +60,7 @@ func runToolCall(ctx context.Context, cfg Config, call llm.ToolCall, repeats int
 func authorize(ctx context.Context, cfg Config, tool tools.Tool, call llm.ToolCall, summary string, repeats int) (tools.Result, bool) {
 	verdict := cfg.Permissions.Check(tool, cfg.Env, call.Arguments)
 	if repeats >= repeatLimit && verdict.Policy == settings.PolicyAllow {
+		verdict.OneShot = true
 		verdict.Policy = settings.PolicyAsk // a call stuck in a loop is worth a look, even when allowed
 		summary = fmt.Sprintf("Repeated %d times in a row: %s", repeats, summary)
 	}
@@ -68,17 +70,35 @@ func authorize(ctx context.Context, cfg Config, tool tools.Tool, call llm.ToolCa
 	case settings.PolicyDeny:
 		return tools.Errorf("%s", verdict.Reason), false
 	}
+	if cfg.Ask == nil {
+		return tools.Errorf("This action requires user approval."), false
+	}
+	detail := preview(tool, cfg.Env, call)
+	if detail == "" {
+		detail = string(call.Arguments)
+	}
 	answer := cfg.Ask(ctx, PermissionRequest{
-		Call: call, Access: tool.Access(), Summary: summary, Preview: preview(tool, cfg.Env, call),
-		Outside: verdict.Outside,
+		Call: call, Access: tool.Access(), Summary: summary, Preview: detail,
+		Outside: verdict.Outside, Review: verdict.Review, OneShot: verdict.OneShot,
 	})
-	switch {
-	case ctx.Err() != nil:
+	if ctx.Err() != nil {
 		return tools.Result{Output: cancelledOutput, IsError: true}, false
-	case answer.Decision == DecisionAllowAlways:
-		cfg.Permissions.AllowAlways(call.Name)
-		return tools.Result{}, true
-	case answer.Decision == DecisionAllow:
+	}
+	if answer.Decision == DecisionAllow || answer.Decision == DecisionAllowAlways {
+		checked := cfg.Permissions.Check(tool, cfg.Env, call.Arguments)
+		if checked.Policy == settings.PolicyDeny {
+			return tools.Errorf("%s", checked.Reason), false
+		}
+		nextDetail := preview(tool, cfg.Env, call)
+		if nextDetail == "" {
+			nextDetail = string(call.Arguments)
+		}
+		if nextDetail != detail || checked.Review != verdict.Review || !slices.Equal(checked.Outside, verdict.Outside) {
+			return tools.Errorf("The action or its target changed while awaiting approval. Review it again."), false
+		}
+		if answer.Decision == DecisionAllowAlways && !verdict.OneShot && !checked.OneShot {
+			cfg.Permissions.AllowAgain(tool, cfg.Env, call.Arguments)
+		}
 		return tools.Result{}, true
 	}
 	output := "The user denied this tool call."

@@ -20,7 +20,9 @@ type ModelStatus struct {
 
 	// fetch counts the refreshes started, so an older one finishing late
 	// doesn't overwrite the list a newer one brought.
-	fetch int
+	fetch   int
+	baseURL string // endpoint that supplied Models
+	style   providers.Style
 }
 
 // ModelStore fetches and caches the model lists of providers. It is safe
@@ -76,6 +78,20 @@ func (s *ModelStore) Models(def providers.Definition) []llm.ModelInfo {
 	return models
 }
 
+// Rates returns live pricing only when it came from the same endpoint.
+// Use an exact catalog match when the model list has no prices.
+func (s *ModelStore) Rates(def providers.Definition, model string) *llm.TokenRates {
+	status := s.Status(def.ID)
+	if status.baseURL == def.BaseURL && status.style == def.Style {
+		for _, m := range status.Models {
+			if m.ID == model && m.Rates != nil {
+				return m.Rates
+			}
+		}
+	}
+	return providers.Pricing(def, model)
+}
+
 // Refresh fetches the provider's model list in the background.
 func (s *ModelStore) Refresh(def providers.Definition) {
 	var fetch int
@@ -91,6 +107,7 @@ func (s *ModelStore) Refresh(def providers.Definition) {
 			st.Loading, st.Err = false, err
 			if err == nil {
 				st.Models = models
+				st.baseURL, st.style = def.BaseURL, def.Style
 			}
 		})
 	}()

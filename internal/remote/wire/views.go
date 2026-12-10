@@ -76,10 +76,16 @@ const (
 	StateFailed  = "failed"
 )
 
+// MaxPermissionDetailBytes bounds the full review copied to a phone.
+const MaxPermissionDetailBytes = 24 << 10
+
 // Permission is a tool call waiting for the user's approval.
 type Permission struct {
 	Tool    string `json:"tool"`
 	Summary string `json:"summary"`
 	// Detail is the command, the diff or the arguments.
-	Detail string `json:"detail,omitempty"`
+	Detail      string `json:"detail,omitempty"`
+	OneShot     bool   `json:"one_shot,omitempty"`
+	Review      string `json:"review,omitempty"`
+	DesktopOnly bool   `json:"desktop_only,omitempty"`
 }

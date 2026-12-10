@@ -43,6 +43,7 @@ func (h *header) Layout(gtx giode.Context) giode.Dimensions {
 		contextLabel(h.tab),
 		h.share,
 		usageLabel(h.tab),
+		costLabel(h.tab),
 		h.compact,
 	).Layout(gtx)
 }

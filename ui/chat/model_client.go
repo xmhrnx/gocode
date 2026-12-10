@@ -15,12 +15,18 @@ import (
 func (c *ChatTab) modelClient(def providers.Definition) func(context.Context) (llm.Client, error) {
 	active := plugins.Active(c.services.Settings.Plugins)
 	keys, httpClient, manager := c.services.Keys, c.services.HTTP, c.services.Plugins
+	routed := plugins.RouteProvider(def, active)
+	meter := c.costMeter(routed, c.model.Model, false)
 	return func(ctx context.Context) (llm.Client, error) {
 		if manager != nil {
 			if err := manager.Ensure(ctx, active); err != nil {
 				return nil, err
 			}
 		}
-		return catalog.NewClient(plugins.RouteProvider(def, active), keys, httpClient)
+		client, err := catalog.NewClient(routed, keys, httpClient)
+		if err != nil {
+			return nil, err
+		}
+		return meter(client), nil
 	}
 }

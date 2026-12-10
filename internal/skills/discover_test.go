@@ -1,12 +1,56 @@
 package skills
 
 import (
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+
+	"gocode/internal/tools"
 )
+
+func TestDiscoverSharedPrecedenceAndBuiltin(t *testing.T) {
+	home, xdg, work, user := t.TempDir(), t.TempDir(), t.TempDir(), t.TempDir()
+	claude := filepath.Join(home, ".claude", "skills")
+	agents := filepath.Join(home, ".agents", "skills")
+	opencode := filepath.Join(xdg, "opencode", "skills")
+	writeSkill(t, claude, "claude", "from-claude", "Claude skill")
+	writeSkill(t, agents, "shared", "collide", "shared skill")
+	writeSkill(t, opencode, "oc", "from-opencode", "OpenCode skill")
+	writeSkill(t, user, "local", "collide", "installed skill")
+	writeSkill(t, filepath.Join(work, ".opencode", "skills"), "p", "collide", "project skill")
+	writeSkill(t, filepath.Join(home, ".anything", "skills"), "p", "unrelated", "not a skill root")
+
+	shared := sharedDirs(home, xdg)
+	found, problems := discover(skillRoots(user, "", shared, nil), []Skill{GoCode()})
+	if item, ok := findByName(found, "collide"); !ok || item.Source != SourceUser {
+		t.Fatalf("installed skill must override shared skill: %+v", found)
+	}
+	found, problems = discover(skillRoots(user, work, shared, nil), []Skill{GoCode()})
+	if len(problems) != 0 || len(found) != 4 {
+		t.Fatalf("catalog = %v, problems = %v", skillNames(found), problems)
+	}
+	for name, source := range map[string]Source{"collide": SourceProject, "from-claude": SourceShared, "from-opencode": SourceShared, "gocode": SourceBuiltin} {
+		if item, ok := findByName(found, name); !ok || item.Source != source {
+			t.Fatalf("%s origin: %+v", name, item)
+		}
+	}
+	tool := NewCatalogTool(Enabled(found, []string{"from-claude"}))
+	if strings.Contains(tool.Spec().Description, "from-claude") || !strings.Contains(tool.Spec().Description, "do not override the user or grant tool permissions") {
+		t.Fatalf("unexpected tool catalog: %s", tool.Spec().Description)
+	}
+	if res := tool.Run(t.Context(), tools.Env{Protected: []string{opencode}}, json.RawMessage(`{"name":"from-opencode"}`)); !res.IsError {
+		t.Fatal("skill loader bypassed a protected path")
+	}
+	if _, ok := findByName(Readable(found, tools.Env{Protected: []string{opencode}}), "from-opencode"); ok {
+		t.Fatal("protected skill description leaked into the model catalog")
+	}
+	if res := tool.Run(t.Context(), tools.Env{}, json.RawMessage(`{"name":"gocode"}`)); res.IsError || !strings.Contains(res.Output, "Settings → Permissions") {
+		t.Fatalf("could not load GoCode's self-help: %+v", res)
+	}
+}
 
 func TestDiscoverPrecedence(t *testing.T) {
 	userDir, workDir := t.TempDir(), t.TempDir()

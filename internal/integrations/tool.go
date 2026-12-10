@@ -90,3 +90,5 @@ func (t OpenTool) allowed(id string) (App, bool) {
 	}
 	return App{}, false
 }
+
+func (OpenTool) HostAction() {}

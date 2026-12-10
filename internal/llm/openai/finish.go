@@ -1,6 +1,10 @@
 package openai
 
-import "gocode/internal/llm"
+import (
+	"encoding/json"
+
+	"gocode/internal/llm"
+)
 
 // chunkUsage is the token count sent in the last chunk when
 // stream_options.include_usage is set.
@@ -8,10 +12,14 @@ type chunkUsage struct {
 	PromptTokens        int `json:"prompt_tokens"`
 	CompletionTokens    int `json:"completion_tokens"`
 	PromptTokensDetails *struct {
-		CachedTokens int `json:"cached_tokens"`
+		CachedTokens     int `json:"cached_tokens"`
+		CacheWriteTokens int `json:"cache_write_tokens"`
 	} `json:"prompt_tokens_details"`
 	// PromptCacheHitTokens is DeepSeek's name for cached input.
-	PromptCacheHitTokens int `json:"prompt_cache_hit_tokens"`
+	PromptCacheHitTokens    int `json:"prompt_cache_hit_tokens"`
+	CacheCreatedInputTokens int `json:"cache_created_input_tokens"`
+	// OpenRouter and compatible servers may report actual charges in USD.
+	Cost json.RawMessage `json:"cost"`
 }
 
 // finish flushes buffered output once the stream has ended.
@@ -42,13 +50,17 @@ func (s *streamState) finish() error {
 // Anthropic counts them.
 func (u chunkUsage) toLLM() *llm.Usage {
 	cached := u.PromptCacheHitTokens
+	write := u.CacheCreatedInputTokens
 	if u.PromptTokensDetails != nil {
 		cached = max(cached, u.PromptTokensDetails.CachedTokens)
+		write = max(write, u.PromptTokensDetails.CacheWriteTokens)
 	}
 	return &llm.Usage{
-		InputTokens:     u.PromptTokens - cached,
-		OutputTokens:    u.CompletionTokens,
-		CacheReadTokens: cached,
+		InputTokens:      max(0, u.PromptTokens-cached-write),
+		OutputTokens:     u.CompletionTokens,
+		CacheReadTokens:  cached,
+		CacheWriteTokens: write,
+		CostUSD:          priceNumber(u.Cost, 1),
 	}
 }
 

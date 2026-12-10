@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"time"
 
@@ -19,6 +20,7 @@ type Bash struct{}
 
 type bashArgs struct {
 	Command        string `json:"command"`
+	WorkDir        string `json:"workdir"`
 	TimeoutSeconds int    `json:"timeout_seconds"`
 	Description    string `json:"description"`
 }
@@ -35,8 +37,8 @@ const (
 func (Bash) Spec() llm.ToolSpec {
 	return llm.ToolSpec{
 		Name: "bash",
-		Description: "Run a shell command in the project root and return its combined stdout and stderr, followed by \"exit code: N\" when it fails. " +
-			"Each call starts a fresh shell: `cd` and environment changes do not carry over, so chain steps with && instead. " +
+		Description: "Run a shell command in the project root or a specified project subdirectory and return its combined stdout and stderr, followed by \"exit code: N\" when it fails. " +
+			"Each call starts a fresh shell: `cd` and environment changes do not carry over. Use workdir to choose a project subdirectory. " +
 			"Stdin is closed, so interactive commands fail; pass non-interactive flags. Long output is truncated in the middle, keeping the start and the end. " +
 			"Commands are killed, with any processes they started, after the timeout. " +
 			"Prefer available dedicated file tools when reading and searching. " +
@@ -45,6 +47,7 @@ func (Bash) Spec() llm.ToolSpec {
   "type": "object",
   "properties": {
     "command": {"type": "string", "description": "The command line to run."},
+    "workdir": {"type": "string", "description": "Working directory inside the project, relative to its root. Defaults to the root."},
     "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 600, "description": "Kill the command after this many seconds. Defaults to 120."},
     "description": {"type": "string", "description": "What the command does in 5-10 words, shown to the user, e.g. \"Run the unit tests\"."}
   },
@@ -76,6 +79,13 @@ func (Bash) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	if args.Command == "" {
 		return Errorf("command is required")
 	}
+	dir, err := commandDir(env, args.WorkDir)
+	if err != nil {
+		return Errorf("%v", err)
+	}
+	if reason := BlockedCommand(Bash{}, raw); reason != "" {
+		return Errorf("%s", reason)
+	}
 	timeout := commandTimeout(env, args.TimeoutSeconds)
 	runCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -90,7 +100,7 @@ func (Bash) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	}
 	defer cleanup()
 	cmd := exec.CommandContext(runCtx, program, scriptArgs...)
-	cmd.Dir = env.WorkDir
+	cmd.Dir = dir
 	cmd.Stdout, cmd.Stderr = output, output
 	if env.Progress != nil {
 		both := io.MultiWriter(output, newProgressScanner(env))
@@ -137,4 +147,28 @@ func commandResult(runCtx, parent context.Context, output string, err error, tim
 		return Result{Output: output + fmt.Sprintf("\nexit code: %d", exitErr.ExitCode()), IsError: true}
 	}
 	return Errorf("cannot run command: %v", err)
+}
+
+func commandDir(env Env, requested string) (string, error) {
+	if env.WorkDir == "" {
+		return "", errors.New("open a project folder before running shell commands")
+	}
+	if requested == "" {
+		requested = "."
+	}
+	dir, err := resolveReadPath(env, requested)
+	if err != nil {
+		return "", err
+	}
+	if !InProject(env, dir) {
+		return "", errors.New("shell workdir must be inside the project")
+	}
+	info, err := os.Stat(dir)
+	if err != nil {
+		return "", fmt.Errorf("shell workdir: %w", err)
+	}
+	if !info.IsDir() {
+		return "", errors.New("shell workdir is not a directory")
+	}
+	return dir, nil
 }

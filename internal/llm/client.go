@@ -13,10 +13,11 @@ type Client interface {
 
 // ModelInfo describes one model.
 type ModelInfo struct {
-	ID              string `json:"id"`
-	Name            string `json:"name,omitempty"`
-	ContextWindow   int    `json:"context_window,omitempty"`
-	MaxOutputTokens int    `json:"max_output_tokens,omitempty"`
+	ID              string      `json:"id"`
+	Name            string      `json:"name,omitempty"`
+	ContextWindow   int         `json:"context_window,omitempty"`
+	MaxOutputTokens int         `json:"max_output_tokens,omitempty"`
+	Rates           *TokenRates `json:"rates,omitempty"`
 	// ImageInput is nil when the provider does not advertise input modalities.
 	ImageInput *bool `json:"image_input,omitempty"`
 	// Efforts are the reasoning effort levels the model takes, in the

@@ -20,7 +20,7 @@ func chatEntries(s *core.Services) []entry {
 			keywords: "thinking reasoning thoughts collapse fold expand", control: switchControl(s, &c.CollapseReasoning)},
 		{title: "Expand tool output", description: "Show each tool call's output or diff without clicking it.",
 			keywords: "tool output diff expand", control: switchControl(s, &c.ExpandToolOutput)},
-		{title: "Show token usage", description: "Show tokens sent and received, and the share served from cache.",
+		{title: "Show token usage and cost", description: "Show tokens, cache hits, and known model costs in the chat header. Est. uses listed token rates. A plus sign means some calls could not be priced.",
 			keywords: "tokens usage cost cache", control: switchControl(s, &c.ShowTokenUsage)},
 		{title: "Largest attachment (MB)", description: "Files and images above this size are refused.",
 			keywords: "attachment upload file image size limit", control: number(s, &c.MaxAttachmentMB, 1, 200)},

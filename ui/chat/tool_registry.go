@@ -54,7 +54,7 @@ func (c *ChatTab) skillLister() func() []skills.Skill {
 	pluginDirs := plugins.SkillDirs(plugins.Active(c.services.Settings.Plugins))
 	disabled := slices.Clone(c.services.Settings.Skills.Disabled)
 	return func() []skills.Skill {
-		found, _ := skills.Discover(userDir, workDir, pluginDirs...) // broken skills are shown in Settings → Skills
+		found, _ := skills.DiscoverLocal(userDir, workDir, pluginDirs...) // broken skills are shown in Settings → Skills
 		return skills.Enabled(found, disabled)
 	}
 }

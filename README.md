@@ -38,11 +38,11 @@ webview or JavaScript runtime inside. The UI is drawn straight to the GPU.
   (stdio) or reached at a URL (Streamable HTTP). Add them in Settings → MCP
   servers.
 - **Skills**: Agent Skills folders, each with a `SKILL.md`. Install them from a
-  folder, a `.zip`, a GitHub repository or a zip URL. Project skills in
-  `.gocode/skills` or `.claude/skills` are found too. The agent sees each
-  skill's name and description and loads the full skill with the `skill` tool.
+  folder, a `.zip`, a GitHub repository or a zip URL. GoCode discovers project
+  and shared local skills, and ships a `gocode` self-help skill. The agent sees
+  each skill's name and description and loads the full skill on demand.
 - **Tools**: `read_file`, `write_file`, `edit_file` (exact replacement with a
-  diff), `list_dir`, `glob`, `grep`, `bash` (with timeout and process-group
+  diff), `list_dir`, `glob`, `grep`, `git_inspect`, `bash` (with timeout and process-group
   kill), `web_fetch`, `web_search` and `todo_write`.
 - **Browser**: the `browser` tool drives your browser through the GoCode
   extension in `browser-extension/` (Chrome, Edge and other Chromium
@@ -55,10 +55,13 @@ webview or JavaScript runtime inside. The UI is drawn straight to the GPU.
   own SearXNG (Settings → Web search). Anthropic, Gemini 3 and OpenRouter
   models can use their provider's own search instead, and the MCP server
   form has presets for the Brave, Tavily and Exa MCP servers.
-- **Permissions**: an inline approval card for each tool call, showing the diff
-  for edits. It offers Allow, Always allow (for the session) and Deny with
-  feedback for the agent. Each chat has a mode: *Ask*, *Auto-accept edits*,
-  *Full access*, *Read-only (plan)* or *Chat only*.
+- **Permissions**: approval cards show the actual shell command or edit diff.
+  Reusable approvals apply to the exact call in the chat, not the whole tool.
+  Each chat can ask, auto-accept routine edits, use fewer prompts, plan in
+  read-only mode, or turn tools off. [Tool permissions and limits](docs/tool-permissions.md)
+- **Chat cost**: the upper-right header tracks model API spend for the chat.
+  It uses provider-reported charges when available, then published text-token
+  prices for estimates. A `+` marks a partial total. This is not an invoice.
 - **Providers**: 218 built-in, plus any custom endpoint. Settings → Providers
   groups them into labs, hosts, local servers and custom ones, and searches
   them all. Besides the ones below, 184 come from the models.dev directory
@@ -159,8 +162,13 @@ visitor's OS and CPU from the latest release.
 When **Follow project instructions** is on, GoCode loads root `AGENTS.md` (or
 `CLAUDE.md` as a fallback) and `.gocode/rules.md`. Successful file reads and
 directory listings can add instructions scoped to nested directories, subject
-to the existing read permissions. Set rules for all projects in **Settings → Prompts**. Project skills can live under
-`.agents/skills`, `.claude/skills`, or `.gocode/skills`.
+to the existing read permissions. Set rules for all projects in **Settings → Prompts**.
+Project skills can live under `.claude/skills`, `.agents/skills`,
+`.opencode/skills`, or `.gocode/skills`. Shared skills are also discovered in
+`~/.claude/skills`, `~/.agents/skills`, and `$XDG_CONFIG_HOME/opencode/skills`
+(default `~/.config/opencode/skills`). Project skills win same-name collisions
+with installed or shared skills, and `.gocode/skills` wins within the project.
+Discovery does not install plugins, run scripts, or change permissions.
 
 For a web app, connect the current GoCode browser extension. The agent can
 inspect the rendered page, run an interaction and recheck the result.

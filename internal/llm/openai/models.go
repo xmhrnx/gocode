@@ -15,14 +15,15 @@ import (
 // ({id, name, context_length}), vLLM (max_model_len), Groq
 // (context_window) and Ollama's native list ({name, model}).
 type modelEntry struct {
-	ID                  string `json:"id"`
-	Name                string `json:"name"`
-	Model               string `json:"model"`
-	ContextLength       int    `json:"context_length"`
-	ContextWindow       int    `json:"context_window"`
-	MaxModelLen         int    `json:"max_model_len"`
-	MaxOutputTokens     int    `json:"max_output_tokens"`
-	MaxCompletionTokens int    `json:"max_completion_tokens"`
+	ID                  string          `json:"id"`
+	Name                string          `json:"name"`
+	Model               string          `json:"model"`
+	ContextLength       int             `json:"context_length"`
+	ContextWindow       int             `json:"context_window"`
+	MaxModelLen         int             `json:"max_model_len"`
+	MaxOutputTokens     int             `json:"max_output_tokens"`
+	MaxCompletionTokens int             `json:"max_completion_tokens"`
+	Pricing             json.RawMessage `json:"pricing"`
 	TopProvider         struct {
 		MaxCompletionTokens int `json:"max_completion_tokens"`
 	} `json:"top_provider"`
@@ -75,7 +76,7 @@ func decodeModelEntries(raw json.RawMessage) ([]modelEntry, error) {
 
 func (e modelEntry) toLLM() llm.ModelInfo {
 	id := firstNonEmpty(e.ID, e.Model, e.Name)
-	info := llm.ModelInfo{ID: id, ContextWindow: max(e.ContextLength, e.ContextWindow, e.MaxModelLen)}
+	info := llm.ModelInfo{ID: id, ContextWindow: max(e.ContextLength, e.ContextWindow, e.MaxModelLen), Rates: tokenRates(e.Pricing)}
 	for _, limit := range []int{e.MaxOutputTokens, e.MaxCompletionTokens, e.TopProvider.MaxCompletionTokens} {
 		if limit > 0 && (info.MaxOutputTokens == 0 || limit < info.MaxOutputTokens) {
 			info.MaxOutputTokens = limit

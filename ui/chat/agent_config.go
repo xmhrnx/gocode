@@ -67,6 +67,7 @@ func (c *ChatTab) agentConfig() agent.Config {
 		mcpTools := c.services.MCP.Tools
 		bridge, browserEnabled := c.services.Browser, c.services.Settings.Browser.Enabled
 		listSkills := c.skillLister()
+		env := run.Env
 		browserSkill := !slices.Contains(c.services.Settings.Skills.Disabled, skills.BrowserVerificationName)
 		permissions := c.perms
 		run.LiveTools = func() []tools.Tool {
@@ -80,7 +81,7 @@ func (c *ChatTab) agentConfig() agent.Config {
 				}
 			}
 			if !slices.Contains(disabled, "skill") {
-				available := listSkills()
+				available := skills.Readable(listSkills(), env)
 				if inspect && browserSkill && !slices.ContainsFunc(available, func(skill skills.Skill) bool {
 					return skill.Name == skills.BrowserVerificationName
 				}) {

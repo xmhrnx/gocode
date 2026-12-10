@@ -31,7 +31,7 @@ type modeLabel struct {
 var modeOptions = []modeOption{
 	{agent.ModeAsk, "Ask before changes", "shield", true},
 	{agent.ModeAutoEdit, "Auto-accept edits", "file-pen-line", true},
-	{agent.ModeFullAccess, "Full access (changes in the project only)", "zap", true},
+	{agent.ModeFullAccess, "Fewer prompts (host commands reviewed)", "zap", true},
 	{agent.ModeReadOnly, "Read-only (plan)", "eye", true},
 	{agent.ModeChat, "Chat only, no tools", "message-square", false},
 }
@@ -68,14 +68,13 @@ func (m *modeMenu) Layout(gtx giode.Context) giode.Dimensions {
 	return giode.Stack(giode.Styles{}, m.trigger, m.menu).Layout(gtx)
 }
 
-// Layout draws the current mode. Full access is drawn in the warning
-// color, so it isn't left on unnoticed.
+// Layout draws the current mode. The least restrictive mode uses a warning color.
 func (l modeLabel) Layout(gtx giode.Context) giode.Dimensions {
 	option := l.menu.current()
 	label, color, background := option.label, theme.Muted, ""
 	switch option.mode {
 	case agent.ModeFullAccess:
-		label, color, background = "Full access", theme.Warning, theme.WarningSoft
+		label, color, background = "Fewer prompts", theme.Warning, theme.WarningSoft
 	}
 	if !option.tools {
 		color, background = theme.Muted, ""

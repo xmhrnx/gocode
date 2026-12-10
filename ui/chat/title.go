@@ -61,6 +61,7 @@ func (c *ChatTab) titleRequest(message string) func(context.Context) string {
 	}
 	system := prompts.Or(settings.Prompts.Title, prompts.DefaultTitle())
 	keys, httpClient := c.services.Keys, c.services.HTTP
+	meter := c.costMeter(def, ref.Model, true)
 	return func(ctx context.Context) string {
 		client, err := catalog.NewClient(def, keys, httpClient)
 		if err != nil {
@@ -70,7 +71,7 @@ func (c *ChatTab) titleRequest(message string) func(context.Context) string {
 		if def.SendReasoningEffort {
 			effort = "low" // reasoning models think less about a title
 		}
-		return requestTitle(ctx, client, llm.Request{Model: ref.Model, System: system, MaxTokens: titleMaxTokens,
+		return requestTitle(ctx, meter(client), llm.Request{Model: ref.Model, System: system, MaxTokens: titleMaxTokens,
 			ReasoningEffort: effort, Messages: []llm.Message{{Role: llm.RoleUser,
 				Parts: []llm.Part{llm.TextPart(truncateRunes(message, 2000))}}}})
 	}

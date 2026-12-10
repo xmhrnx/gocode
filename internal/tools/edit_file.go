@@ -74,7 +74,7 @@ func (EditFile) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	if err != nil {
 		return Errorf("%v", err)
 	}
-	if err := writeText(plan.abs, plan.after, plan.before.mode); err != nil {
+	if err := writeText(ctx, env, plan.abs, plan.after, plan.before); err != nil {
 		return Errorf("cannot write %s: %v", plan.abs, err)
 	}
 	name := displayPath(env, plan.abs)
@@ -94,11 +94,11 @@ func planEdit(env Env, raw json.RawMessage) (editPlan, error) {
 	if args.OldString == args.NewString {
 		return editPlan{}, errors.New("old_string and new_string are identical, so there is nothing to change")
 	}
-	abs, err := resolvePath(env, args.Path)
+	abs, err := resolveWritePath(env, args.Path)
 	if err != nil {
 		return editPlan{}, err
 	}
-	before, err := loadExisting(abs)
+	before, err := loadExisting(env, abs)
 	if err != nil {
 		return editPlan{}, err
 	}

@@ -37,7 +37,7 @@ func TestTodoWriteValidates(t *testing.T) {
 }
 
 func TestDefaultRegistry(t *testing.T) {
-	names := []string{"bash", "download_file", "edit_file", "glob", "grep", "list_dir", "read_file", "todo_write", "web_fetch", "write_file"}
+	names := []string{"bash", "download_file", "edit_file", "git_inspect", "glob", "grep", "list_dir", "read_file", "todo_write", "web_fetch", "write_file"}
 	specs := Default().Specs(nil)
 	if len(specs) != len(names) {
 		t.Fatalf("got %d tools", len(specs))

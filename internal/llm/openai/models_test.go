@@ -40,6 +40,22 @@ func TestListModelsShapes(t *testing.T) {
 	}
 }
 
+func TestCompatiblePricingAndCacheUsage(t *testing.T) {
+	body := `{"data":[{"id":"m","pricing":{"prompt":"0.000002","completion":0.000005,"input_cache_read":"0","input_cache_write":"unavailable"}}]}`
+	models, err := New(Options{BaseURL: serveJSON(t, 200, body).URL}).ListModels(t.Context())
+	if err != nil || len(models) != 1 || models[0].Rates == nil {
+		t.Fatalf("no rates returned: %+v, %v", models, err)
+	}
+	got := models[0].Rates
+	if got.Input != 2 || got.Output != 5 || got.CacheRead == nil || *got.CacheRead != 0 || got.CacheWrite != nil {
+		t.Fatalf("bad rate normalization: %+v", got)
+	}
+	usage := chunkUsage{PromptTokens: 100, PromptCacheHitTokens: 30, CacheCreatedInputTokens: 10, Cost: []byte(`"0.001"`)}.toLLM()
+	if usage.InputTokens != 60 || usage.CacheWriteTokens != 10 || usage.CostUSD == nil || *usage.CostUSD != .001 {
+		t.Fatalf("bad usage normalization: %+v", usage)
+	}
+}
+
 func TestHTTPErrorsBecomeAPIErrors(t *testing.T) {
 	server := serveJSON(t, 401, `{"error":{"message":"Incorrect API key provided","type":"invalid_request_error"}}`)
 	client := New(Options{BaseURL: server.URL})

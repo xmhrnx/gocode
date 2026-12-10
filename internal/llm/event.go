@@ -24,6 +24,8 @@ type Usage struct {
 	OutputTokens     int `json:"output_tokens"`
 	CacheReadTokens  int `json:"cache_read_tokens,omitempty"`
 	CacheWriteTokens int `json:"cache_write_tokens,omitempty"`
+	// CostUSD is the provider's reported charge, when supplied. Zero is valid.
+	CostUSD *float64 `json:"cost_usd,omitempty"`
 }
 
 const (

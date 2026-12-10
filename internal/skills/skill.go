@@ -23,7 +23,7 @@ type Skill struct {
 	Description string
 	// Dir is the absolute or caller-relative path of the skill folder.
 	Dir string
-	// Source is SourceUser or SourceProject.
+	// Source records where the skill was found.
 	Source Source
 	inline string // instructions supplied by GoCode rather than a file
 }
@@ -42,6 +42,10 @@ const (
 	SourceProject Source = "project"
 	// SourcePlugin is a skill a plugin adds.
 	SourcePlugin Source = "plugin"
+	// SourceShared is a local skill from another harness or shared directory.
+	SourceShared Source = "shared"
+	// SourceBuiltin is documentation or guidance shipped with GoCode.
+	SourceBuiltin Source = "built-in"
 )
 
 // SkillFile is the file that makes a folder a skill.

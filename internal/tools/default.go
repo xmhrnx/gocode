@@ -9,6 +9,7 @@ func Builtin() []Tool {
 		ListDir{},
 		Glob{},
 		Grep{},
+		GitInspect{},
 		Bash{},
 		WebFetch{},
 		DownloadFile{},

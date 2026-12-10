@@ -71,8 +71,8 @@ func TestManagerConnectsAndExposesTools(t *testing.T) {
 		t.Error("OnChange was not called")
 	}
 	echo := findTool(t, m, "mcp__fake__echo")
-	if echo.Access() != tools.AccessExecute || findTool(t, m, "mcp__fake__fail").Access() != tools.AccessRead {
-		t.Error("access does not follow readOnlyHint")
+	if echo.Access() != tools.AccessExecute || findTool(t, m, "mcp__fake__fail").Access() != tools.AccessExecute {
+		t.Error("MCP readOnlyHint must not bypass execution review")
 	}
 	result := echo.Run(context.Background(), tools.Env{}, json.RawMessage(`{"text":"hi"}`))
 	if result.IsError || !strings.HasPrefix(result.Output, "hi\n") {

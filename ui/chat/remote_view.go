@@ -108,7 +108,11 @@ func (src remoteSource) view(full bool) wire.ChatView {
 			if detail == "" {
 				detail = string(req.Call.Arguments)
 			}
-			view.Permission = &wire.Permission{Tool: req.Call.Name, Summary: req.Summary, Detail: clipText(detail)}
+			desktopOnly := requiresDesktopReview(detail)
+			if desktopOnly {
+				detail = clipText(detail)
+			}
+			view.Permission = &wire.Permission{Tool: req.Call.Name, Summary: req.Summary, Detail: detail, OneShot: req.OneShot, Review: req.Review, DesktopOnly: desktopOnly}
 		}
 	}
 	return view
@@ -226,3 +230,8 @@ func clipEnd(text string) string {
 }
 
 func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
+
+func requiresDesktopReview(detail string) bool {
+	// Do not allow approval when the phone cannot get the full details.
+	return len(detail) > wire.MaxPermissionDetailBytes
+}

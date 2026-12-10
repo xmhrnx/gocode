@@ -47,6 +47,14 @@ func (r *skillRow) Layout(gtx giode.Context) giode.Dimensions {
 		source, actions = "this project", []giode.Element{r.enabled}
 	case skills.SourcePlugin:
 		source, actions = "from a plugin", []giode.Element{r.enabled}
+	case skills.SourceShared:
+		source, actions = "shared locally", []giode.Element{r.enabled}
+	case skills.SourceBuiltin:
+		source, actions = "built in", []giode.Element{r.enabled}
+	}
+	var origin giode.Element = giode.Text(source, giode.Styles{Color: theme.Faint, FontSize: theme.Sizes.Tiny})
+	if r.skill.Dir != "" {
+		origin = giode.Tooltip(origin, r.skill.Dir, giode.Styles{FontSize: theme.Sizes.Small})
 	}
 	return giode.Row(giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		Padding: giode.SymmetricInset(4, 6)},
@@ -54,7 +62,7 @@ func (r *skillRow) Layout(gtx giode.Context) giode.Dimensions {
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
 			giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter},
 				giode.Text(r.skill.Name, giode.Styles{Color: theme.Text, FontWeight: giode.FontWeightMedium}),
-				giode.Text(source, giode.Styles{Color: theme.Faint, FontSize: theme.Sizes.Tiny})),
+				origin),
 			giode.Text(r.skill.Description, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, MaxLines: 2,
 				TextOverflow: giode.TextOverflowEllipsis}),
 		),

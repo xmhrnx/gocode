@@ -22,6 +22,7 @@ type Session struct {
 	// by call ID, when it differs from what the model saw.
 	ToolDisplays map[string]string `json:"tool_displays,omitempty"`
 	Usage        llm.Usage         `json:"usage"`
+	Spend        llm.Spend         `json:"spend,omitzero"`
 	// ContextStart and ContextSummary record the last compaction: the
 	// model sees the summary and the messages from ContextStart on, while
 	// the transcript keeps everything.

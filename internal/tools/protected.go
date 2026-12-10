@@ -187,7 +187,8 @@ func pathOf(env Env, raw json.RawMessage, fallback string) []string {
 // DefaultProtectedPaths are the private folders the agent is kept out of
 // on a fresh install: keys, credentials, browser profiles and GoCode's own
 // settings. System folders aren't among them: the agent may read them,
-// and like everything outside the project folder they can't be changed.
+// and native file tools can't change them outside the project. Approved shell
+// commands still use the account's OS permissions.
 func DefaultProtectedPaths() []string {
 	private := []string{
 		"~/.ssh", "~/.gnupg", "~/.aws", "~/.azure", "~/.kube", "~/.docker",

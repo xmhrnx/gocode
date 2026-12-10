@@ -52,7 +52,7 @@ func TestBuiltAppBrowserWorkflow(t *testing.T) {
 	defer cancel()
 	root := t.TempDir()
 	writeFixture(t, root, "web/AGENTS.md", "Use a button labeled Increase for the counter.")
-	writeFixture(t, root, ".agents/skills/frontend/SKILL.md", "---\nname: frontend\ndescription: Verify a rendered UI\n---\nInspect before and after clicking.\n")
+	writeFixture(t, root, ".opencode/skills/frontend/SKILL.md", "---\nname: frontend\ndescription: Verify a rendered UI\n---\nInspect before and after clicking.\n")
 	app := httptest.NewServer(http.FileServer(http.Dir(filepath.Join(root, "web"))))
 	defer app.Close()
 	bridge := browser.New()
@@ -140,9 +140,9 @@ func TestBuiltAppBrowserWorkflow(t *testing.T) {
 			var args any
 			switch step {
 			case 1:
-				if !strings.Contains(string(data), "frontend: Verify a rendered UI") || !strings.Contains(string(data), "browser-verification") || !strings.Contains(string(data), "exercise a representative interaction") {
-					t.Fatal("skill or verification guidance missing from first request")
-				}
+				requireFixtureText(t, string(data), "frontend: Verify a rendered UI", "browser-verification",
+					"gocode: Answer questions about GoCode itself", "exercise a representative interaction",
+					"Build one complete path through that job first")
 				name, id, args = "skill", "skill-1", map[string]string{"name": "frontend"}
 			case 2:
 				requireFixtureText(t, lastTool, "Inspect before and after clicking.")
@@ -179,12 +179,14 @@ func TestBuiltAppBrowserWorkflow(t *testing.T) {
 			return fixtureSSE(string(delta)), nil
 		})},
 	})
-	available, _ := skills.Discover("", root)
+	available, _ := skills.DiscoverLocal("", root)
 	available = append(available, skills.BrowserVerification())
 	const maxSteps = 8
+	var spend llm.Spend
 	cfg := Config{
-		Client: client, Model: "fixture", ToolGuidance: prompts.ToolGuidance, LoadProjectRules: true,
-		Env: tools.Env{WorkDir: root}, ContextWindow: 65_536, ModelMaxTokens: 8192, MaxSteps: maxSteps,
+		Client: llm.Meter(client, nil, spend.Add), Model: "fixture", ToolGuidance: prompts.ToolGuidance, LoadProjectRules: true,
+		System: prompts.Build(prompts.DefaultAgent(), "", prompts.Vars{WorkDir: root}, true),
+		Env:    tools.Env{WorkDir: root}, ContextWindow: 65_536, ModelMaxTokens: 8192, MaxSteps: maxSteps,
 		Permissions: NewPermissions(ModeAsk, settings.Default().Agent),
 		Ask: func(context.Context, PermissionRequest) PermissionAnswer {
 			return PermissionAnswer{Decision: DecisionAllow}
@@ -198,11 +200,14 @@ func TestBuiltAppBrowserWorkflow(t *testing.T) {
 		t.Fatalf("workflow stopped at step %d: %v", step, err)
 	}
 	requireFixtureText(t, added[len(added)-1].Text(), "Built and verified the counter")
+	if spend.Reported != maxSteps || spend.USD < 0.003999 || spend.USD > 0.004001 || spend.Unknown != 0 {
+		t.Fatalf("unexpected run cost: %+v", spend)
+	}
 }
 
 func fixtureSSE(data string) *http.Response {
 	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}},
-		Body: io.NopCloser(strings.NewReader("data: " + data + "\n\ndata: [DONE]\n\n"))}
+		Body: io.NopCloser(strings.NewReader("data: " + data + "\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":300,\"completion_tokens\":50,\"cost\":0.0005}}\n\ndata: [DONE]\n\n"))}
 }
 
 func requireFixtureText(t *testing.T, actual string, checks ...string) {

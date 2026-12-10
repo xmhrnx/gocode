@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -18,7 +20,7 @@ type Permissions struct {
 	mu            sync.Mutex
 	mode          Mode
 	policies      map[tools.Access]settings.Policy
-	alwaysAllowed map[string]bool
+	alwaysAllowed map[[32]byte]bool
 }
 
 const (
@@ -27,8 +29,7 @@ const (
 	// ModeAutoEdit also allows file edits in the project folder without
 	// asking.
 	ModeAutoEdit Mode = "auto-edit"
-	// ModeFullAccess allows everything without asking: changes in the
-	// project folder, and looking anywhere outside it.
+	// ModeFullAccess allows routine tools, still honoring hard denials and reviews.
 	ModeFullAccess Mode = "full"
 	// ModeReadOnly denies edits and commands: for exploring and planning.
 	ModeReadOnly Mode = "read-only"
@@ -43,11 +44,13 @@ type Verdict struct {
 	Reason string
 	// Outside are the paths the call reaches outside the project folder.
 	Outside []string
+	Review  string
+	OneShot bool
 }
 
 // NewPermissions returns permissions using the policies from the settings.
 func NewPermissions(mode Mode, cfg settings.Agent) *Permissions {
-	p := &Permissions{mode: mode, alwaysAllowed: map[string]bool{}}
+	p := &Permissions{mode: mode, alwaysAllowed: map[[32]byte]bool{}}
 	p.SetPolicies(cfg)
 	return p
 }
@@ -76,11 +79,20 @@ func (p *Permissions) SetMode(mode Mode) {
 	p.mode = mode
 }
 
-// AllowAlways stops asking about the tool for the rest of the session.
-func (p *Permissions) AllowAlways(toolName string) {
+// AllowAgain remembers only this tool, argument payload, project and shell.
+func (p *Permissions) AllowAgain(tool tools.Tool, env tools.Env, args json.RawMessage) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.alwaysAllowed[toolName] = true
+	p.alwaysAllowed[approvalKey(tool, env, args)] = true
+}
+
+func approvalKey(tool tools.Tool, env tools.Env, args json.RawMessage) [32]byte {
+	var compact bytes.Buffer
+	if json.Compact(&compact, args) != nil {
+		compact.Write(args)
+	}
+	key, _ := json.Marshal([]string{tool.Spec().Name, env.WorkDir, env.Shell, compact.String()})
+	return sha256.Sum256(key)
 }
 
 // Check decides what to do about a call. In every mode, protected paths
@@ -112,38 +124,74 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 			"Changing files outside the project folder is not allowed (%s). You may read them; make changes only inside the project folder, and tell the user what to change elsewhere.",
 			strings.Join(outside, ", "))}
 	}
+	if reason := tools.BlockedCommand(tool, args); reason != "" {
+		return Verdict{Policy: settings.PolicyDeny, Reason: reason, Outside: outside}
+	}
+	if p == nil {
+		return Verdict{Policy: settings.PolicyDeny, Reason: "No tool permission policy is configured."}
+	}
+	review := tools.ReviewOnce(tool, env, args)
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	access := tool.Access()
-	verdict := Verdict{Policy: settings.PolicyAsk, Outside: outside}
-	switch {
-	case p.mode == ModeChat:
-		verdict.Policy, verdict.Reason = settings.PolicyDeny, "Tools are disabled in Chat only mode."
-	case p.mode == ModeReadOnly && (access == tools.AccessWrite || access == tools.AccessExecute || writesFiles(tool)):
-		verdict.Policy = settings.PolicyDeny
-		verdict.Reason = fmt.Sprintf("This action is not allowed in the current permission mode (%s). Do not try to achieve it another way.", p.mode)
-	case p.mode == ModeFullAccess:
-		verdict.Policy = settings.PolicyAllow
-	case p.mode == ModeAutoEdit && access == tools.AccessWrite:
-		verdict.Policy = settings.PolicyAllow
-	case p.alwaysAllowed[tool.Spec().Name]:
-		verdict.Policy = settings.PolicyAllow
-	default:
-		if policy, ok := p.policies[access]; ok {
-			verdict.Policy = policy
+	if reason := p.denied(tool); reason != "" {
+		return Verdict{Policy: settings.PolicyDeny, Reason: reason, Outside: outside}
+	}
+	v := Verdict{Policy: settings.PolicyAsk, Outside: outside}
+	if review != "" {
+		v.Review, v.OneShot = review, true
+		return v
+	}
+	if _, shell := tool.(tools.Bash); shell {
+		v.Review = "This shell command has your account's permissions. GoCode does not sandbox its subprocesses."
+		if p.alwaysAllowed[approvalKey(tool, env, args)] {
+			v.Policy = settings.PolicyAllow
 		}
-		if verdict.Policy == settings.PolicyDeny {
-			verdict.Reason = fmt.Sprintf("This kind of action (%s) is turned off in Settings → Permissions. Do not try to achieve it another way.", access)
+		return v
+	}
+	if p.alwaysAllowed[approvalKey(tool, env, args)] {
+		v.Policy = settings.PolicyAllow
+		return v
+	}
+	if len(outside) != 0 {
+		v.Review = "This reads outside the project. Review the listed paths before proceeding."
+		return v
+	}
+	if p.mode == ModeFullAccess {
+		v.Policy = settings.PolicyAllow
+		return v
+	}
+	v.Policy = settings.PolicyAllow
+	for _, access := range tools.Accesses(tool) {
+		if p.mode == ModeAutoEdit && access == tools.AccessWrite {
+			continue
+		}
+		if p.policies[access] != settings.PolicyAllow {
+			v.Policy = settings.PolicyAsk
+			break
 		}
 	}
-	return verdict
+	return v
 }
 
-// writesFiles reports whether a tool that isn't a write tool writes files
-// all the same, like a download.
-func writesFiles(tool tools.Tool) bool {
-	_, ok := tool.(tools.DownloadFile)
-	return ok
+// denied is shared by discovery and execution. Call with p.mu held.
+func (p *Permissions) denied(tool tools.Tool) string {
+	if p.mode == ModeChat {
+		return "Tools are disabled in Chat only mode."
+	}
+	if p.mode == ModeReadOnly {
+		if _, host := tool.(tools.HostAction); host {
+			return "This action may change state and is disabled in Read only mode."
+		}
+	}
+	for _, access := range tools.Accesses(tool) {
+		if p.mode == ModeReadOnly && (access == tools.AccessWrite || access == tools.AccessExecute) {
+			return "This action is disabled in Read only mode."
+		}
+		if p.policies[access] == settings.PolicyDeny {
+			return fmt.Sprintf("This kind of action (%s) is turned off in Settings → Permissions.", access)
+		}
+	}
+	return ""
 }
 
 // Offers reports whether some call to this tool can be authorized in the
@@ -154,19 +202,7 @@ func (p *Permissions) Offers(tool tools.Tool) bool {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	access := tool.Access()
-	switch {
-	case p.mode == ModeChat:
-		return false
-	case p.mode == ModeReadOnly && (access == tools.AccessWrite || access == tools.AccessExecute || writesFiles(tool)):
-		return false
-	case p.mode == ModeFullAccess || (p.mode == ModeAutoEdit && access == tools.AccessWrite):
-		return true
-	case p.alwaysAllowed[tool.Spec().Name]:
-		return true
-	default:
-		return p.policies[access] != settings.PolicyDeny
-	}
+	return p.denied(tool) == ""
 }
 
 // OffersHostedSearch respects a network denial. Hosted search is a separate
@@ -177,5 +213,5 @@ func (p *Permissions) OffersHostedSearch() bool {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.mode != ModeChat && (p.mode == ModeFullAccess || p.policies[tools.AccessNetwork] != settings.PolicyDeny)
+	return p.mode != ModeChat && p.policies[tools.AccessNetwork] != settings.PolicyDeny
 }

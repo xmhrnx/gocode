@@ -60,7 +60,7 @@ func (WriteFile) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	if err != nil {
 		return Errorf("%v", err)
 	}
-	if err := writeText(abs, args.Content, before.mode); err != nil {
+	if err := writeText(ctx, env, abs, args.Content, before); err != nil {
 		return Errorf("cannot write %s: %v", args.Path, err)
 	}
 	verb := "Created"
@@ -79,10 +79,10 @@ func prepareWrite(env Env, raw json.RawMessage) (string, writeFileArgs, existing
 	if err := decodeArgs(raw, &args); err != nil {
 		return "", args, existingFile{}, err
 	}
-	abs, err := resolvePath(env, args.Path)
+	abs, err := resolveWritePath(env, args.Path)
 	if err != nil {
 		return "", args, existingFile{}, err
 	}
-	before, err := loadExisting(abs)
+	before, err := loadExisting(env, abs)
 	return abs, args, before, err
 }

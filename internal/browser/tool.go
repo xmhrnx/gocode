@@ -223,3 +223,15 @@ func contains(list []string, s string) bool {
 	}
 	return false
 }
+
+func (Tool) HostAction() {}
+
+// ObservationalHostCall is limited to fixed inspection routines. Arbitrary
+// JavaScript and navigation actions are not observations even on localhost.
+func (Tool) ObservationalHostCall(raw json.RawMessage) bool {
+	var args toolArgs
+	if json.Unmarshal(raw, &args) != nil {
+		return false
+	}
+	return slices.Contains([]string{"tabs", "snapshot", "inspect", "wait"}, args.Action)
+}

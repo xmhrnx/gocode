@@ -3,7 +3,22 @@ package chat
 import (
 	"testing"
 	"time"
+
+	"gocode/internal/llm"
 )
+
+func TestCostLabelDistinguishesEstimatesAndUnknowns(t *testing.T) {
+	for spend, want := range map[llm.Spend]string{
+		{Reported: 1}:                        "$0.00",
+		{USD: 0.0081, Estimated: 1}:          "Est. $0.0081",
+		{USD: 0.25, Reported: 1, Unknown: 1}: "$0.25+",
+		{Unknown: 3}:                         "Cost unavailable",
+	} {
+		if got := formatSpend(spend); got != want {
+			t.Errorf("formatSpend(%+v) = %q, want %q", spend, got, want)
+		}
+	}
+}
 
 func TestWorkingTime(t *testing.T) {
 	for d, want := range map[time.Duration]string{

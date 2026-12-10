@@ -15,7 +15,14 @@ import (
 func (Bash) Paths(env Env, raw json.RawMessage) []string {
 	var args bashArgs
 	summaryArgs(raw, &args)
-	return commandPaths(env, args.Command)
+	paths := []string(nil)
+	if args.WorkDir != "" {
+		if abs, err := expandPath(env, args.WorkDir); err == nil {
+			paths = append(paths, abs)
+			env.WorkDir = abs
+		}
+	}
+	return append(paths, commandPaths(env, args.Command)...)
 }
 
 // harmlessPaths are outside every project but touch nothing of the user's.

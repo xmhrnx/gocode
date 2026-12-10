@@ -46,6 +46,8 @@ type PermissionRequest struct {
 	Preview string
 	// Outside are the paths the call reaches outside the project folder.
 	Outside []string
+	Review  string
+	OneShot bool
 }
 
 // PermissionAnswer is the user's decision, with optional feedback that is

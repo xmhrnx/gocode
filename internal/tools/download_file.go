@@ -87,13 +87,28 @@ func (t DownloadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Res
 	if u, err := url.Parse(args.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return Errorf("url must be an http or https URL")
 	}
-	abs, err := resolvePath(env, args.Path)
+	abs, err := resolveWritePath(env, args.Path)
 	if err != nil {
 		return Errorf("%v", err)
 	}
 	if t.Via != nil {
+		staging, err := os.MkdirTemp("", "gocode-download-")
+		if err != nil {
+			return Errorf("prepare download staging: %v", err)
+		}
+		defer os.RemoveAll(staging)
+		staged := filepath.Join(staging, filepath.Base(abs))
+		dest, err := openDestination(env, abs)
+		if err != nil {
+			return Errorf("%v", err)
+		}
+		defer dest.root.Close()
+		before, err := dest.destinationStat()
+		if err != nil {
+			return Errorf("%v", err)
+		}
 		counter := &progressCounter{env: env}
-		handled, err := t.Via.Download(ctx, args.URL, abs, func(done, total int64) {
+		handled, err := t.Via.Download(ctx, args.URL, staged, func(done, total int64) {
 			counter.done, counter.total = done, total
 			counter.report(false)
 		})
@@ -101,8 +116,17 @@ func (t DownloadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Res
 			if err != nil {
 				return Errorf("%s couldn't download it: %v", t.Via.Name(), err)
 			}
+			file, err := os.Open(staged)
+			if err != nil {
+				return Errorf("open staged download: %v", err)
+			}
+			defer file.Close()
+			size, err := dest.saveDownload(ctx, before, file)
+			if err != nil {
+				return Errorf("save staged download: %v", err)
+			}
 			counter.report(true)
-			return Result{Output: fmt.Sprintf("Downloaded %s to %s with %s.", byteCount(fileSize(abs)), displayPath(env, abs), t.Via.Name())}
+			return Result{Output: fmt.Sprintf("Downloaded %s to %s with %s.", byteCount(size), displayPath(env, abs), t.Via.Name())}
 		}
 	}
 	size, err := t.download(ctx, env, args.URL, abs)
@@ -115,6 +139,15 @@ func (t DownloadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Res
 // download writes the body to a temporary file beside abs, then moves it
 // into place.
 func (t DownloadFile) download(ctx context.Context, env Env, target, abs string) (int64, error) {
+	dest, err := openDestination(env, abs)
+	if err != nil {
+		return 0, err
+	}
+	defer dest.root.Close()
+	before, err := dest.destinationStat()
+	if err != nil {
+		return 0, err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return 0, err
@@ -132,24 +165,50 @@ func (t DownloadFile) download(ctx context.Context, env Env, target, abs string)
 	if resp.StatusCode != http.StatusOK {
 		return 0, fmt.Errorf("the server answered %s", resp.Status)
 	}
-	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
-		return 0, err
+	counter := &progressCounter{env: env, total: resp.ContentLength}
+	n, err := dest.saveDownload(ctx, before, io.TeeReader(resp.Body, counter))
+	if err == nil {
+		counter.report(true)
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(abs), "."+filepath.Base(abs)+".part-*")
+	return n, err
+}
+
+func (dest fileDestination) destinationStat() (os.FileInfo, error) {
+	info, err := dest.root.Lstat(dest.rel)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err == nil && !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("download target is not a regular file")
+	}
+	return info, err
+}
+
+func (dest fileDestination) saveDownload(ctx context.Context, before os.FileInfo, src io.Reader) (int64, error) {
+	tmp, name, err := dest.stage(0o600)
 	if err != nil {
 		return 0, err
 	}
-	defer os.Remove(tmp.Name()) // a no-op once renamed
-	counter := &progressCounter{env: env, total: resp.ContentLength}
-	n, err := io.Copy(tmp, io.TeeReader(resp.Body, counter))
+	defer dest.root.Remove(name)
+	count, err := io.Copy(tmp, src)
 	if closeErr := tmp.Close(); err == nil {
 		err = closeErr
 	}
-	if err != nil {
-		return n, err
+	if err == nil {
+		err = ctx.Err()
 	}
-	counter.report(true)
-	return n, os.Rename(tmp.Name(), abs)
+	if err != nil {
+		return count, err
+	}
+	after, err := dest.destinationStat()
+	if err != nil {
+		return count, err
+	}
+	if (before == nil) != (after == nil) || (before != nil && after != nil &&
+		(!os.SameFile(before, after) || before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime()))) {
+		return count, fmt.Errorf("the destination changed during the download")
+	}
+	return count, dest.root.Rename(name, dest.rel)
 }
 
 // progressCounter reports the bytes read so far.
@@ -190,12 +249,4 @@ func byteCount(n int64) string {
 		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
 	}
 	return fmt.Sprintf("%.2f GB", float64(n)/(1<<30))
-}
-
-// fileSize is the size of the file at path, 0 when it can't be read.
-func fileSize(path string) int64 {
-	if info, err := os.Stat(path); err == nil {
-		return info.Size()
-	}
-	return 0
 }

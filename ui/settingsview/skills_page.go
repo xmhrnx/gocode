@@ -30,7 +30,7 @@ type skillsPage struct {
 func skillEntries(s *core.Services) []entry {
 	return []entry{{
 		title:       "Skills",
-		description: "Skills are folders with a SKILL.md: instructions, and sometimes scripts, for a kind of task. The agent sees each skill's name and description and loads a skill when a task matches. Skills in a project's .gocode/skills or .claude/skills folder are found too.",
+		description: "The agent loads instructions from a skill when a task matches. GoCode also discovers local Agent Skills shared with Claude and OpenCode. Project skills are available in chats for that project. Skills do not grant tool permissions.",
 		keywords:    "skills skill install plugin instructions SKILL.md zip github",
 		wide:        true,
 		control:     newSkillsPage(s),
@@ -52,7 +52,7 @@ func (p *skillsPage) refresh() {
 	userDir, workDir := p.services.SkillsDir, "" // project skills show in each chat
 	pluginDirs := plugins.SkillDirs(plugins.Active(p.services.Settings.Plugins))
 	go func() {
-		found, problems := skills.Discover(userDir, workDir, pluginDirs...)
+		found, problems := skills.DiscoverLocal(userDir, workDir, pluginDirs...)
 		p.services.App.Post(func() { p.found, p.problems = found, problems })
 	}()
 }
@@ -62,13 +62,13 @@ func (p *skillsPage) Layout(gtx giode.Context) giode.Dimensions {
 		giode.Row(giode.Styles{Gap: 8}, p.fromFolder, p.fromZip),
 		giode.Row(giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
 			giode.Box(giode.Styles{FlexGrow: 1}, p.url), p.fromURL),
-		groupTitle(fmt.Sprintf("Installed (%d)", len(p.found))),
+		groupTitle(fmt.Sprintf("Available (%d)", len(p.found))),
 	}
 	for _, skill := range p.found {
 		children = append(children, p.row(skill))
 	}
 	if len(p.found) == 0 {
-		children = append(children, giode.Text("No skills installed yet.", theme.Caption()))
+		children = append(children, giode.Text("No skills found.", theme.Caption()))
 	}
 	for _, problem := range p.problems {
 		children = append(children, giode.Text(problem.Dir+": "+problem.Err.Error(),
@@ -79,7 +79,7 @@ func (p *skillsPage) Layout(gtx giode.Context) giode.Dimensions {
 }
 
 func (p *skillsPage) row(skill skills.Skill) *skillRow {
-	key := string(skill.Source) + "/" + skill.Name
+	key := string(skill.Source) + "/" + skill.Name + "/" + skill.Dir
 	row, ok := p.rows[key]
 	if !ok {
 		row = newSkillRow(p, skill)
