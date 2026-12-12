@@ -8,7 +8,6 @@ import (
 
 	"gocode/internal/session"
 	"gocode/ui/components"
-	"gocode/ui/theme"
 )
 
 // row is one past chat: its title, folder and age, with a delete button.
@@ -26,28 +25,6 @@ func newRow(d *Dialog, s session.Summary) *row {
 }
 
 func (r *row) Layout(gtx giode.Context) giode.Dimensions { return r.press.Layout(gtx) }
-
-func (r *row) content(state giode.PressState) giode.Element {
-	background := ""
-	if state.Hovered {
-		background = theme.Hover
-	}
-	title := r.summary.Title
-	if title == "" {
-		title = "Untitled chat"
-	}
-	return giode.Row(giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		Padding: giode.SymmetricInset(12, 8), BorderRadius: 9, Background: background},
-		theme.Icon("message-square", 15, theme.Muted),
-		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
-			giode.Text(title, giode.Styles{Color: theme.Text, TextOverflow: giode.TextOverflowEllipsis}),
-			giode.Text(r.summary.WorkDir, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Tiny,
-				TextOverflow: giode.TextOverflowEllipsis}),
-		),
-		giode.Text(age(r.summary.Updated), giode.Styles{Color: theme.Faint, FontSize: theme.Sizes.Small}),
-		r.remove,
-	)
-}
 
 // age describes how long ago t was, coarsely.
 func age(t time.Time) string {

@@ -1,0 +1,13 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Layout draws the models page.
+func (p *modelsPage) Layout(gtx giode.Context) giode.Dimensions {
+	if p.providerID == "" {
+		return p.providerList().Layout(gtx)
+	}
+	return p.modelList().Layout(gtx)
+}

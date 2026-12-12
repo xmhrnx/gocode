@@ -1,0 +1,31 @@
+package remoteui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws the new-chat screen.
+func (n *startScreen) Layout(gtx giode.Context) giode.Dimensions {
+	name := "the computer"
+	if l := n.app.link; l != nil {
+		name = l.desktop.Name
+	}
+	status := giode.Element(giode.Box(giode.Styles{}))
+	if n.busy {
+		status = giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter},
+			giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary}),
+			giode.Text("Starting…", theme.Caption()))
+	}
+	view := screen(n.back, "New chat", "On "+name, nil,
+		<stack style={{Width: -1, Gap: 12, Padding: "12 16"}}>
+			<box style={{Width: -1}}>{n.prompt}</box>
+			<box style={{Width: -1}}>{n.folder}</box>
+			<text style={{Color: theme.Muted, FontSize: theme.Sizes.Small}}>Without a folder, the chat gets a new one in the computer's projects folder.</text>
+			<box style={{Width: -1}}>{n.start}</box>
+			{status}
+		</stack>,
+	)
+	return view.Layout(gtx)
+}

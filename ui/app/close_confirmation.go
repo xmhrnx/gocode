@@ -1,4 +1,4 @@
-package ui
+package app
 
 import (
 	"github.com/xmhrnx/giode/v2"
@@ -37,11 +37,3 @@ func (c *closeConfirmation) allow(busy bool) bool {
 }
 
 func (c *closeConfirmation) Layout(gtx giode.Context) giode.Dimensions { return c.dialog.Layout(gtx) }
-
-func (c *closeConfirmation) content() giode.Element {
-	return giode.Stack(giode.Styles{Width: 380, Gap: 12},
-		giode.Text("The agent is still working", giode.Styles{Color: theme.Text, FontSize: theme.Sizes.Title, FontWeight: giode.FontWeightSemiBold}),
-		giode.Text("Quitting stops it. Finished steps are saved in the chat history.", giode.Styles{Color: theme.Muted}),
-		giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 8}}, c.cancel, c.quit),
-	)
-}

@@ -1,0 +1,24 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Layout draws assistant text and its end-of-turn actions.
+func (r *textRow) Layout(gtx giode.Context) giode.Dimensions {
+	text := r.it.text
+	if !r.it.draft {
+		part, _ := r.tab.part(r.it)
+		text = part.Text
+	}
+	if isBlank(text) {
+		return giode.Dimensions{}
+	}
+	children := []giode.Element{markdown(r.tab, text)}
+	if r.it.turnEnd && r.tab.run == nil {
+		children = append(children, giode.Row(giode.Styles{Gap: 2, Align: giode.AlignCenter, Margin: giode.Inset{Left: -6}},
+			r.copy, r.retry, turnStatsLabel(r.tab, r.it.message)))
+	}
+	view := <stack style={{Width: -1, Gap: 6, Padding: "6 0"}}>{...children}</stack>
+	return view.Layout(gtx)
+}

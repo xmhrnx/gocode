@@ -1,0 +1,30 @@
+package chat
+
+import (
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/kit"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws the working status line.
+func (r *statusRow) Layout(gtx giode.Context) giode.Dimensions {
+	run := r.tab.run
+	if run == nil || run.ask != nil {
+		return giode.Dimensions{}
+	}
+	label := "Working"
+	if run.status != "" {
+		label = run.status
+	}
+	kit.RequestFrameAt(gtx, time.Now().Add(time.Second-r.elapsed()%time.Second))
+	view := <row style={{Gap: 10, Align: "center", Padding: "10 0"}}>
+		        {giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary})}
+		        <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small}}>{label}</text>
+		        <text style={{Color: theme.Faint, FontSize: theme.Sizes.Small}}>{r.progress(run)}</text>
+		        <text style={{Color: theme.Faint, FontSize: theme.Sizes.Tiny}}>Esc to stop</text>
+	        </row>
+	return view.Layout(gtx)
+}

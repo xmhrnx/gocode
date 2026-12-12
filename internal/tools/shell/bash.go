@@ -1,4 +1,4 @@
-package tools
+package shelltools
 
 import (
 	"context"
@@ -13,6 +13,8 @@ import (
 	"gocode/internal/llm"
 	"gocode/internal/proc"
 	"gocode/internal/shell"
+
+	"gocode/internal/tools"
 )
 
 // Bash runs a shell command.
@@ -59,36 +61,36 @@ func (Bash) Spec() llm.ToolSpec {
 }
 
 // Access reports that bash executes programs.
-func (Bash) Access() Access { return AccessExecute }
+func (Bash) Access() tools.Access { return tools.AccessExecute }
 
 // Summary prefers the model's description, falling back to the command.
 func (Bash) Summary(raw json.RawMessage) string {
 	var args bashArgs
-	summaryArgs(raw, &args)
+	tools.SummaryArgs(raw, &args)
 	if args.Description != "" {
-		return shorten(args.Description, 80)
+		return tools.Shorten(args.Description, 80)
 	}
-	return "Run " + shorten(args.Command, 80)
+	return "Run " + tools.Shorten(args.Command, 80)
 }
 
 // Run executes the command.
-func (b Bash) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (b Bash) Run(ctx context.Context, env tools.Env, raw json.RawMessage) tools.Result {
 	if inspection, ok := BashInspection(b, raw).(shellInspection); ok {
 		return inspection.Run(ctx, env, raw)
 	}
 	var args bashArgs
-	if err := decodeArgs(raw, &args); err != nil {
-		return Errorf("%v", err)
+	if err := tools.DecodeArgs(raw, &args); err != nil {
+		return tools.Errorf("%v", err)
 	}
 	if args.Command == "" {
-		return Errorf("command is required")
+		return tools.Errorf("command is required")
 	}
 	dir, err := commandDir(env, args.WorkDir)
 	if err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
 	}
-	if !InProject(env, dir) && Modifies(args.Command) {
-		return Errorf("shell workdir must be inside the project for commands that change files")
+	if !tools.InProject(env, dir) && Modifies(args.Command) {
+		return tools.Errorf("shell workdir must be inside the project for commands that change files")
 	}
 	timeout := commandTimeout(env, args.TimeoutSeconds)
 	runCtx, cancel := context.WithTimeout(ctx, timeout)
@@ -97,17 +99,18 @@ func (b Bash) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 	if program == "" {
 		program = shell.Default()
 	}
-	output := newHeadTailBuffer(outputLimit(env))
+	output := tools.NewHeadTailBuffer(tools.OutputLimit(env))
 	scriptArgs, cleanup, err := shell.ScriptArgs(program, args.Command)
 	if err != nil {
-		return Errorf("cannot prepare the command: %v", err)
+		return tools.Errorf("cannot prepare the command: %v", err)
 	}
 	defer cleanup()
 	cmd := exec.CommandContext(runCtx, program, scriptArgs...)
 	cmd.Dir = dir
+	cmd.Env = tools.CommandEnv(env)
 	cmd.Stdout, cmd.Stderr = output, output
 	if env.Progress != nil {
-		both := io.MultiWriter(output, newProgressScanner(env))
+		both := io.MultiWriter(output, tools.NewProgressScanner(env))
 		cmd.Stdout, cmd.Stderr = both, both
 	}
 	cmd.WaitDelay = commandWaitDelay
@@ -119,7 +122,7 @@ func (b Bash) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 
 // commandTimeout picks the timeout: the call's, else the environment's,
 // else the default, never above the maximum.
-func commandTimeout(env Env, requested int) time.Duration {
+func commandTimeout(env tools.Env, requested int) time.Duration {
 	seconds := requested
 	if seconds <= 0 {
 		seconds = env.CommandTimeoutSeconds
@@ -130,37 +133,37 @@ func commandTimeout(env Env, requested int) time.Duration {
 	return time.Duration(min(seconds, maxCommandTimeout)) * time.Second
 }
 
-// commandResult turns the command's output and outcome into a Result.
-func commandResult(runCtx, parent context.Context, output string, err error, timeout time.Duration) Result {
+// commandResult turns the command's output and outcome into a tools.Result.
+func commandResult(runCtx, parent context.Context, output string, err error, timeout time.Duration) tools.Result {
 	if output == "" {
 		output = "(no output)"
 	}
 	var exitErr *exec.ExitError
 	switch {
 	case err == nil:
-		return Result{Output: output}
+		return tools.Result{Output: output}
 	case errors.Is(err, exec.ErrWaitDelay):
 		// The shell succeeded but left a background process holding the
 		// output open; report success rather than waiting for it.
-		return Result{Output: output + "\n[background processes left running; their later output is not captured]"}
+		return tools.Result{Output: output + "\n[background processes left running; their later output is not captured]"}
 	case parent.Err() != nil:
-		return Result{Output: output + "\ncommand cancelled", IsError: true}
+		return tools.Result{Output: output + "\ncommand cancelled", IsError: true}
 	case errors.Is(runCtx.Err(), context.DeadlineExceeded):
-		return Result{Output: output + fmt.Sprintf("\ncommand timed out after %s and was killed", timeout), IsError: true}
+		return tools.Result{Output: output + fmt.Sprintf("\ncommand timed out after %s and was killed", timeout), IsError: true}
 	case errors.As(err, &exitErr):
-		return Result{Output: output + fmt.Sprintf("\nexit code: %d", exitErr.ExitCode()), IsError: true}
+		return tools.Result{Output: output + fmt.Sprintf("\nexit code: %d", exitErr.ExitCode()), IsError: true}
 	}
-	return Errorf("cannot run command: %v", err)
+	return tools.Errorf("cannot run command: %v", err)
 }
 
-func commandDir(env Env, requested string) (string, error) {
+func commandDir(env tools.Env, requested string) (string, error) {
 	if env.WorkDir == "" {
 		return "", errors.New("open a project folder before running shell commands")
 	}
 	if requested == "" {
 		requested = "."
 	}
-	dir, err := resolveReadPath(env, requested)
+	dir, err := tools.ResolveReadPath(env, requested)
 	if err != nil {
 		return "", err
 	}

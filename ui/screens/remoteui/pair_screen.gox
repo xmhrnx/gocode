@@ -1,0 +1,29 @@
+package remoteui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws the pairing screen.
+func (p *pairScreen) Layout(gtx giode.Context) giode.Dimensions {
+	status := giode.Element(giode.Box(giode.Styles{}))
+	switch {
+	case p.busy:
+		status = giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter},
+			giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary}),
+			giode.Text("Pairing…", theme.Caption()))
+	case p.err != "":
+		status = giode.Text(p.err, giode.Styles{Color: theme.Danger, FontSize: theme.Sizes.Small})
+	}
+	view := screen(p.back, "Pair with a computer", "", nil,
+		<stack style={{Width: -1, Gap: 14, Padding: "12 16"}}>
+			<text style={{Color: theme.Muted, FontSize: theme.Sizes.Small}}>On the computer you want to control, open GoCode's Remote page and choose “Let another device control this computer” (or Settings → Remote access → Pair a device). Type the code it shows. For pairing, this device must be on the same network as that computer.</text>
+			<box style={{Width: -1}}>{p.code}</box>
+			<box style={{Width: -1}}>{p.submit}</box>
+			{status}
+		</stack>,
+	)
+	return view.Layout(gtx)
+}

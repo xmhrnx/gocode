@@ -1,0 +1,17 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws the one-time GoDownload suggestion.
+func (t *goDownloadTip) Layout(gtx giode.Context) giode.Dimensions {
+	view := <row style={{Gap: 6, Align: "center", Padding: "0 6 6 12"}}>
+		        <text style={{Color: theme.Faint, FontSize: theme.Sizes.Small}}>GoCode can use GoDownload for faster downloads.</text>
+		        {t.get}
+		        {t.close}
+	        </row>
+	return view.Layout(gtx)
+}

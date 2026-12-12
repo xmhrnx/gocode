@@ -1,4 +1,4 @@
-package tools
+package shelltools
 
 import (
 	"context"
@@ -12,6 +12,8 @@ import (
 
 	"gocode/internal/llm"
 	"gocode/internal/proc"
+
+	"gocode/internal/tools"
 )
 
 // GitInspect exposes common repository observations without arbitrary shell
@@ -22,7 +24,7 @@ type gitInspectArgs struct {
 	Action string `json:"action"`
 }
 
-func (GitInspect) Access() Access { return AccessRead }
+func (GitInspect) Access() tools.Access { return tools.AccessRead }
 
 func (GitInspect) Spec() llm.ToolSpec {
 	return llm.ToolSpec{
@@ -39,17 +41,17 @@ func (GitInspect) Spec() llm.ToolSpec {
 
 func (GitInspect) Summary(raw json.RawMessage) string {
 	var args gitInspectArgs
-	summaryArgs(raw, &args)
-	return "Inspect Git: " + shorten(args.Action, 40)
+	tools.SummaryArgs(raw, &args)
+	return "Inspect Git: " + tools.Shorten(args.Action, 40)
 }
 
-func (GitInspect) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (GitInspect) Run(ctx context.Context, env tools.Env, raw json.RawMessage) tools.Result {
 	var args gitInspectArgs
-	if err := decodeArgs(raw, &args); err != nil {
-		return Errorf("%v", err)
+	if err := tools.DecodeArgs(raw, &args); err != nil {
+		return tools.Errorf("%v", err)
 	}
 	if env.WorkDir == "" {
-		return Errorf("open a project folder before inspecting Git")
+		return tools.Errorf("open a project folder before inspecting Git")
 	}
 	var action []string
 	switch args.Action {
@@ -63,18 +65,18 @@ func (GitInspect) Run(ctx context.Context, env Env, raw json.RawMessage) Result 
 	case "log":
 		action = []string{"log", "-10", "--oneline", "--no-decorate", "--no-show-signature"}
 	default:
-		return Errorf("unknown Git action %q; use status, diff, staged_diff, or log", args.Action)
+		return tools.Errorf("unknown Git action %q; use status, diff, staged_diff, or log", args.Action)
 	}
 	repo, err := filepath.EvalSymlinks(env.WorkDir)
 	if err != nil {
-		return Errorf("open Git project: %v", err)
+		return tools.Errorf("open Git project: %v", err)
 	}
 	runCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	var environment []string
 	// Do not inherit settings that redirect Git to another repository or
 	// inject command configuration. Include the project directory itself.
-	for _, item := range os.Environ() {
+	for _, item := range tools.CommandEnv(env) {
 		key, _, _ := strings.Cut(item, "=")
 		if !strings.HasPrefix(strings.ToUpper(key), "GIT_") {
 			environment = append(environment, item)
@@ -96,13 +98,13 @@ func (GitInspect) Run(ctx context.Context, env Env, raw json.RawMessage) Result 
 		// them as part of unattended inspection.
 		check := newCommand("config", "--includes", "--get-regexp", `^filter\..+\.(clean|process)$`)
 		if err := check.Run(); err == nil {
-			return Errorf("this repository configures Git filters that may run external code; use staged_diff or log, or a reviewed shell command")
+			return tools.Errorf("this repository configures Git filters that may run external code; use staged_diff or log, or a reviewed shell command")
 		} else if exit, ok := errors.AsType[*exec.ExitError](err); !ok || exit.ExitCode() != 1 {
-			return Errorf("could not check repository settings before inspecting the worktree: %v", err)
+			return tools.Errorf("could not check repository settings before inspecting the worktree: %v", err)
 		}
 	}
 	cmd := newCommand(action...)
-	output := newHeadTailBuffer(outputLimit(env))
+	output := tools.NewHeadTailBuffer(tools.OutputLimit(env))
 	cmd.Stdout, cmd.Stderr = output, output
 	err = cmd.Run()
 	return commandResult(runCtx, ctx, output.String(), err, 15*time.Second)

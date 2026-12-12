@@ -206,3 +206,31 @@ func inspectGo(env Env, search cliSearch, action string, keys []string) Result {
 	}
 	return Result{Output: strings.Join(lines, "\n")}
 }
+
+// FindCLI returns the path of an installed executable, searching PATH and
+// the known tool folders.
+func FindCLI(env Env, name string) (string, bool) {
+	match, ok := toolSearch(env).find(name)
+	return match.path, ok
+}
+
+// MaxToolNames is the most names find_tools accepts in one call.
+const MaxToolNames = maxToolNames
+
+// ValidCLIName reports whether name is a plain executable name.
+func ValidCLIName(name string) bool { return cliName.MatchString(name) }
+
+// FindCLIInfo returns an installed executable's path and whether it was
+// found on PATH.
+func FindCLIInfo(env Env, name string) (path string, onPath bool, ok bool) {
+	match, found := toolSearch(env).find(name)
+	return match.path, match.onPath, found
+}
+
+// InspectGo answers a Go discovery action without running a shell.
+func InspectGo(env Env, action string, keys []string) Result {
+	return inspectGo(env, toolSearch(env), action, keys)
+}
+
+// ExecutableName normalizes an executable name for comparison.
+func ExecutableName(name string) string { return executableName(name) }

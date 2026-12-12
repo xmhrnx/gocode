@@ -1,0 +1,17 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws a provider-run search line.
+func (r *searchRow) Layout(gtx giode.Context) giode.Dimensions {
+	part, _ := r.tab.part(r.it)
+	view := <row style={{Width: -1, Gap: 8, Align: "center", Wrap: "nowrap", Padding: "4 0"}}>
+		        {theme.Icon("globe", 14, theme.Muted)}
+		        <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small, FlexGrow: 1}}>{part.Text}</text>
+	        </row>
+	return view.Layout(gtx)
+}

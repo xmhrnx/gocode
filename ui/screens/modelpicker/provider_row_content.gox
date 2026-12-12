@@ -1,0 +1,21 @@
+package modelpicker
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// providerRowContent draws one provider row.
+func providerRowContent(name, detail string, s giode.PressState) giode.Element {
+	background := ""
+	if s.Hovered || s.Focused {
+		background = theme.Hover
+	}
+	return <row style={{Width: -1, Gap: 10, Align: "center", Wrap: "nowrap", Padding: "9 10", BorderRadius: 8, Background: background}}>
+		       {theme.Icon("plug", 15, theme.Muted)}
+		       <text style={{Color: theme.Text, FlexGrow: 1}}>{name}</text>
+		       <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small}}>{detail}</text>
+		       {theme.Icon("chevron-right", 14, theme.Muted)}
+	       </row>
+}

@@ -1,10 +1,8 @@
 package tools
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 )
@@ -98,51 +96,17 @@ func ProtectedForReading(env Env, abs string) string {
 }
 
 // toolExempts reports whether path lies in a tool folder that lies in
-// protected.
+// protected. Both folders are compared as written and with symlinks
+// resolved, since macOS temp folders are reached under /var and
+// /private/var.
 func toolExempts(env Env, path, protected string) bool {
+	realProtected := resolveExisting(protected)
 	for _, root := range env.Tools {
-		if Within(path, root) && Within(root, protected) {
-			return true
-		}
-	}
-	return false
-}
-
-// ReadOnlyCall reports whether a call only reads: a reading tool, or a
-// command that doesn't look like it changes files.
-func ReadOnlyCall(tool Tool, raw json.RawMessage) bool {
-	if tool.Access() == AccessRead {
-		return true
-	}
-	if _, ok := tool.(Bash); ok {
-		var args bashArgs
-		summaryArgs(raw, &args)
-		return !Modifies(args.Command)
-	}
-	return false
-}
-
-var (
-	modifyingCommand = regexp.MustCompile(`(?i)(^|[\s;|&(` + "`" + `])(rm|rmdir|del|erase|rd|mv|move|ren|rename|cp|copy|xcopy|robocopy|` +
-		`remove-item|move-item|copy-item|rename-item|new-item|set-content|add-content|clear-content|out-file|` +
-		`chmod|chown|chgrp|ln|mklink|tee|truncate|dd|mkdir|md|touch|install|sudo|doas|runas|shred|unlink|` +
-		`format|diskpart|setx|takeown)(\.exe)?($|[\s;|&)])|\bsed\s+(-\w*\s+)*-i|(?i)\breg(\.exe)?\s+(add|delete|import|copy|restore|load)\b|\battrib(\.exe)?\s+[^|;&]*[+-][rahs]\b|\bicacls(\.exe)?\s+[^|;&]*/(grant|deny|remove|reset|setowner)`)
-	// redirectOut writes a file: ">" or ">>" that isn't to a null device
-	// or another stream.
-	redirectOut = regexp.MustCompile(`(?i)\d?>>?\s*([^&\s]+)`)
-)
-
-// Modifies reports whether a command looks like it changes files. It's a
-// guess, made to err on the side of asking.
-func Modifies(command string) bool {
-	if modifyingCommand.MatchString(command) {
-		return true
-	}
-	for _, m := range redirectOut.FindAllStringSubmatch(command, -1) {
-		switch strings.ToLower(strings.Trim(m[1], `"'`)) {
-		case "/dev/null", "nul", "$null", "/dev/stdout", "/dev/stderr":
-		default:
-			return true
+		for _, candidate := range []string{root, resolveExisting(root)} {
+			if Within(path, candidate) &&
+				(Within(candidate, protected) || Within(candidate, realProtected)) {
+				return true
+			}
 		}
 	}
 	return false

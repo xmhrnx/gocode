@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"context"
@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"gocode/internal/llm"
+
+	"gocode/internal/tools"
 )
 
 // WriteFile creates or overwrites a file.
@@ -35,18 +37,18 @@ func (WriteFile) Spec() llm.ToolSpec {
 	}
 }
 
-// Access reports that write_file changes files.
-func (WriteFile) Access() Access { return AccessWrite }
+// tools.Access reports that write_file changes files.
+func (WriteFile) Access() tools.Access { return tools.AccessWrite }
 
 // Summary names the file being written.
 func (WriteFile) Summary(raw json.RawMessage) string {
 	var args writeFileArgs
-	summaryArgs(raw, &args)
+	tools.SummaryArgs(raw, &args)
 	return "Write " + args.Path
 }
 
 // Preview shows the change as a unified diff.
-func (WriteFile) Preview(env Env, raw json.RawMessage) (string, error) {
+func (WriteFile) Preview(env tools.Env, raw json.RawMessage) (string, error) {
 	abs, args, before, err := prepareWrite(env, raw)
 	if err != nil {
 		return "", err
@@ -55,31 +57,44 @@ func (WriteFile) Preview(env Env, raw json.RawMessage) (string, error) {
 }
 
 // Run writes the file.
-func (WriteFile) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (WriteFile) Run(ctx context.Context, env tools.Env, raw json.RawMessage) tools.Result {
 	abs, args, before, err := prepareWrite(env, raw)
 	if err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
+	}
+	if err := requireRead(env, abs, before.exists); err != nil {
+		return tools.Errorf("%v", err)
+	}
+	if err := requireUnchanged(env, abs); err != nil {
+		return tools.Errorf("%v", err)
 	}
 	if err := writeText(ctx, env, abs, args.Content, before); err != nil {
-		return Errorf("cannot write %s: %v", args.Path, err)
+		return tools.Errorf("cannot write %s: %v", args.Path, err)
 	}
+	markRead(env, abs)
 	verb := "Created"
 	if before.exists {
 		verb = "Overwrote"
 	}
-	return Result{
-		Output:  fmt.Sprintf("%s %s (%d bytes)", verb, displayPath(env, abs), len(args.Content)),
+	output := fmt.Sprintf("%s %s (%d bytes)", verb, tools.DisplayPath(env, abs), len(args.Content))
+	if env.Diagnose != nil {
+		if report := env.Diagnose(abs); report != "" {
+			output += "\n\n" + report
+		}
+	}
+	return tools.Result{
+		Output:  output,
 		Display: fileDiff(env, abs, before, args.Content),
 	}
 }
 
 // prepareWrite decodes the arguments and loads the file being replaced.
-func prepareWrite(env Env, raw json.RawMessage) (string, writeFileArgs, existingFile, error) {
+func prepareWrite(env tools.Env, raw json.RawMessage) (string, writeFileArgs, existingFile, error) {
 	var args writeFileArgs
-	if err := decodeArgs(raw, &args); err != nil {
+	if err := tools.DecodeArgs(raw, &args); err != nil {
 		return "", args, existingFile{}, err
 	}
-	abs, err := resolveWritePath(env, args.Path)
+	abs, err := tools.ResolveWritePath(env, args.Path)
 	if err != nil {
 		return "", args, existingFile{}, err
 	}

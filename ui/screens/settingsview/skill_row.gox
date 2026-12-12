@@ -1,0 +1,40 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/skills"
+	"gocode/ui/theme"
+)
+
+// Layout draws one skill row.
+func (r *skillRow) Layout(gtx giode.Context) giode.Dimensions {
+	source := "your skill"
+	actions := []giode.Element{r.enabled, r.remove}
+	switch r.skill.Source {
+	case skills.SourceProject:
+		source, actions = "this project", []giode.Element{r.enabled}
+	case skills.SourcePlugin:
+		source, actions = "from a plugin", []giode.Element{r.enabled}
+	case skills.SourceShared:
+		source, actions = "shared locally", []giode.Element{r.enabled}
+	case skills.SourceBuiltin:
+		source, actions = "built in", []giode.Element{r.enabled}
+	}
+	var origin giode.Element = giode.Text(source, giode.Styles{Color: theme.Faint, FontSize: theme.Sizes.Tiny})
+	if r.skill.Dir != "" {
+		origin = giode.Tooltip(origin, r.skill.Dir, giode.Styles{FontSize: theme.Sizes.Small})
+	}
+	view := <row style={{Width: -1, Gap: 12, Align: "center", Wrap: "nowrap", Padding: "6 4"}}>
+		        {theme.Icon("sparkles", 15, theme.Primary)}
+		        <stack style={{FlexGrow: 1, Gap: 2}}>
+			        <row style={{Gap: 8, Align: "center"}}>
+				        <text style={{Color: theme.Text, FontWeight: "medium"}}>{r.skill.Name}</text>
+				        {origin}
+			        </row>
+			        <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small, MaxLines: 2, TextOverflow: "ellipsis"}}>{r.skill.Description}</text>
+		        </stack>
+		        <row style={{Gap: 4, Align: "center"}}>{...actions}</row>
+	        </row>
+	return view.Layout(gtx)
+}

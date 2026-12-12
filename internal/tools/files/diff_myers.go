@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 // myersDiff finds a shortest edit script with Myers' O((N+M)D) algorithm,
 // recording each round's furthest-reaching paths for the backtrack.

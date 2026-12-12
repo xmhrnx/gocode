@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"context"
@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 
 	"gocode/internal/fsretry"
+
+	"gocode/internal/tools"
 )
 
 // existingFile is what a write needs to know about the file it replaces.
@@ -22,19 +24,6 @@ type existingFile struct {
 
 const maxEditableBytes = 8 << 20
 
-// resolveWritePath restricts native mutations even if a caller uses a tool
-// directly.
-func resolveWritePath(env Env, path string) (string, error) {
-	abs, err := resolvePath(env, path)
-	if err != nil {
-		return "", err
-	}
-	if !InProject(env, abs) {
-		return "", errors.New("the destination must be inside the project")
-	}
-	return abs, nil
-}
-
 // fileDestination holds a handle to the project root for the actual
 // filesystem operation, rather than re-opening a previously checked path.
 type fileDestination struct {
@@ -42,13 +31,13 @@ type fileDestination struct {
 	rel  string
 }
 
-func openDestination(env Env, abs string) (fileDestination, error) {
-	abs, err := resolveWritePath(env, abs)
+func openDestination(env tools.Env, abs string) (fileDestination, error) {
+	abs, err := tools.ResolveWritePath(env, abs)
 	if err != nil {
 		return fileDestination{}, err
 	}
-	path := resolveExisting(abs)
-	rel, err := filepath.Rel(resolveExisting(env.WorkDir), path)
+	path := tools.ResolveExisting(abs)
+	rel, err := filepath.Rel(tools.ResolveExisting(env.WorkDir), path)
 	if err != nil || rel == "." || !filepath.IsLocal(rel) {
 		return fileDestination{}, errors.New("invalid project file destination")
 	}
@@ -56,7 +45,7 @@ func openDestination(env Env, abs string) (fileDestination, error) {
 	return fileDestination{root: root, rel: rel}, err
 }
 
-func loadExisting(env Env, abs string) (existingFile, error) {
+func loadExisting(env tools.Env, abs string) (existingFile, error) {
 	dest, err := openDestination(env, abs)
 	if err != nil {
 		return existingFile{}, err
@@ -74,7 +63,7 @@ func (dest fileDestination) readExisting() (existingFile, error) {
 		return existingFile{}, err
 	}
 	if info.IsDir() {
-		return existingFile{}, &fs.PathError{Op: "write", Path: dest.rel, Err: errIsDirectory}
+		return existingFile{}, &fs.PathError{Op: "write", Path: dest.rel, Err: tools.ErrIsDirectory}
 	}
 	if !info.Mode().IsRegular() {
 		return existingFile{}, errors.New("only regular files can be edited")
@@ -92,7 +81,7 @@ func (dest fileDestination) readExisting() (existingFile, error) {
 		return existingFile{}, err
 	}
 	if len(data) > maxEditableBytes || looksBinary(data) {
-		return existingFile{}, &fs.PathError{Op: "edit", Path: dest.rel, Err: errBinaryFile}
+		return existingFile{}, &fs.PathError{Op: "edit", Path: dest.rel, Err: tools.ErrBinaryFile}
 	}
 	return existingFile{content: string(data), mode: info.Mode().Perm(), exists: true}, nil
 }
@@ -109,7 +98,7 @@ func (dest fileDestination) stage(mode fs.FileMode) (*os.File, string, error) {
 
 // writeText atomically replaces the directory entry, not the inode. That
 // matters for hard links and for failures during a write.
-func writeText(ctx context.Context, env Env, abs, content string, before existingFile) error {
+func writeText(ctx context.Context, env tools.Env, abs, content string, before existingFile) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -149,8 +138,8 @@ func writeText(ctx context.Context, env Env, abs, content string, before existin
 
 // fileDiff renders the change to the file at abs as a unified diff with
 // paths shown relative to the project root.
-func fileDiff(env Env, abs string, before existingFile, after string) string {
-	name := displayPath(env, abs)
+func fileDiff(env tools.Env, abs string, before existingFile, after string) string {
+	name := tools.DisplayPath(env, abs)
 	oldName := "a/" + name
 	if !before.exists {
 		oldName = "/dev/null"
@@ -165,6 +154,6 @@ func explainWriteError(err error) error {
 		return err
 	}
 	return fmt.Errorf("%w. The file may be read-only, open in a program that locks it, or in a folder the system "+
-		"protects (Windows' Controlled Folder Access blocks unknown apps from Documents and Desktop). "+
+		"protects (Windows' Controlled Folder tools.Access blocks unknown apps from Documents and Desktop). "+
 		"Tell the user; writing through the shell will fail the same way", err)
 }

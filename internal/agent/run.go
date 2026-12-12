@@ -120,10 +120,12 @@ func (r *runner) deliverInbox() bool {
 }
 
 // callModel streams one reply. A request rejected as too long for the
-// context window is compacted and sent once more.
+// context window is compacted and sent once more, even when proactive
+// compaction is turned off: the user asked for no early summaries, not for
+// the run to die when the provider says the request no longer fits.
 func (r *runner) callModel(ctx context.Context, req llm.Request) (llm.Message, string, error) {
 	reply, stop, err := r.stream(ctx, req)
-	if err == nil || len(reply.Parts) > 0 || r.cfg.CompactAtPercent <= 0 || !isContextOverflow(err) {
+	if err == nil || len(reply.Parts) > 0 || !isContextOverflow(err) {
 		return reply, stop, err
 	}
 	if compactErr := r.compact(ctx); compactErr != nil {

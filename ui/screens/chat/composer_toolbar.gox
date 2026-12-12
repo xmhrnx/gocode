@@ -1,0 +1,15 @@
+package chat
+
+import "github.com/xmhrnx/giode/v2"
+
+func (c *composer) toolbar() giode.Element {
+	return <row style={{Width: -1, Align: "center", Gap: 4, Wrap: "nowrap"}}>
+		       {c.attachFile}
+		       {c.pasteButton}
+		       {c.modes}
+		       {c.effort}
+		       <box style={{FlexGrow: 1}} />
+		       {c.model}
+		       {c.send}
+	       </row>
+}

@@ -1,0 +1,28 @@
+package history
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// content draws one past chat row.
+func (r *row) content(state giode.PressState) giode.Element {
+	background := ""
+	if state.Hovered {
+		background = theme.Hover
+	}
+	title := r.summary.Title
+	if title == "" {
+		title = "Untitled chat"
+	}
+	return <row style={{Width: -1, Gap: 12, Align: "center", Wrap: "nowrap", Padding: "8 12", BorderRadius: 9, Background: background}}>
+		       {theme.Icon("message-square", 15, theme.Muted)}
+		       <stack style={{FlexGrow: 1, Gap: 2}}>
+			       <text style={{Color: theme.Text, TextOverflow: "ellipsis"}}>{title}</text>
+			       <text style={{Color: theme.Muted, FontSize: theme.Sizes.Tiny, TextOverflow: "ellipsis"}}>{r.summary.WorkDir}</text>
+		       </stack>
+		       <text style={{Color: theme.Faint, FontSize: theme.Sizes.Small}}>{age(r.summary.Updated)}</text>
+		       {r.remove}
+	       </row>
+}

@@ -1,6 +1,6 @@
 // Package ui builds GoCode's window: the title bar with the tab strip,
 // the active tab, and the overlays shared by every tab.
-package ui
+package app
 
 import (
 	"github.com/xmhrnx/giode/v2"
@@ -8,14 +8,14 @@ import (
 
 	"gocode/internal/catalog"
 	"gocode/internal/session"
-	"gocode/ui/chat"
 	"gocode/ui/components"
 	"gocode/ui/core"
-	"gocode/ui/history"
-	"gocode/ui/remoteui"
-	"gocode/ui/settingsview"
+	"gocode/ui/screens/chat"
+	"gocode/ui/screens/history"
+	"gocode/ui/screens/remoteui"
+	"gocode/ui/screens/settingsview"
+	"gocode/ui/screens/workspace"
 	"gocode/ui/theme"
-	"gocode/ui/workspace"
 )
 
 // Root is the whole window.

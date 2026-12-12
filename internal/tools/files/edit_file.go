@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"fmt"
 
 	"gocode/internal/llm"
+
+	"gocode/internal/tools"
 )
 
 // EditFile replaces exact text in a file.
@@ -49,18 +51,18 @@ func (EditFile) Spec() llm.ToolSpec {
 	}
 }
 
-// Access reports that edit_file changes files.
-func (EditFile) Access() Access { return AccessWrite }
+// tools.Access reports that edit_file changes files.
+func (EditFile) Access() tools.Access { return tools.AccessWrite }
 
 // Summary names the file being edited.
 func (EditFile) Summary(raw json.RawMessage) string {
 	var args editFileArgs
-	summaryArgs(raw, &args)
+	tools.SummaryArgs(raw, &args)
 	return "Edit " + args.Path
 }
 
 // Preview shows the edit as a unified diff.
-func (EditFile) Preview(env Env, raw json.RawMessage) (string, error) {
+func (EditFile) Preview(env tools.Env, raw json.RawMessage) (string, error) {
 	plan, err := planEdit(env, raw)
 	if err != nil {
 		return "", err
@@ -69,37 +71,49 @@ func (EditFile) Preview(env Env, raw json.RawMessage) (string, error) {
 }
 
 // Run applies the edit.
-func (EditFile) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (EditFile) Run(ctx context.Context, env tools.Env, raw json.RawMessage) tools.Result {
 	plan, err := planEdit(env, raw)
 	if err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
 	}
 	if err := writeText(ctx, env, plan.abs, plan.after, plan.before); err != nil {
-		return Errorf("cannot write %s: %v", plan.abs, err)
+		return tools.Errorf("cannot write %s: %v", plan.abs, err)
 	}
-	name := displayPath(env, plan.abs)
+	markRead(env, plan.abs)
+	name := tools.DisplayPath(env, plan.abs)
 	output := fmt.Sprintf("Edited %s (%d replacement(s))", name, plan.replacements)
 	if !plan.before.exists {
 		output = "Created " + name
 	}
-	return Result{Output: output, Display: fileDiff(env, plan.abs, plan.before, plan.after)}
+	if env.Diagnose != nil {
+		if report := env.Diagnose(plan.abs); report != "" {
+			output += "\n\n" + report
+		}
+	}
+	return tools.Result{Output: output, Display: fileDiff(env, plan.abs, plan.before, plan.after)}
 }
 
 // planEdit validates the arguments and computes the new file content.
-func planEdit(env Env, raw json.RawMessage) (editPlan, error) {
+func planEdit(env tools.Env, raw json.RawMessage) (editPlan, error) {
 	var args editFileArgs
-	if err := decodeArgs(raw, &args); err != nil {
+	if err := tools.DecodeArgs(raw, &args); err != nil {
 		return editPlan{}, err
 	}
 	if args.OldString == args.NewString {
 		return editPlan{}, errors.New("old_string and new_string are identical, so there is nothing to change")
 	}
-	abs, err := resolveWritePath(env, args.Path)
+	abs, err := tools.ResolveWritePath(env, args.Path)
 	if err != nil {
 		return editPlan{}, err
 	}
 	before, err := loadExisting(env, abs)
 	if err != nil {
+		return editPlan{}, err
+	}
+	if err := requireRead(env, abs, before.exists); err != nil {
+		return editPlan{}, err
+	}
+	if err := requireUnchanged(env, abs); err != nil {
 		return editPlan{}, err
 	}
 	plan := editPlan{abs: abs, before: before}

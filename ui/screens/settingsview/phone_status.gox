@@ -1,0 +1,32 @@
+package settingsview
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws the phone host status.
+func (p phoneStatus) Layout(gtx giode.Context) giode.Dimensions {
+	text, color := "Off", theme.Muted
+	if host := p.services.Phone; host != nil {
+		st := host.Status()
+		switch {
+		case st.Err != "":
+			text, color = st.Err, theme.Danger
+		case st.Listening:
+			text = fmt.Sprintf("Listening on port %d", st.Port)
+			if st.Relay {
+				text += ", and in the rendezvous room"
+			}
+			if st.Phones > 0 {
+				text += fmt.Sprintf(" · %d %s connected", st.Phones, plural(st.Phones, "device", "devices"))
+				color = theme.Success
+			}
+		}
+	}
+	view := <text style={{Color: color, FontSize: theme.Sizes.Small}}>{text}</text>
+	return view.Layout(gtx)
+}

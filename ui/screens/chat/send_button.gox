@@ -1,0 +1,26 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// content draws the send or stop button.
+func (b *sendButton) content(state giode.PressState) giode.Element {
+	icon, background, color := "arrow-up", theme.Primary, theme.OnPrimary
+	switch {
+	case b.tab.run != nil && b.tab.composer.isEmpty():
+		icon, background, color = "square", theme.Text, theme.Panel
+	case b.tab.composer != nil && b.tab.composer.isEmpty():
+		background, color = theme.Hover, theme.Faint
+	}
+	if state.Hovered && b.tab.run == nil {
+		background = giode.Mix(background, "theme.text", 0.88)
+	}
+	view := <box style={{Width: 32, Height: 32, BorderRadius: 16, Background: background,
+		        Align: "center", Justify: "center", Margin: "0 0 0 4", Transition: "120ms ease-out"}}>
+		        {theme.Icon(icon, 16, color)}
+	        </box>
+	return view.Animate(b)
+}

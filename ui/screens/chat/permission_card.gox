@@ -1,0 +1,55 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws the approval card above the composer.
+func (r *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
+	pending := r.tab.pendingRequest()
+	if pending == nil {
+		r.shown, r.detail = nil, ""
+		return giode.Dimensions{}
+	}
+	req := pending.request
+	if r.shown != pending {
+		r.shown = pending
+		r.detail = permissionPreview(req)
+		r.preview.ScrollTo(0)
+		r.preview.ScrollToX(0)
+		r.feedback.SetText("")
+	}
+	children := []giode.Element{
+		<row style={{Gap: 10, Align: "center"}}>
+			{theme.Icon("shield-alert", 17, theme.Warning)}
+			<text style={{Color: theme.Text, FontWeight: "semibold"}}>{accessQuestion(req.Access)}</text>
+		</row>,
+		<text style={{Color: theme.Muted, FontSize: theme.Sizes.Small, MaxLines: 1, TextOverflow: "ellipsis"}}>{req.Summary}</text>,
+	}
+	if len(req.Outside) != 0 {
+		children = append(children, giode.Text("Outside the project folder", giode.Styles{Color: theme.Danger,
+			FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightSemiBold}))
+	}
+	if r.detail != "" {
+		// Scroll takes its viewport from the parent's constraints, not from
+		// size styles on the Scroll itself. Leave room for the controls on
+		// short windows, and grow the preview when there's room to read it.
+		limit := min(230, max(60, gtx.Constraints.Max.Y/(4*max(1, gtx.Dp(1)))))
+		children = append(children, <box style={{Width: -1, MaxHeight: properties.MaxHeight(limit),
+			                            BorderRadius: 8, Background: theme.CodeBack, Padding: "6 12"}}>
+			                            {r.preview}
+		                            </box>)
+	}
+	children = append(children, r.feedback,
+		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, r.allow, r.always, r.deny))
+	view := <row style={{Width: -1, Justify: "center", Padding: "0 20 8 20"}}>
+		        <stack style={{Width: -1, MaxWidth: chatWidth(r.tab), Gap: 7, Padding: 12, BorderRadius: 12,
+			        Background: theme.WarningSoft, BorderWidth: 1, BorderColor: giode.Mix("theme.warning", "theme.surface", 0.45), BoxShadow: "0 8 24 #00000018"}}>
+			        {...children}
+		        </stack>
+	        </row>
+	return view.Layout(gtx)
+}

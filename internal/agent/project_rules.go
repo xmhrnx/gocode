@@ -11,6 +11,7 @@ import (
 
 	"gocode/internal/settings"
 	"gocode/internal/tools"
+	filetools "gocode/internal/tools/files"
 )
 
 const maxNestedRuleBytes = 12 << 10
@@ -26,7 +27,7 @@ type scopedRules struct {
 func (s *scopedRules) discover(cfg Config, target string) string {
 	rootDir := cfg.Env.WorkDir
 	if !cfg.LoadProjectRules || target == "" || rootDir == "" || !tools.InProject(cfg.Env, target) ||
-		!cfg.offers(tools.ReadFile{}) || s.used >= maxRunRuleBytes {
+		!cfg.offers(filetools.ReadFile{}) || s.used >= maxRunRuleBytes {
 		return ""
 	}
 	info, err := os.Stat(target)
@@ -69,7 +70,7 @@ func (s *scopedRules) discover(cfg Config, target string) string {
 				break
 			}
 			args, _ := json.Marshal(map[string]string{"path": rule})
-			if cfg.Permissions != nil && cfg.Permissions.Check(tools.ReadFile{}, cfg.Env, args).Policy != settings.PolicyAllow {
+			if cfg.Permissions != nil && cfg.Permissions.Check(filetools.ReadFile{}, cfg.Env, args).Policy != settings.PolicyAllow {
 				// A scoped read approval does not automatically approve another file.
 				break
 			}

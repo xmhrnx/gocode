@@ -1,0 +1,11 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Layout draws the theme cards.
+func (g *themeGrid) Layout(gtx giode.Context) giode.Dimensions {
+	view := <row style={{Width: -1, Gap: 10}}>{...g.cards}</row>
+	return view.Layout(gtx)
+}

@@ -1,16 +1,16 @@
 # GoCode tool permissions
 
-Select **Full access** in the composer to search, browse tool installations,
-run commands, and edit project files without per-call prompts. Native reads,
-including searches outside the project, are allowed by default even in
-**Ask before changes**. In that mode the command, network and edit settings
-control when GoCode asks for approval.
+New chats start in **Full access**: searches, tool installations, project
+edits and shell commands run without per-call prompts, subject to protected
+paths and checks on writes outside the project. Select **Ask before changes**
+in the composer to review each action; the command, network and edit settings
+then control when GoCode asks for approval.
 
 | Mode | What GoCode allows without an extra prompt |
 | --- | --- |
-| Ask before changes (default) | Actions allowed by the four capability settings |
+| Ask before changes | Actions allowed by the four capability settings |
 | Auto-accept edits | The above, plus edits inside the project |
-| Full access | All available tools, including outside reads and shell commands, subject to path checks |
+| Full access (default) | All available tools, including outside reads and shell commands, subject to path checks |
 | Read-only | Reads and configured network tools that do not write files |
 | Chat only | No GoCode tools |
 
@@ -18,8 +18,10 @@ control when GoCode asks for approval.
 current arguments. An unchanged tool call repeated three times in a row
 can still ask for confirmation. Protected paths and recognized outside
 writes are checked before applying the chat mode or a remembered approval.
-GoCode runs shell commands with your OS permissions. Its path checks on
-shell commands are not an OS sandbox.
+Commands may write inside the project and to direct children of the system
+temporary folder; other outside writes are denied. GoCode runs shell
+commands with your OS permissions. Its path checks on shell commands are
+not an OS sandbox.
 
 Use `find_tools` to check PATH and common toolchain locations without
 starting a shell. GoCode can also answer common discovery commands using

@@ -1,0 +1,15 @@
+package chat
+
+import "github.com/xmhrnx/giode/v2"
+
+func (c *composer) view() giode.Element {
+	c.model.SetLabel(modelLabel(c.tab.model.Model))
+	return <row style={{Width: -1, Justify: "center", Padding: "0 20 16 20"}}>
+		       <stack style={{Width: -1, MaxWidth: chatWidth(c.tab), Gap: 8}}>
+			       {c.todos}
+			       {queuedPanel(c.tab)}
+			       {c.box}
+			       {c.picker}
+		       </stack>
+	       </row>
+}

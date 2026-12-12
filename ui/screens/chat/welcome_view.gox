@@ -1,0 +1,25 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"gocode/ui/theme"
+)
+
+func (e *emptyState) Layout(gtx giode.Context) giode.Dimensions {
+	view := <box style={{Width: -1, Height: -1, Align: giode.AlignCenter, Justify: giode.JustifyCenter, Padding: giode.UniformInset(24)}}>
+		        <stack style={{Width: -1, Align: giode.AlignCenter, Gap: 12}}>
+			        <box style={{Width: 72, Height: 72, BorderRadius: 22, BackgroundGradient: "135, theme.primary, theme.accent",
+				        Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+				        <box style={{Width: 62, Height: 62, BorderRadius: 18, Background: theme.Canvas,
+					        Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+					        {theme.Icon("square-terminal", 28, theme.Primary)}
+				        </box>
+			        </box>
+			        <text style={theme.Display()}>What are we building?</text>
+			        <box style={theme.AccentLine()} />
+			        <text style={theme.Caption()}>{e.tab.folderLabel()}</text>
+			        <row style={{Gap: 8, Justify: giode.JustifyCenter, MaxWidth: 760, Margin: giode.Inset{Top: 14}}}>{...e.starters}</row>
+		        </stack>
+	        </box>
+	return view.Animation(e.entrance).Layout(gtx)
+}

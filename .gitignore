@@ -2,3 +2,4 @@
 /gocode
 *.exe
 *.syso
+*_gox.go

@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"context"
@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"gocode/internal/llm"
+
+	"gocode/internal/tools"
 )
 
 // DownloadFile saves a URL to a file in the project, reporting progress.
@@ -58,54 +60,54 @@ func (DownloadFile) Spec() llm.ToolSpec {
 	}
 }
 
-// Access reports that download_file reaches the internet.
-func (DownloadFile) Access() Access { return AccessNetwork }
+// tools.Access reports that download_file reaches the internet.
+func (DownloadFile) Access() tools.Access { return tools.AccessNetwork }
 
 // Summary names the file being downloaded.
 func (DownloadFile) Summary(raw json.RawMessage) string {
 	var args downloadArgs
-	summaryArgs(raw, &args)
-	return "Download " + shorten(args.Path, 80)
+	tools.SummaryArgs(raw, &args)
+	return "Download " + tools.Shorten(args.Path, 80)
 }
 
 // Preview shows where the file comes from and where it goes, for the
 // permission prompt.
-func (DownloadFile) Preview(env Env, raw json.RawMessage) (string, error) {
+func (DownloadFile) Preview(env tools.Env, raw json.RawMessage) (string, error) {
 	var args downloadArgs
-	if err := decodeArgs(raw, &args); err != nil {
+	if err := tools.DecodeArgs(raw, &args); err != nil {
 		return "", err
 	}
 	return args.URL + "\n→ " + args.Path, nil
 }
 
 // Run downloads the file.
-func (t DownloadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (t DownloadFile) Run(ctx context.Context, env tools.Env, raw json.RawMessage) tools.Result {
 	var args downloadArgs
-	if err := decodeArgs(raw, &args); err != nil {
-		return Errorf("%v", err)
+	if err := tools.DecodeArgs(raw, &args); err != nil {
+		return tools.Errorf("%v", err)
 	}
 	if u, err := url.Parse(args.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") {
-		return Errorf("url must be an http or https URL")
+		return tools.Errorf("url must be an http or https URL")
 	}
-	abs, err := resolveWritePath(env, args.Path)
+	abs, err := tools.ResolveWritePath(env, args.Path)
 	if err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
 	}
 	if t.Via != nil {
 		staging, err := os.MkdirTemp("", "gocode-download-")
 		if err != nil {
-			return Errorf("prepare download staging: %v", err)
+			return tools.Errorf("prepare download staging: %v", err)
 		}
 		defer os.RemoveAll(staging)
 		staged := filepath.Join(staging, filepath.Base(abs))
 		dest, err := openDestination(env, abs)
 		if err != nil {
-			return Errorf("%v", err)
+			return tools.Errorf("%v", err)
 		}
 		defer dest.root.Close()
 		before, err := dest.destinationStat()
 		if err != nil {
-			return Errorf("%v", err)
+			return tools.Errorf("%v", err)
 		}
 		counter := &progressCounter{env: env}
 		handled, err := t.Via.Download(ctx, args.URL, staged, func(done, total int64) {
@@ -114,31 +116,31 @@ func (t DownloadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Res
 		})
 		if handled {
 			if err != nil {
-				return Errorf("%s couldn't download it: %v", t.Via.Name(), err)
+				return tools.Errorf("%s couldn't download it: %v", t.Via.Name(), err)
 			}
 			file, err := os.Open(staged)
 			if err != nil {
-				return Errorf("open staged download: %v", err)
+				return tools.Errorf("open staged download: %v", err)
 			}
 			defer file.Close()
 			size, err := dest.saveDownload(ctx, before, file)
 			if err != nil {
-				return Errorf("save staged download: %v", err)
+				return tools.Errorf("save staged download: %v", err)
 			}
 			counter.report(true)
-			return Result{Output: fmt.Sprintf("Downloaded %s to %s with %s.", byteCount(size), displayPath(env, abs), t.Via.Name())}
+			return tools.Result{Output: fmt.Sprintf("Downloaded %s to %s with %s.", byteCount(size), tools.DisplayPath(env, abs), t.Via.Name())}
 		}
 	}
 	size, err := t.download(ctx, env, args.URL, abs)
 	if err != nil {
-		return Errorf("download failed: %v", err)
+		return tools.Errorf("download failed: %v", err)
 	}
-	return Result{Output: fmt.Sprintf("Downloaded %s to %s.", byteCount(size), displayPath(env, abs))}
+	return tools.Result{Output: fmt.Sprintf("Downloaded %s to %s.", byteCount(size), tools.DisplayPath(env, abs))}
 }
 
 // download writes the body to a temporary file beside abs, then moves it
 // into place.
-func (t DownloadFile) download(ctx context.Context, env Env, target, abs string) (int64, error) {
+func (t DownloadFile) download(ctx context.Context, env tools.Env, target, abs string) (int64, error) {
 	dest, err := openDestination(env, abs)
 	if err != nil {
 		return 0, err
@@ -152,7 +154,7 @@ func (t DownloadFile) download(ctx context.Context, env Env, target, abs string)
 	if err != nil {
 		return 0, err
 	}
-	req.Header.Set("User-Agent", fetchUserAgent)
+	req.Header.Set("User-Agent", tools.FetchUserAgent)
 	client := t.Client
 	if client == nil {
 		client = http.DefaultClient
@@ -213,7 +215,7 @@ func (dest fileDestination) saveDownload(ctx context.Context, before os.FileInfo
 
 // progressCounter reports the bytes read so far.
 type progressCounter struct {
-	env   Env
+	env   tools.Env
 	total int64
 	done  int64
 	last  time.Time
@@ -226,11 +228,11 @@ func (c *progressCounter) Write(p []byte) (int, error) {
 }
 
 func (c *progressCounter) report(final bool) {
-	if !final && time.Since(c.last) < progressEvery {
+	if !final && time.Since(c.last) < tools.ProgressEvery {
 		return
 	}
 	c.last = time.Now()
-	p := Progress{Fraction: -1, Detail: byteCount(c.done)}
+	p := tools.Progress{Fraction: -1, Detail: byteCount(c.done)}
 	if c.total > 0 {
 		p.Fraction = min(1, float64(c.done)/float64(c.total))
 		p.Detail = byteCount(c.done) + " of " + byteCount(c.total)

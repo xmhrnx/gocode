@@ -59,14 +59,6 @@ func (d *Dialog) Open() {
 // Layout lays out the dialog; it takes no space.
 func (d *Dialog) Layout(gtx giode.Context) giode.Dimensions { return d.dialog.Layout(gtx) }
 
-func (d *Dialog) content() giode.Element {
-	return giode.Stack(giode.Styles{Width: 620, Gap: 10},
-		giode.Text("Chat history", giode.Styles{Color: theme.Text, FontSize: theme.Sizes.Title, FontWeight: giode.FontWeightSemiBold}),
-		d.search,
-		giode.Box(giode.Styles{Width: -1, Height: 440}, d.list),
-	)
-}
-
 // choose loads the session and opens it.
 func (d *Dialog) choose(id string) {
 	d.open = false

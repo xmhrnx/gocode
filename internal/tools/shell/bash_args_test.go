@@ -1,9 +1,11 @@
-package tools
+package shelltools
 
 import (
 	"encoding/json"
 	"testing"
 	"time"
+
+	"gocode/internal/tools"
 )
 
 func TestCommandTimeout(t *testing.T) {
@@ -17,7 +19,7 @@ func TestCommandTimeout(t *testing.T) {
 		{0, 9999, 600 * time.Second},
 	}
 	for _, tt := range tests {
-		if got := commandTimeout(Env{CommandTimeoutSeconds: tt.envSeconds}, tt.requested); got != tt.want {
+		if got := commandTimeout(tools.Env{CommandTimeoutSeconds: tt.envSeconds}, tt.requested); got != tt.want {
 			t.Errorf("commandTimeout(%d, %d) = %v, want %v", tt.envSeconds, tt.requested, got, tt.want)
 		}
 	}

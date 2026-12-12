@@ -13,12 +13,14 @@ import (
 	"gocode/internal/llm"
 	"gocode/internal/settings"
 	"gocode/internal/tools"
+	filetools "gocode/internal/tools/files"
+	shelltools "gocode/internal/tools/shell"
 )
 
 func TestAlwaysAllowRestoresSessionWideToolApproval(t *testing.T) {
 	env := tools.Env{WorkDir: t.TempDir()}
 	perm := NewPermissions(ModeAsk, settings.Default().Agent)
-	tool := tools.Bash{}
+	tool := shelltools.Bash{}
 	asks := 0
 	cfg := Config{Permissions: perm, Env: env, Ask: func(_ context.Context, req PermissionRequest) PermissionAnswer {
 		asks++
@@ -62,7 +64,7 @@ func TestOutsideFileSearchDoesNotRequireApprovalUnderDefaultReadPolicy(t *testin
 	outside := t.TempDir()
 	writeFixture(t, outside, "found.txt", "outside search fixture\n")
 	cfg := Config{Permissions: NewPermissions(ModeAsk, settings.Default().Agent),
-		Env: tools.Env{WorkDir: t.TempDir()}, Tools: tools.NewRegistry(tools.Glob{}),
+		Env: tools.Env{WorkDir: t.TempDir()}, Tools: tools.NewRegistry(filetools.Glob{}),
 		Ask: func(context.Context, PermissionRequest) PermissionAnswer {
 			t.Error("normal outside search should not prompt under the original Read default")
 			return PermissionAnswer{Decision: DecisionDeny}
@@ -92,7 +94,7 @@ func TestToolDiscoveryDoesNotInterruptProjectRun(t *testing.T) {
 	t.Setenv("PATH", bin)
 	protected := t.TempDir()
 	cfg := Config{Permissions: NewPermissions(ModeFullAccess, settings.Default().Agent),
-		Tools: tools.NewRegistry(tools.Bash{}, tools.FindTools{}),
+		Tools: tools.NewRegistry(shelltools.Bash{}, tools.FindTools{}),
 		Env:   tools.Env{WorkDir: project, Shell: filepath.Join(project, "missing-shell"), Protected: []string{protected}},
 		Ask: func(context.Context, PermissionRequest) PermissionAnswer {
 			t.Error("a native discovery or a blocked action interrupted the user")
@@ -122,8 +124,8 @@ func TestToolDiscoveryDoesNotInterruptProjectRun(t *testing.T) {
 func TestGitInspectionAvailableWithoutShellInReadOnly(t *testing.T) {
 	p := NewPermissions(ModeReadOnly, settings.Default().Agent)
 	env := tools.Env{WorkDir: t.TempDir()}
-	if p.Offers(tools.Bash{}) || !p.Offers(tools.GitInspect{}) ||
-		p.Check(tools.GitInspect{}, env, nil).Policy != settings.PolicyAllow {
+	if p.Offers(shelltools.Bash{}) || !p.Offers(shelltools.GitInspect{}) ||
+		p.Check(shelltools.GitInspect{}, env, nil).Policy != settings.PolicyAllow {
 		t.Fatal("read-only repository inspection is not reachable")
 	}
 }

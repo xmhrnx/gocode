@@ -1,0 +1,21 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Layout draws the bar above the transcript.
+func (h *header) Layout(gtx giode.Context) giode.Dimensions {
+	h.folder.SetLabel(h.tab.folderLabel())
+	view := <row style={{Width: -1, Align: "center", Wrap: "nowrap", Padding: "6 12 2 12"}}>
+		        {h.folder}
+		        {h.openButton()}
+		        <box style={{FlexGrow: 1}} />
+		        {contextLabel(h.tab)}
+		        {h.share}
+		        {usageLabel(h.tab)}
+		        {costLabel(h.tab)}
+		        {h.compact}
+	        </row>
+	return view.Layout(gtx)
+}

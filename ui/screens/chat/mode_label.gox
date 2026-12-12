@@ -1,0 +1,27 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/agent"
+	"gocode/ui/theme"
+)
+
+// Layout draws the current permission mode.
+func (l modeLabel) Layout(gtx giode.Context) giode.Dimensions {
+	option := l.menu.current()
+	label, color, background := option.label, theme.Muted, ""
+	switch option.mode {
+	case agent.ModeFullAccess:
+		label, color, background = "Full access", theme.Warning, theme.WarningSoft
+	}
+	if !option.tools {
+		color, background = theme.Muted, ""
+	}
+	view := <row style={{Align: "center", Gap: 6, Wrap: "nowrap", Padding: "6 9", Background: background, BorderRadius: 8}}>
+		        {theme.Icon(option.icon, 14, color)}
+		        <text style={{Color: color, FontSize: theme.Sizes.Small, FontWeight: "medium"}}>{label}</text>
+		        {theme.Icon("chevron-down", 12, color)}
+	        </row>
+	return view.Layout(gtx)
+}

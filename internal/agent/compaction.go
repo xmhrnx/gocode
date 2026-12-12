@@ -9,12 +9,19 @@ import (
 )
 
 // needsCompaction reports whether the last request used enough of the
-// context window that the next one may not fit.
+// context window that the next one may not fit. Besides the percentage,
+// keep a reserve for the reply and the next tool round, as Pi does: a
+// 32k model at 80% would otherwise have no room left to answer.
 func (c Config) needsCompaction(lastInputTokens int) bool {
 	if c.CompactAtPercent <= 0 || c.ContextWindow <= 0 {
 		return false
 	}
-	return lastInputTokens*100 >= c.ContextWindow*c.CompactAtPercent
+	threshold := c.ContextWindow * c.CompactAtPercent / 100
+	reserve := 16_384
+	if c.ContextWindow < reserve*2 {
+		reserve = c.ContextWindow / 2
+	}
+	return lastInputTokens >= threshold || c.ContextWindow-lastInputTokens < reserve
 }
 
 // Checkpoint replaces older messages with a summary and leaves the last

@@ -1,0 +1,46 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws one segment of reasoning, with a toggle on the first.
+func (r *reasoningRow) Layout(gtx giode.Context) giode.Dimensions {
+	if !r.tab.services.Settings.Chat.ShowReasoning || (r.it.segment > 0 && r.collapsed()) {
+		return giode.Dimensions{}
+	}
+	text := <box style={{Width: -1, Padding: "0 0 0 20"}}>
+		        <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small, LineHeight: theme.Body().LineHeight - 3}}>{r.it.text}</text>
+	        </box>
+	if r.it.segment > 0 {
+		return text.Layout(gtx)
+	}
+	children := []giode.Element{r.toggle}
+	if !r.collapsed() {
+		children = append(children, text)
+	}
+	view := <stack style={{Width: -1, Gap: 6, Padding: "4 0 0 0"}}>{...children}</stack>
+	return view.Layout(gtx)
+}
+
+// header is the reasoning toggle label.
+func (r *reasoningRow) header(state giode.PressState) giode.Element {
+	color := theme.Muted
+	if state.Hovered {
+		color = theme.Text
+	}
+	label, chevron := "Thought", "chevron-down"
+	if r.it.draft {
+		label = "Thinking…"
+	}
+	if r.collapsed() {
+		chevron = "chevron-right"
+	}
+	return <row style={{Gap: 6, Align: "center", Padding: "0 2"}}>
+		       {theme.Icon("brain", 14, color)}
+		       <text style={{Color: color, FontSize: theme.Sizes.Small, FontWeight: "medium"}}>{label}</text>
+		       {theme.Icon(chevron, 12, color)}
+	       </row>
+}

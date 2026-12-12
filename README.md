@@ -41,10 +41,23 @@ webview or JavaScript runtime inside. The UI is drawn straight to the GPU.
   folder, a `.zip`, a GitHub repository or a zip URL. GoCode discovers project
   and shared local skills, and ships a `gocode` self-help skill. The agent sees
   each skill's name and description and loads the full skill on demand.
+- **Prompt templates**: save reusable prompts as `.gocode/prompts/*.md` (or in
+  `~/.config/gocode/prompts`), then type `/name arguments` in the composer.
+  `$ARGUMENTS` is replaced with the text after the command; an optional
+  `--- description: ... ---` header describes it.
+- **Memory**: the agent saves short, durable project facts (commands,
+  conventions, gotchas) in `.gocode/MEMORY.md`. They are added to later
+  prompts and can be reviewed or removed with the `memory` tool. Secrets are
+  rejected.
+- **Session search**: the `session_search` tool searches earlier chats on the
+  computer for a decision, command or file, and returns the matching chat and
+  an excerpt, so the agent can recall past work without loading a transcript.
 - **Tools**: `read_file`, `write_file`, `edit_file` (exact replacement with a
   diff), `list_dir`, `glob`, `grep`, `find_tools` (installed CLI discovery),
   `git_inspect`, `bash` (with timeout and process-group
-  kill), `web_fetch`, `web_search` and `todo_write`.
+  kill), `web_fetch`, `web_search`, `download_file`, `memory`,
+  `session_search`, `lsp` (gopls definition/references/implementation/hover)
+  and `todo_write`.
 - **Browser**: the `browser` tool drives your browser through the GoCode
   extension in `browser-extension/` (Chrome, Edge and other Chromium
   browsers). Click its toolbar button to open a new tab for the agent or share
@@ -58,9 +71,10 @@ webview or JavaScript runtime inside. The UI is drawn straight to the GPU.
   form has presets for the Brave, Tavily and Exa MCP servers.
 - **Permissions**: approval cards show the actual shell command or edit diff.
   **Always allow** remembers the tool for the rest of the chat. **Full access**
-  allows searches and shell commands without per-call prompts, subject to
-  protected paths and checks on writes outside the project. **Ask before
-  changes** is the default. [Tool permissions and limits](docs/tool-permissions.md)
+  allows project edits and shell commands without per-call prompts, subject to
+  protected paths and checks on writes outside the project. It is the default
+  for new chats; switch to **Ask before changes** for a review on every action.
+  [Tool permissions and limits](docs/tool-permissions.md)
 - **Chat cost**: the upper-right header tracks model API spend for the chat.
   It uses provider-reported charges when available, then published text-token
   prices for estimates. A `+` marks a partial total. This is not an invoice.
@@ -111,16 +125,24 @@ Vulkan headers, for example on Debian or Ubuntu:
 sudo apt install libwayland-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libx11-xcb-dev libxcursor-dev libvulkan-dev libxfixes-dev
 ```
 
-To build:
+To run the app:
 
 ```bash
-go build -o gocode .
+giode run
 ```
 
-The window, chat and settings layouts are authored in `.gox`. Their generated
-Go files are checked in so the plain Go build and tests work without an extra
-tool. After editing a view, run `bash scripts/generate-views.sh` from the checkout.
-To check that its output is current, run the same command with `--check`.
+To test or build:
+
+```bash
+giode test ./...
+giode build
+```
+
+The window, chat, history, model picker, settings, remote and workspace views
+are authored in `.gox`, with one component per file. Giode compiles the views
+directly: `giode run`, `giode test` and `giode build` translate them for the
+compiler, so no generated Go files are kept in the tree. Plain `go build` and
+`go test` do not see `.gox` files; use the Giode CLI for this project.
 
 The [Giode CLI](https://github.com/xmhrnx/giode-cli) builds packages
 (`giode build windows-installer`, `dmg`, `deb`, `appimage`, …) from
@@ -151,13 +173,17 @@ visitor's OS and CPU from the latest release.
 | `internal/agent` | Agent loop, permissions, retries, compaction, repeat guard |
 | `internal/mcp` | MCP client (stdio and Streamable HTTP) and its tools |
 | `internal/skills` | Skill discovery, installation and the `skill` tool |
-| `internal/tools` | The agent's tools |
+| `internal/tools` | Tool interfaces, shared helpers and discovery |
+| `internal/tools/{files,shell,web,agent}` | File, shell, web and agent tools, one domain per package |
+| `internal/toolset` | Assembles the built-in tools from their packages |
 | `internal/websearch` | Search services behind the `web_search` tool |
 | `internal/browser` | The bridge the browser extension connects to, and the `browser` tool |
 | `browser-extension/` | The browser extension, in TypeScript |
 | `internal/prompts` | System prompts (defaults in `defaults/*.md`) |
 | `internal/{settings,session,secrets,catalog,attach,shell}` | Preferences, chat storage, keys, model lists, attachments, the agent's shell |
-| `ui/` | Window root, shortcuts; one component per file in `chat/`, `settingsview/`, `modelpicker/`, `history/`, `workspace/`, `components/`, `theme/` |
+| `ui/app` | Window root, title bar, shortcuts, close confirmation |
+| `ui/screens/` | One package per screen: `chat/`, `settingsview/`, `history/`, `modelpicker/`, `remoteui/`, `workspace/` |
+| `ui/components`, `ui/theme`, `ui/core`, `ui/platform` | Shared controls, colors and type, services and platform glue |
 
 ## Project instructions and verification
 

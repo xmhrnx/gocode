@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"fmt"
@@ -6,6 +6,8 @@ import (
 	"path"
 	"regexp"
 	"strings"
+
+	"gocode/internal/tools"
 )
 
 // grepSearch accumulates matches across files.
@@ -101,7 +103,7 @@ func (g *grepSearch) writeHits(display string, lines []string, hits []int) {
 			if isHit[i] {
 				sep = ":"
 			}
-			fmt.Fprintf(&g.out, "%s%s%d%s %s\n", display, sep, i+1, sep, truncateLine(strings.TrimSuffix(lines[i], "\r"), maxGrepLineBytes))
+			fmt.Fprintf(&g.out, "%s%s%d%s %s\n", display, sep, i+1, sep, tools.TruncateLine(strings.TrimSuffix(lines[i], "\r"), maxGrepLineBytes))
 		}
 		next = end + 1
 	}

@@ -1,0 +1,26 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws one MCP server row.
+func (r *mcpServerRow) Layout(gtx giode.Context) giode.Dimensions {
+	server := r.config()
+	if server == nil {
+		return giode.Dimensions{}
+	}
+	view := <row style={{Width: -1, Gap: 12, Align: "center", Wrap: "nowrap", Padding: "6 4"}}>
+		        {r.enabled}
+		        <stack style={{FlexGrow: 1, Gap: 2}}>
+			        <text style={{Color: theme.Text, FontWeight: "medium"}}>{server.Name}</text>
+			        <text style={{Color: theme.Muted, FontSize: theme.Sizes.Tiny, FontFamily: theme.CodeFont, TextOverflow: "ellipsis"}}>{address(*server)}</text>
+			        {r.statusLine()}
+		        </stack>
+		        {r.reconnect}
+		        {r.remove}
+	        </row>
+	return view.Layout(gtx)
+}

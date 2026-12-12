@@ -1,0 +1,45 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws a provider row and its editor when open.
+func (r *providerRow) Layout(gtx giode.Context) giode.Dimensions {
+	children := []giode.Element{
+		giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 12, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 12}},
+			r.enabled, giode.Box(giode.Styles{FlexGrow: 1}, r.header)),
+	}
+	if r.expanded {
+		children = append(children, r.editor)
+	}
+	background := ""
+	if r.expanded {
+		background = theme.Raised
+	}
+	view := <stack style={{Width: -1, BorderRadius: 10, Background: background}}>{...children}</stack>
+	return view.Layout(gtx)
+}
+
+// headerContent draws the provider's summary line.
+func (r *providerRow) headerContent(state giode.PressState) giode.Element {
+	def := r.definition()
+	color := theme.Muted
+	if state.Hovered {
+		color = theme.Text
+	}
+	chevron := "chevron-right"
+	if r.expanded {
+		chevron = "chevron-down"
+	}
+	return <row style={{Width: -1, Align: "center", Gap: 10, Wrap: "nowrap", Padding: "10 4"}}>
+		       <stack style={{FlexGrow: 1, Gap: 2}}>
+			       <text style={{Color: theme.Text, FontWeight: "medium"}}>{def.Name}</text>
+			       <text style={{Color: theme.Muted, FontSize: theme.Sizes.Tiny, FontFamily: theme.CodeFont, TextOverflow: "ellipsis"}}>{def.BaseURL}</text>
+		       </stack>
+		       {r.page.keyBadge(def)}
+		       {theme.Icon(chevron, 14, color)}
+	       </row>
+}

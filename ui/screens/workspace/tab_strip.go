@@ -41,20 +41,6 @@ func NewTabStrip(w *Workspace) *TabStrip {
 // (up to maxTitleWidth); with less, the titles narrow to share what's
 // left, then disappear; with less still, the strip shows the run of tabs
 // around the active one that fits.
-func (s *TabStrip) Layout(gtx giode.Context) giode.Dimensions {
-	entries := s.workspace.entries
-	first, last := s.fit(gtx, gtx.Constraints.Max.X)
-	items := make([]giode.Element, 0, last-first+1)
-	for _, e := range entries[first:last] {
-		items = append(items, s.chip(e.id))
-	}
-	items = append(items, s.newChat)
-	return giode.Row(giode.Styles{
-		Align: giode.AlignEnd, Gap: 2, Wrap: giode.WrapNoWrap, Height: -1,
-		Padding: giode.Inset{Left: 8}, Overflow: giode.OverflowHidden,
-	}, items...).Layout(gtx)
-}
-
 // fit sets titleWidth for room pixels and returns the range of tabs that
 // show.
 func (s *TabStrip) fit(gtx giode.Context, room int) (first, last int) {

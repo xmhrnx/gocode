@@ -1,0 +1,14 @@
+package modelpicker
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// sectionTitle draws a small list section heading.
+func sectionTitle(title string) giode.Element {
+	return <box style={{Padding: "12 0 4 8"}}>
+		       <text style={{Color: theme.Muted, FontSize: theme.Sizes.Tiny, FontWeight: "semibold", TextTransform: "uppercase"}}>{title}</text>
+	       </box>
+}

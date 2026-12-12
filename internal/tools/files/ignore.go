@@ -1,14 +1,16 @@
-package tools
+package filetools
 
 import (
 	"path/filepath"
 	"strings"
+
+	"gocode/internal/tools"
 )
 
 // ignoreRules decides which paths walking tools skip: the built-in
 // directory names plus the patterns of the project's root .gitignore.
 type ignoreRules struct {
-	env      Env
+	env      tools.Env
 	root     string
 	patterns []gitignorePattern
 	// from and to map a walk's start folder, as named, to where its
@@ -19,7 +21,7 @@ type ignoreRules struct {
 
 // walking records where a walk starts.
 func (r *ignoreRules) walking(start string) {
-	r.from, r.to = start, resolveExisting(start)
+	r.from, r.to = start, tools.ResolveExisting(start)
 }
 
 // realPath is where abs, inside the walk, really is.
@@ -52,7 +54,7 @@ var ignoredDirNames = map[string]bool{
 // loadIgnoreRules reads the project's root .gitignore. An unreadable
 // .gitignore only loses its patterns, since searching must still work
 // without it. Protected paths are always skipped.
-func loadIgnoreRules(env Env) *ignoreRules {
+func loadIgnoreRules(env tools.Env) *ignoreRules {
 	root := env.WorkDir
 	patterns, err := parseGitignore(filepath.Join(root, ".gitignore"))
 	if err != nil {
@@ -67,7 +69,7 @@ func (r *ignoreRules) skip(abs string, isDir bool) bool {
 		return true
 	}
 	for _, path := range []string{abs, r.realPath(abs)} {
-		if protected := protectedAmong(r.env, path); protected != "" && !allowedNamed(r.env, path) && !toolExempts(r.env, path, protected) {
+		if protected := tools.ProtectedAmong(r.env, path); protected != "" && !tools.AllowedNamed(r.env, path) && !tools.ToolExempts(r.env, path, protected) {
 			return true
 		}
 	}

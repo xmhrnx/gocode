@@ -1,0 +1,37 @@
+package remoteui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws one paired desktop row.
+func (r *desktopRow) Layout(gtx giode.Context) giode.Dimensions {
+	view := <row style={{Width: -1, Align: "center", Gap: 4, Wrap: "nowrap"}}>
+		        <box style={{FlexGrow: 1}}>{r.press}</box>
+		        {r.forget}
+	        </row>
+	return view.Layout(gtx)
+}
+
+// content draws the desktop card.
+func (r *desktopRow) content(state giode.PressState) giode.Element {
+	d := r.app.store.find(r.key)
+	if d == nil {
+		return giode.Box(giode.Styles{})
+	}
+	background := theme.Panel
+	if state.Pressed || state.Hovered {
+		background = theme.Raised
+	}
+	return <row style={{Width: -1, Gap: 12, Align: "center", Padding: 14, BorderRadius: 12,
+		       Background: background, BorderWidth: 1, BorderColor: theme.SoftBorder}}>
+		       {theme.Icon("monitor", 20, theme.Primary)}
+		       <stack style={{Gap: 2, FlexGrow: 1}}>
+			       <text style={{Color: theme.Text, FontWeight: "medium"}}>{d.Name}</text>
+			       <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small}}>{reachLabel(*d)}</text>
+		       </stack>
+		       {theme.Icon("chevron-right", 16, theme.Faint)}
+	       </row>
+}

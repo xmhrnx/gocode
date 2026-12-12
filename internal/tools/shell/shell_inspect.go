@@ -1,4 +1,4 @@
-package tools
+package shelltools
 
 import (
 	"context"
@@ -9,17 +9,20 @@ import (
 	"strings"
 
 	"gocode/internal/llm"
+
+	"gocode/internal/tools"
+	filetools "gocode/internal/tools/files"
 )
 
 // BashInspection translates a small set of common discovery commands into
 // native reads. The original string is never given to a shell on this path.
 // A mixed batch is translated only if every command has a native handler.
-func BashInspection(tool Tool, raw json.RawMessage) Tool {
+func BashInspection(tool tools.Tool, raw json.RawMessage) tools.Tool {
 	if _, ok := tool.(Bash); !ok {
 		return tool
 	}
 	var args bashArgs
-	if decodeArgs(raw, &args) != nil || len(args.Command) > 16<<10 {
+	if tools.DecodeArgs(raw, &args) != nil || len(args.Command) > 16<<10 {
 		return tool
 	}
 	if calls := inspectionBatch(args.Command); len(calls) != 0 {
@@ -41,7 +44,7 @@ type inspection struct {
 }
 
 func (shellInspection) Spec() llm.ToolSpec             { return (Bash{}).Spec() }
-func (shellInspection) Access() Access                 { return AccessRead }
+func (shellInspection) Access() tools.Access           { return tools.AccessRead }
 func (shellInspection) Summary(json.RawMessage) string { return "Inspect files or installed tools" }
 
 var inspectionSeparators = regexp.MustCompile(`&&|\|\||[;\n]`)
@@ -53,14 +56,14 @@ func inspectionBatch(command string) []inspection {
 	start, next := 0, ""
 	parse := func(segment string) bool {
 		step, ok := parseInspection(strings.TrimSpace(segment))
-		if !ok || len(calls) == maxToolNames {
+		if !ok || len(calls) == tools.MaxToolNames {
 			return false
 		}
 		step.when = next
 		calls = append(calls, step)
 		return true
 	}
-	for _, at := range inspectionSeparators.FindAllStringIndex(command, maxToolNames+1) {
+	for _, at := range inspectionSeparators.FindAllStringIndex(command, tools.MaxToolNames+1) {
 		if !parse(command[start:at[0]]) {
 			return nil
 		}
@@ -88,7 +91,7 @@ func parseInspection(segment string) (inspection, bool) {
 	if len(words) == 0 {
 		return step, false
 	}
-	name, args := executableName(words[0]), words[1:]
+	name, args := tools.ExecutableName(words[0]), words[1:]
 	switch name {
 	case "command", "type":
 		if len(args) < 2 || (name == "command" && args[0] != "-v") || (name == "type" && args[0] != "-P" && args[0] != "-p") {
@@ -107,7 +110,7 @@ func parseInspection(segment string) (inspection, bool) {
 	}
 	switch name {
 	case "which", "where":
-		if len(args) == 0 || len(args) > maxToolNames || slices.ContainsFunc(args, func(s string) bool { return !cliName.MatchString(s) }) {
+		if len(args) == 0 || len(args) > tools.MaxToolNames || slices.ContainsFunc(args, func(s string) bool { return !tools.ValidCLIName(s) }) {
 			return step, false
 		}
 		step.kind, step.args = "lookup", args
@@ -170,7 +173,7 @@ func parseInspection(segment string) (inspection, bool) {
 		}
 		step.kind, step.args = name, args
 	default:
-		if !cliName.MatchString(words[0]) || len(args) != 1 || !versionFlag(name, args[0]) {
+		if !tools.ValidCLIName(words[0]) || len(args) != 1 || !versionFlag(name, args[0]) {
 			return step, false
 		}
 		step.kind, step.args = "version-lookup", words[:1]
@@ -245,10 +248,10 @@ func inspectionWords(s string) []string {
 	return words
 }
 
-func (t shellInspection) Paths(env Env, _ json.RawMessage) []string {
+func (t shellInspection) Paths(env tools.Env, _ json.RawMessage) []string {
 	var paths []string
 	if t.args.WorkDir != "" {
-		if path, err := expandPath(env, t.args.WorkDir); err == nil {
+		if path, err := tools.ExpandPath(env, t.args.WorkDir); err == nil {
 			paths = append(paths, path)
 			env.WorkDir = path
 		}
@@ -263,7 +266,7 @@ func (t shellInspection) Paths(env Env, _ json.RawMessage) []string {
 			continue
 		}
 		for _, arg := range pathsToCheck {
-			if path, err := expandPath(env, arg); err == nil {
+			if path, err := tools.ExpandPath(env, arg); err == nil {
 				paths = append(paths, path)
 			}
 		}
@@ -271,82 +274,76 @@ func (t shellInspection) Paths(env Env, _ json.RawMessage) []string {
 	return paths
 }
 
-func (t shellInspection) Run(ctx context.Context, env Env, _ json.RawMessage) Result {
+func (t shellInspection) Run(ctx context.Context, env tools.Env, _ json.RawMessage) tools.Result {
 	work := t.args.WorkDir
 	if work == "" {
 		work = "."
 	}
 	// A native read can inspect another directory. The actual shell runner
 	// still requires an in-project workdir for every command it launches.
-	dir, err := resolveReadPath(env, work)
+	dir, err := tools.ResolveReadPath(env, work)
 	if err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
 	}
 	info, err := os.Stat(dir)
 	if err != nil {
-		return Errorf("inspection workdir: %v", err)
+		return tools.Errorf("inspection workdir: %v", err)
 	}
 	if !info.IsDir() {
-		return Errorf("inspection workdir is not a directory")
+		return tools.Errorf("inspection workdir is not a directory")
 	}
 	env.WorkDir = dir
-	var search *cliSearch
-	var last Result
+	var last tools.Result
 	var output []string
 	for _, step := range t.calls {
 		if err := ctx.Err(); err != nil {
-			return Errorf("%v", err)
+			return tools.Errorf("%v", err)
 		}
 		if (step.when == "&&" && last.IsError) || (step.when == "||" && !last.IsError) {
 			continue
 		}
 		switch step.kind {
 		case "lookup", "version-lookup", "go-version", "go-env", "go-env-json":
-			if search == nil {
-				s := toolSearch(env)
-				search = &s
-			}
-			last = step.lookup(env, *search)
+			last = step.lookup(env)
 		case "ls", "dir", "get-childitem", "test-path", "stat":
 			last = step.list(ctx, env)
 		case "find":
-			args, _ := json.Marshal(globArgs{Path: step.args[0], Pattern: "**/" + step.args[1]})
-			last = (Glob{}).Run(ctx, env, args)
+			last = filetools.RunGlob(ctx, env, step.args[0], "**/"+step.args[1])
 		case "pwd", "get-location":
-			last = Result{Output: dir}
+			last = tools.Result{Output: dir}
 		case "path":
-			last = Result{Output: os.Getenv("PATH")}
+			last = tools.Result{Output: os.Getenv("PATH")}
 		case "echo":
-			last = Result{Output: strings.Join(step.args, " ")}
+			last = tools.Result{Output: strings.Join(step.args, " ")}
 		default: // true
-			last = Result{}
+			last = tools.Result{}
 		}
 		if last.Output != "" && (!last.IsError || !step.quiet) {
 			output = append(output, last.Output)
 		}
 	}
-	last.Output = truncateHead(strings.Join(output, "\n"), outputLimit(env))
+	last.Output = tools.TruncateHead(strings.Join(output, "\n"), tools.OutputLimit(env))
 	if last.Output == "" {
 		last.Output = "(no output)"
 	}
 	return last
 }
 
-func (step inspection) lookup(env Env, search cliSearch) Result {
+func (step inspection) lookup(env tools.Env) tools.Result {
 	if strings.HasPrefix(step.kind, "go-") {
-		return inspectGo(env, search, step.kind, step.args)
+		return tools.InspectGo(env, step.kind, step.args)
 	}
 	var lines []string
 	var missing bool
 	for _, name := range step.args {
-		m, ok := search.find(name)
+		path, onPath, ok := tools.FindCLIInfo(env, name)
 		if !ok {
 			missing = true
 			lines = append(lines, name+": not found on PATH or in known toolchain locations")
 			continue
 		}
-		line := m.path
-		if !m.onPath {
+		line := path
+		if !onPath {
 			line += " (not on PATH)"
 		}
 		if step.kind == "version-lookup" {
@@ -354,16 +351,16 @@ func (step inspection) lookup(env Env, search cliSearch) Result {
 		}
 		lines = append(lines, line)
 	}
-	return Result{Output: strings.Join(lines, "\n"), IsError: missing}
+	return tools.Result{Output: strings.Join(lines, "\n"), IsError: missing}
 }
 
-func (step inspection) list(ctx context.Context, env Env) Result {
+func (step inspection) list(ctx context.Context, env tools.Env) tools.Result {
 	var lines []string
-	var last Result
+	var last tools.Result
 	for _, arg := range step.args {
-		path, err := resolveReadPath(env, arg)
+		path, err := tools.ResolveReadPath(env, arg)
 		if err != nil {
-			return Errorf("%v", err)
+			return tools.Errorf("%v", err)
 		}
 		info, err := os.Stat(path)
 		if step.kind == "test-path" {
@@ -372,19 +369,18 @@ func (step inspection) list(ctx context.Context, env Env) Result {
 			} else if os.IsNotExist(err) {
 				lines = append(lines, "False")
 			} else {
-				return Errorf("%v", err)
+				return tools.Errorf("%v", err)
 			}
 			continue
 		}
 		if err != nil {
-			return Errorf("%v", err)
+			return tools.Errorf("%v", err)
 		}
 		if !info.IsDir() || step.kind == "stat" {
 			lines = append(lines, path)
 			continue
 		}
-		args, _ := json.Marshal(listDirArgs{Path: path, Depth: 1})
-		last = (ListDir{}).Run(ctx, env, args)
+		last = filetools.RunListDir(ctx, env, path, 1)
 		if last.IsError {
 			return last
 		}

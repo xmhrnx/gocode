@@ -8,7 +8,7 @@ import (
 	_ "github.com/xmhrnx/giode/v2/ui/formula" // typesets the math in replies
 
 	"gocode/assets"
-	"gocode/ui/remoteui"
+	"gocode/ui/screens/remoteui"
 	"gocode/ui/theme"
 )
 

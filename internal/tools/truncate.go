@@ -47,3 +47,12 @@ func truncateLine(line string, max int) string {
 	}
 	return line[:runeBoundary(line, max)] + " … [line truncated]"
 }
+
+// OutputLimit returns the output size bound for env.
+func OutputLimit(env Env) int { return outputLimit(env) }
+
+// TruncateHead keeps the first max bytes of s, noting how much was cut.
+func TruncateHead(s string, max int) string { return truncateHead(s, max) }
+
+// TruncateLine cuts one line to max bytes for line-oriented output.
+func TruncateLine(line string, max int) string { return truncateLine(line, max) }

@@ -1,0 +1,43 @@
+package remoteui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Layout draws the remote home screen.
+func (h *homeScreen) Layout(gtx giode.Context) giode.Dimensions {
+	if h.app.link != nil {
+		giode.AfterLayout(h.app.closeDesktop) // back from a desktop
+	}
+	body := giode.Element(giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, h.scroll))
+	switch {
+	case h.app.loadErr != "":
+		body = note("triangle-alert", "Can't start", h.app.loadErr)
+	case len(h.app.store.desktops) == 0:
+		body = note("monitor", "No computers yet",
+			"On the computer you want to control, open GoCode's Remote page (the screen button in the title bar) and choose “Let another device control this computer”. Then choose “Pair with a computer” here and type the code it shows.")
+	}
+	buttons := []giode.Element{giode.Box(giode.Styles{Width: -1}, h.pair)}
+	if h.app.host != nil {
+		buttons = append(buttons, giode.Box(giode.Styles{Width: -1}, h.allow))
+	}
+	view := screen(nil, "Remote", "Computers you control from here", nil,
+		body,
+		<stack style={{Width: -1, Gap: 8, Padding: "14 16"}}>{...buttons}</stack>,
+	)
+	return view.Layout(gtx)
+}
+
+// list draws the paired desktops.
+func (h *homeScreen) list() giode.Element {
+	var rows []giode.Element
+	for _, d := range h.app.store.desktops {
+		row, ok := h.rows[d.Key]
+		if !ok {
+			row = newDesktopRow(h.app, d.Key)
+			h.rows[d.Key] = row
+		}
+		rows = append(rows, row)
+	}
+	return <stack style={{Width: -1, Gap: 8, Padding: "4 12"}}>{...rows}</stack>
+}

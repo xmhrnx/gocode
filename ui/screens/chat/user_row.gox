@@ -1,0 +1,41 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/attach"
+	"gocode/internal/llm"
+	"gocode/ui/theme"
+)
+
+// Layout draws a user message bubble and its actions.
+func (r *userRow) Layout(gtx giode.Context) giode.Dimensions {
+	msg := r.tab.message(r.it)
+	var content []giode.Element
+	if len(r.images) > 0 {
+		content = append(content, giode.Row(giode.Styles{Gap: 6}, r.images...))
+	}
+	for _, part := range msg.Parts {
+		if part.Kind == llm.PartDocument && part.Document != nil {
+			content = append(content, fileChip(part.Document.Name, fileIcon(attach.KindDocument, part.Document.MediaType)))
+			continue
+		}
+		if part.Kind != llm.PartText {
+			continue
+		}
+		if name, isFile := attach.FileBlockName(part.Text); isFile {
+			content = append(content, fileChip(name, "file-text"))
+			continue
+		}
+		content = append(content, giode.Text(part.Text, theme.Body()))
+	}
+	bubble := <stack style={{Gap: 8, Padding: "10 14", BorderRadius: 14, Background: theme.Raised, BorderWidth: 1, BorderColor: theme.SoftBorder, MaxWidth: 640, BoxShadow: "0 6 18 #00000016"}}>{...content}</stack>
+	view := <stack style={{Width: -1, Align: "end", Gap: 2, Padding: "18 0 6 0"}}>
+		        {bubble}
+		        <row style={{Gap: 2, Align: "center"}}>
+			        {r.edit}
+			        {r.copy}
+		        </row>
+	        </stack>
+	return view.Layout(gtx)
+}

@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"context"
@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"gocode/internal/llm"
+
+	"gocode/internal/tools"
 )
 
 // Glob finds files by name pattern.
@@ -51,13 +53,13 @@ func (Glob) Spec() llm.ToolSpec {
 	}
 }
 
-// Access reports that glob only reads.
-func (Glob) Access() Access { return AccessRead }
+// tools.Access reports that glob only reads.
+func (Glob) Access() tools.Access { return tools.AccessRead }
 
 // Summary shows the pattern and where it is searched.
 func (Glob) Summary(raw json.RawMessage) string {
 	var args globArgs
-	summaryArgs(raw, &args)
+	tools.SummaryArgs(raw, &args)
 	if args.Path != "" {
 		return fmt.Sprintf("Glob %s in %s", args.Pattern, args.Path)
 	}
@@ -65,34 +67,34 @@ func (Glob) Summary(raw json.RawMessage) string {
 }
 
 // Run walks the tree and lists matching files.
-func (Glob) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (Glob) Run(ctx context.Context, env tools.Env, raw json.RawMessage) tools.Result {
 	var args globArgs
-	if err := decodeArgs(raw, &args); err != nil {
-		return Errorf("%v", err)
+	if err := tools.DecodeArgs(raw, &args); err != nil {
+		return tools.Errorf("%v", err)
 	}
 	if args.Pattern == "" || filepath.IsAbs(args.Pattern) {
-		return Errorf("pattern must be a non-empty relative glob; put the directory to search in path")
+		return tools.Errorf("pattern must be a non-empty relative glob; put the directory to search in path")
 	}
 	re, err := compileGlob(strings.TrimPrefix(filepath.ToSlash(args.Pattern), "./"))
 	if err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
 	}
 	if args.Path == "" {
 		args.Path = "."
 	}
-	base, err := resolveReadPath(env, args.Path)
+	base, err := tools.ResolveReadPath(env, args.Path)
 	if err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
 	}
 	matches, err := findGlobMatches(ctx, env, base, re)
 	if err != nil {
-		return Errorf("cannot search %s: %v", args.Path, err)
+		return tools.Errorf("cannot search %s: %v", args.Path, err)
 	}
-	return Result{Output: truncateHead(formatGlobMatches(matches), outputLimit(env))}
+	return tools.Result{Output: tools.TruncateHead(formatGlobMatches(matches), tools.OutputLimit(env))}
 }
 
 // findGlobMatches walks base for files whose relative path matches re.
-func findGlobMatches(ctx context.Context, env Env, base string, re *regexp.Regexp) ([]globMatch, error) {
+func findGlobMatches(ctx context.Context, env tools.Env, base string, re *regexp.Regexp) ([]globMatch, error) {
 	var matches []globMatch
 	err := walkFiles(ctx, base, loadIgnoreRules(env), func(path string, d fs.DirEntry) error {
 		rel, err := filepath.Rel(base, path)
@@ -103,7 +105,7 @@ func findGlobMatches(ctx context.Context, env Env, base string, re *regexp.Regex
 		if err != nil {
 			return nil
 		}
-		matches = append(matches, globMatch{path: displayPath(env, path), modTime: info.ModTime()})
+		matches = append(matches, globMatch{path: tools.DisplayPath(env, path), modTime: info.ModTime()})
 		return nil
 	})
 	return matches, err

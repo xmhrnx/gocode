@@ -1,0 +1,31 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/mcp"
+	"gocode/ui/theme"
+)
+
+// Layout draws the MCP servers page.
+func (p *mcpPage) Layout(gtx giode.Context) giode.Dimensions {
+	statuses := map[string]mcp.ServerStatus{}
+	for _, status := range p.services.MCP.Status() {
+		statuses[status.Name] = status
+	}
+	children := []giode.Element{p.form}
+	for _, server := range p.services.Settings.MCPServers {
+		row, ok := p.rows[server.Name]
+		if !ok {
+			row = newMCPServerRow(p, server.Name)
+			p.rows[server.Name] = row
+		}
+		row.status = statuses[server.Name]
+		children = append(children, row)
+	}
+	if len(p.services.Settings.MCPServers) == 0 {
+		children = append(children, giode.Text("No MCP servers yet.", theme.Caption()))
+	}
+	view := <stack style={{Width: -1, Gap: 8}}>{...children}</stack>
+	return view.Layout(gtx)
+}

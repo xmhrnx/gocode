@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"bufio"
@@ -7,6 +7,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"gocode/internal/tools"
 )
 
 // checkReadable explains why abs cannot be read as text, or returns "".
@@ -64,7 +66,7 @@ func numberedLines(ctx context.Context, r io.Reader, offset, limit, budget int) 
 			return out.String(), nil
 		}
 		if n == offset && len(row)+96 > budget {
-			row = truncateLine(strings.TrimSuffix(row, "\n"), max(8, budget-116)) + "\n"
+			row = tools.TruncateLine(strings.TrimSuffix(row, "\n"), max(8, budget-116)) + "\n"
 		}
 		out.WriteString(row)
 	}
@@ -77,9 +79,9 @@ func readLinePrefix(r *bufio.Reader) (string, error) {
 		if len(frag) == 0 {
 			return "", err
 		}
-		return truncateLine(strings.TrimRight(string(frag), "\r\n"), maxReadLineBytes), nil
+		return tools.TruncateLine(strings.TrimRight(string(frag), "\r\n"), maxReadLineBytes), nil
 	}
-	prefix := truncateLine(string(frag[:maxReadLineBytes+1]), maxReadLineBytes)
+	prefix := tools.TruncateLine(string(frag[:maxReadLineBytes+1]), maxReadLineBytes)
 	for err == bufio.ErrBufferFull {
 		_, err = r.ReadSlice('\n')
 	}

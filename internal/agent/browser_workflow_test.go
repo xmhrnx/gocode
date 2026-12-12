@@ -26,6 +26,7 @@ import (
 	"gocode/internal/settings"
 	"gocode/internal/skills"
 	"gocode/internal/tools"
+	filetools "gocode/internal/tools/files"
 )
 
 // Run the real extension, bridge and workspace tools against a deterministic
@@ -191,7 +192,7 @@ func TestBuiltAppBrowserWorkflow(t *testing.T) {
 		Ask: func(context.Context, PermissionRequest) PermissionAnswer {
 			return PermissionAnswer{Decision: DecisionAllow}
 		},
-		Tools: tools.NewRegistry(tools.ListDir{}, tools.ReadFile{}, tools.WriteFile{}, skills.NewCatalogTool(available), browser.Tool{Bridge: bridge}),
+		Tools: tools.NewRegistry(filetools.ListDir{}, filetools.ReadFile{}, filetools.WriteFile{}, skills.NewCatalogTool(available), browser.Tool{Bridge: bridge}),
 	}
 	added, err := Run(ctx, cfg, []llm.Message{
 		{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart("Build a counter app and check that the button increments it.")}},

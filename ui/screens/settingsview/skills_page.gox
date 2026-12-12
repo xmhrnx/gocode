@@ -1,0 +1,32 @@
+package settingsview
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws the skills page.
+func (p *skillsPage) Layout(gtx giode.Context) giode.Dimensions {
+	children := []giode.Element{
+		giode.Row(giode.Styles{Gap: 8}, p.fromFolder, p.fromZip),
+		giode.Row(giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
+			giode.Box(giode.Styles{FlexGrow: 1}, p.url), p.fromURL),
+		groupTitle(fmt.Sprintf("Available (%d)", len(p.found))),
+	}
+	for _, skill := range p.found {
+		children = append(children, p.row(skill))
+	}
+	if len(p.found) == 0 {
+		children = append(children, giode.Text("No skills found.", theme.Caption()))
+	}
+	for _, problem := range p.problems {
+		children = append(children, giode.Text(problem.Dir+": "+problem.Err.Error(),
+			giode.Styles{Color: theme.Danger, FontSize: theme.Sizes.Small}))
+	}
+	children = append(children, giode.Text("Installed in "+p.services.SkillsDir, theme.Caption()))
+	view := <stack style={{Width: -1, Gap: 10}}>{...children}</stack>
+	return view.Layout(gtx)
+}

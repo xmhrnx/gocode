@@ -38,40 +38,6 @@ func (c *tabChip) Layout(gtx giode.Context) giode.Dimensions {
 	return dims
 }
 
-func (c *tabChip) content(state giode.PressState) giode.Element {
-	index := c.workspace.indexOf(c.id)
-	if index < 0 {
-		return giode.Box(giode.Styles{})
-	}
-	tab := c.workspace.entries[index].tab
-	c.press.Label(tab.Title())
-	active := c.id == c.workspace.activeID
-	background, color := "", theme.Muted
-	switch {
-	case state.Dragging:
-		background, color = theme.Raised, theme.Text
-	case active:
-		background, color = theme.Canvas, theme.Text
-	case state.Hovered:
-		background, color = theme.Hover, theme.Text
-	}
-	// The close button is always there, so a click on it can't miss
-	// while the pointer moves from the tab onto it; it's faint until the
-	// tab is active or hovered.
-	c.closer.SetQuiet(!active && !state.Hovered)
-	return giode.Row(giode.Styles{
-		Align: giode.AlignCenter, Gap: 7, Wrap: giode.WrapNoWrap,
-		Padding: giode.Inset{Left: 12, Right: 3}, Height: 30,
-		Background: background, BorderRadii: giode.TopCorners(9),
-	}, c.icon(tab.Busy(), tab.Icon(), color),
-		// Only the title's width is capped: a cap on the whole tab could
-		// cut off the close button once each part is rounded to pixels at
-		// fractional display scaling.
-		c.title(tab.Title(), color),
-		c.closer,
-	)
-}
-
 // title is the tab's title, as wide as the strip allows.
 func (c *tabChip) title(text, color string) giode.Element {
 	if c.strip.titleWidth < minTitleWidth {

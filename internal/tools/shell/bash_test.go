@@ -1,6 +1,6 @@
 //go:build !windows
 
-package tools
+package shelltools
 
 import (
 	"context"
@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gocode/internal/tools"
 )
 
 func TestBash(t *testing.T) {
@@ -39,7 +41,7 @@ func TestBash(t *testing.T) {
 }
 
 func TestBashTimeoutKillsProcessGroup(t *testing.T) {
-	env := Env{WorkDir: t.TempDir(), Shell: "/bin/sh"}
+	env := tools.Env{WorkDir: t.TempDir(), Shell: "/bin/sh"}
 	start := time.Now()
 	// The background sleep shares the pipe; only killing the whole group
 	// lets the call return promptly.
@@ -53,7 +55,7 @@ func TestBashTimeoutKillsProcessGroup(t *testing.T) {
 }
 
 func TestBashCancel(t *testing.T) {
-	env := Env{WorkDir: t.TempDir(), Shell: "/bin/sh"}
+	env := tools.Env{WorkDir: t.TempDir(), Shell: "/bin/sh"}
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	raw, _ := json.Marshal(bashArgs{Command: "sleep 30"})
@@ -64,7 +66,7 @@ func TestBashCancel(t *testing.T) {
 }
 
 func TestBashTruncatesKeepingTail(t *testing.T) {
-	env := Env{WorkDir: t.TempDir(), Shell: "/bin/sh", MaxOutputBytes: 200}
+	env := tools.Env{WorkDir: t.TempDir(), Shell: "/bin/sh", MaxOutputBytes: 200}
 	res := runTool(t, Bash{}, env, bashArgs{Command: "seq 1 1000; echo FINAL"})
 	if !strings.HasPrefix(res.Output, "1\n2\n") || !strings.HasSuffix(res.Output, "FINAL\n") || !strings.Contains(res.Output, "[truncated:") {
 		t.Errorf("got %q", res.Output)
@@ -86,7 +88,7 @@ func TestBashRunsInProjectSubdirectory(t *testing.T) {
 }
 
 func TestBashCanReadFromOutsideWorkingDirectory(t *testing.T) {
-	env := Env{WorkDir: t.TempDir(), Shell: "/bin/sh"}
+	env := tools.Env{WorkDir: t.TempDir(), Shell: "/bin/sh"}
 	outside := t.TempDir()
 	if err := os.WriteFile(filepath.Join(outside, "note.txt"), []byte("outside fixture\n"), 0600); err != nil {
 		t.Fatal(err)

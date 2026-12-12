@@ -1,0 +1,13 @@
+package chat
+
+import "github.com/xmhrnx/giode/v2"
+
+func (cc composerContent) Layout(gtx giode.Context) giode.Dimensions {
+	c := cc.composer
+	view := <stack style={{Width: -1, Gap: 8}}>
+		        {c.attachmentRow()}
+		        <box style={{Width: -1, Padding: "0 4 0 0"}}>{c.editor}</box>
+		        {c.toolbar()}
+	        </stack>
+	return view.Layout(gtx)
+}

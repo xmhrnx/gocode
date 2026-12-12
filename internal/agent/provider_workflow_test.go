@@ -13,6 +13,7 @@ import (
 	"gocode/internal/llm/openai"
 	"gocode/internal/settings"
 	"gocode/internal/tools"
+	filetools "gocode/internal/tools/files"
 )
 
 type fixtureTransport func(*http.Request) (*http.Response, error)
@@ -73,7 +74,7 @@ func TestWorkflowRecoversTruncatedWriteAndChecksResult(t *testing.T) {
 		})},
 	})
 	cfg := Config{Client: client, Model: "fixture", Env: tools.Env{WorkDir: dir},
-		Tools:       tools.NewRegistry(tools.WriteFile{}, tools.ReadFile{}),
+		Tools:       tools.NewRegistry(filetools.WriteFile{}, filetools.ReadFile{}),
 		Permissions: NewPermissions(ModeFullAccess, settings.Default().Agent), MaxSteps: 5}
 	msgs, err := Run(t.Context(), cfg, []llm.Message{
 		{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart("Build a dashboard with a heading.")}},

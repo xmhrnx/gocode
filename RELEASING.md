@@ -134,7 +134,7 @@ button offers the right one. They list the system libraries they need, so
 
 GoCode on Android and iOS is the same app, with the same ID. On a phone it
 doesn't run the agent: it pairs with GoCode on a computer and follows and
-steers the agent there (`mobile_app.go` and `ui/remoteui`; desktops build
+steers the agent there (`mobile_app.go` and `ui/screens/remoteui`; desktops build
 `desktop_app.go`, which has the same remote screens in its Remote tab, for
 controlling one computer from another). A release builds both:
 

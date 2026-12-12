@@ -1,4 +1,4 @@
-package tools
+package shelltools
 
 import (
 	"encoding/json"
@@ -7,6 +7,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"gocode/internal/tools"
 )
 
 func TestDiscoveryCommandsRunWithoutALaunchableShell(t *testing.T) {
@@ -30,7 +32,7 @@ func TestDiscoveryCommandsRunWithoutALaunchableShell(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
-	env := Env{WorkDir: project, Shell: filepath.Join(project, "no-shell-present")}
+	env := tools.Env{WorkDir: project, Shell: filepath.Join(project, "no-shell-present")}
 	for command, want := range map[string]string{
 		"command -v go || which go": goPath,
 		"Get-Command go -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source": goPath,
@@ -47,7 +49,7 @@ func TestDiscoveryCommandsRunWithoutALaunchableShell(t *testing.T) {
 			t.Errorf("%q: %+v, want %q", command, result, want)
 		}
 	}
-	res := (FindTools{}).Run(t.Context(), env, []byte(`{"names":["go","something-unique-12345"]}`))
+	res := (tools.FindTools{}).Run(t.Context(), env, []byte(`{"names":["go","something-unique-12345"]}`))
 	if res.IsError || !strings.Contains(res.Output, goPath) || !strings.Contains(res.Output, "go1.26.11") || !strings.Contains(res.Output, "not found") {
 		t.Fatalf("tool discovery: %+v", res)
 	}
@@ -64,7 +66,7 @@ func TestDiscoveryNeverClassifiesWritesOrShellExpansionAsReads(t *testing.T) {
 		"find . -name go -delete", "Get-ChildItem . -Filter go -Recurse | Remove-Item",
 	} {
 		args, _ := json.Marshal(bashArgs{Command: command})
-		if got := BashInspection(Bash{}, args); got.Access() == AccessRead {
+		if got := BashInspection(Bash{}, args); got.Access() == tools.AccessRead {
 			t.Fatalf("%q was treated as a native inspection", command)
 		}
 	}

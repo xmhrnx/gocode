@@ -65,3 +65,9 @@ func (s *progressScanner) scan() {
 	s.sent, s.last = fraction, now
 	s.env.Report(Progress{Fraction: fraction, Detail: shorten(strings.TrimSpace(string(s.line)), 90)})
 }
+
+// NewProgressScanner returns a writer that reports a command's progress.
+func NewProgressScanner(env Env) *ProgressScanner { return newProgressScanner(env) }
+
+// ProgressScanner is exported for tools outside this package.
+type ProgressScanner = progressScanner

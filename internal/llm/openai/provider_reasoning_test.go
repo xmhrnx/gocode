@@ -94,3 +94,18 @@ func TestConfiguredProxyKeepsDeepSeekToolReasoning(t *testing.T) {
 		t.Fatalf("proxy wire incompatible: %s", mustJSON(t, wire))
 	}
 }
+
+func TestCustomReasoningFamiliesReplayReasoningContent(t *testing.T) {
+	c := New(Options{BaseURL: "https://proxy.example/v1"})
+	for _, model := range []string{"kimi-k3.1-pro", "glm-5.3-flash", "qwen4-35b"} {
+		req := llm.Request{Model: model, Messages: toolLoopHistory()}
+		wire := c.buildRequest(req)
+		var assistant map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(mustJSON(t, wire.Messages[1])), &assistant); err != nil {
+			t.Fatal(err)
+		}
+		if string(assistant["reasoning_content"]) != `"need file"` {
+			t.Errorf("%s lost reasoning: %s", model, mustJSON(t, wire))
+		}
+	}
+}

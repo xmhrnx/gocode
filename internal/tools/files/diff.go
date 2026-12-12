@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 // opKind says what a diff operation does to a line.
 type opKind int

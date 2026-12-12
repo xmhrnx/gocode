@@ -1,0 +1,27 @@
+package history
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// listView draws the filtered chat rows.
+func (d *Dialog) listView() giode.Element {
+	if d.loading {
+		return message("Loading…")
+	}
+	query := strings.ToLower(strings.TrimSpace(d.search.Text()))
+	var rows []giode.Element
+	for _, s := range d.summaries {
+		if query != "" && !strings.Contains(strings.ToLower(s.Title+" "+s.WorkDir), query) {
+			continue
+		}
+		summary := s
+		rows = append(rows, d.rows.Get(s.ID, func() *row { return newRow(d, summary) }))
+	}
+	if len(rows) == 0 {
+		return message(emptyText(query, d.summaries))
+	}
+	return <stack style={{Width: -1, Gap: 2, Padding: "0 8 0 0"}}>{...rows}</stack>
+}

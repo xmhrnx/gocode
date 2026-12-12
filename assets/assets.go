@@ -53,6 +53,9 @@ func Load() error {
 	if err := giode.RegisterFont(fonts...); err != nil {
 		return fmt.Errorf("load fonts: %w", err)
 	}
+	// Geist is the UI face everywhere, including Giode's own controls and
+	// Markdown. Code and technical labels opt into Geist Mono separately.
+	giode.SetDefaultFont(UIFont)
 	if err := giode.RegisterIconsFS(files, "icons"); err != nil {
 		return fmt.Errorf("load icons: %w", err)
 	}

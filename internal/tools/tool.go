@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"gocode/internal/llm"
 )
@@ -50,8 +51,23 @@ type Env struct {
 	CommandTimeoutSeconds int
 	// MaxOutputBytes bounds what a tool returns to the model.
 	MaxOutputBytes int
+	// ReadOutputBytes bounds read_file specifically. Reading a source file
+	// is not the same as a command dump: 0 uses the generous read budget
+	// instead of MaxOutputBytes.
+	ReadOutputBytes int
 	// TextOnlyToolResults skips generating inline images for this call.
 	TextOnlyToolResults bool
+	// ReadFiles records the absolute paths read this session, so an edit
+	// or overwrite can require a read first. Nil disables the check.
+	ReadFiles map[string]bool
+	// ReadTimes records when each file was read last, to catch files that
+	// changed on disk since then. Nil disables the check.
+	ReadTimes map[string]time.Time
+	// Diagnose, when set, returns a short report of problems in a file just
+	// written. It is called after a successful edit or write.
+	Diagnose func(path string) string
+	// SessionsDir is where stored chats live, for session search.
+	SessionsDir string
 	// Todos receives the agent's task list from the todo tool; may be nil.
 	Todos func([]Todo)
 	// Progress receives how far the running call is; may be nil. Tools

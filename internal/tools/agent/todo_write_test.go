@@ -1,14 +1,16 @@
-package tools
+package agenttools
 
 import (
 	"strings"
 	"testing"
+
+	"gocode/internal/tools"
 )
 
 func TestTodoWrite(t *testing.T) {
-	var received []Todo
-	env := Env{Todos: func(todos []Todo) { received = todos }}
-	todos := []Todo{{"Write code", "completed"}, {"Test it", "in_progress"}, {"Ship", "pending"}}
+	var received []tools.Todo
+	env := tools.Env{Todos: func(todos []tools.Todo) { received = todos }}
+	todos := []tools.Todo{{"Write code", "completed"}, {"Test it", "in_progress"}, {"Ship", "pending"}}
 	res := runTool(t, TodoWrite{}, env, todoWriteArgs{Todos: todos})
 	want := "Todo list updated.\n[x] Write code\n[>] Test it\n[ ] Ship"
 	if res.IsError || res.Output != want {
@@ -21,30 +23,17 @@ func TestTodoWrite(t *testing.T) {
 
 func TestTodoWriteValidates(t *testing.T) {
 	tests := []struct {
-		todos []Todo
+		todos []tools.Todo
 		want  string
 	}{
-		{[]Todo{{"a", "done"}}, "status \"done\""},
-		{[]Todo{{" ", "pending"}}, "empty content"},
-		{[]Todo{{"a", "in_progress"}, {"b", "in_progress"}}, "exactly one"},
+		{[]tools.Todo{{"a", "done"}}, "status \"done\""},
+		{[]tools.Todo{{" ", "pending"}}, "empty content"},
+		{[]tools.Todo{{"a", "in_progress"}, {"b", "in_progress"}}, "exactly one"},
 	}
 	for _, tt := range tests {
-		res := runTool(t, TodoWrite{}, Env{}, todoWriteArgs{Todos: tt.todos})
+		res := runTool(t, TodoWrite{}, tools.Env{}, todoWriteArgs{Todos: tt.todos})
 		if !res.IsError || !strings.Contains(res.Output, tt.want) {
 			t.Errorf("todos %+v: got %q", tt.todos, res.Output)
-		}
-	}
-}
-
-func TestDefaultRegistry(t *testing.T) {
-	names := []string{"bash", "download_file", "edit_file", "find_tools", "git_inspect", "glob", "grep", "list_dir", "read_file", "todo_write", "web_fetch", "write_file"}
-	specs := Default().Specs(nil)
-	if len(specs) != len(names) {
-		t.Fatalf("got %d tools", len(specs))
-	}
-	for i, spec := range specs {
-		if spec.Name != names[i] {
-			t.Errorf("tool %d is %q, want %q", i, spec.Name, names[i])
 		}
 	}
 }

@@ -1,0 +1,47 @@
+package settingsview
+
+import (
+	"slices"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/plugins"
+	"gocode/internal/settings"
+	"gocode/ui/theme"
+)
+
+// Layout draws the plugins page.
+func (p *pluginsPage) Layout(gtx giode.Context) giode.Dimensions {
+	s := p.services
+	children := []giode.Element{
+		giode.Row(giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
+			giode.Box(giode.Styles{FlexGrow: 1}, p.source), p.install, p.fromFolder),
+	}
+	if p.busy {
+		children = append(children, giode.Text("Installing…", theme.Caption()))
+	}
+	children = append(children, groupTitle("Installed"))
+	for _, plugin := range s.Settings.Plugins {
+		children = append(children, p.row(plugin.Manifest.Name))
+	}
+	if len(s.Settings.Plugins) == 0 {
+		children = append(children, giode.Text("No plugins installed yet.", theme.Caption()))
+	}
+	var offers []giode.Element
+	for _, m := range plugins.Suggested() {
+		if slices.ContainsFunc(s.Settings.Plugins, func(p settings.Plugin) bool { return p.Manifest.Name == m.Name }) {
+			continue
+		}
+		offers = append(offers, giode.Row(giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
+			giode.Stack(giode.Styles{Gap: 2, FlexGrow: 1},
+				giode.Text(m.Name, giode.Styles{Color: theme.Text, FontWeight: giode.FontWeightMedium}),
+				giode.Text(m.Description, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small})),
+			p.suggested[m.Name]))
+	}
+	if len(offers) > 0 {
+		children = append(children, groupTitle("Suggested"))
+		children = append(children, offers...)
+	}
+	view := <stack style={{Width: -1, Gap: 10}}>{...children}</stack>
+	return view.Layout(gtx)
+}

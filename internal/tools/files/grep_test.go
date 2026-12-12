@@ -1,11 +1,13 @@
-package tools
+package filetools
 
 import (
 	"strings"
 	"testing"
+
+	"gocode/internal/tools"
 )
 
-func grepTestEnv(t *testing.T) Env {
+func grepTestEnv(t *testing.T) tools.Env {
 	return newTestEnv(t, map[string]string{
 		"a.go":              "package a\n\nfunc Hello() {}\nfunc other() {}\n",
 		"sub/b.go":          "package b\n// hello there\n",

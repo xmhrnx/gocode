@@ -1,0 +1,41 @@
+package settingsview
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/catalog"
+	"gocode/ui/theme"
+)
+
+// Layout draws the providers page.
+func (p *providersPage) Layout(gtx giode.Context) giode.Dimensions {
+	query := strings.ToLower(strings.TrimSpace(p.search.Text()))
+	children := []giode.Element{
+		giode.Row(giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
+			p.segment, giode.Box(giode.Styles{FlexGrow: 1}, p.search)),
+	}
+	defs := catalog.Providers(p.services.Settings)
+	shown := 0
+	for i, seg := range segments {
+		// A search looks through every segment; otherwise only the
+		// chosen one shows.
+		if query == "" && i != p.segment.Selected() {
+			continue
+		}
+		rows := p.segmentRows(defs, seg.category, query)
+		shown += len(rows)
+		if seg.category == "custom" && query == "" {
+			children = append(children, p.custom)
+		}
+		if len(rows) > 0 {
+			children = append(children, groupTitle(seg.title), giode.Stack(giode.Styles{Width: -1, Gap: 2}, rows...))
+		}
+	}
+	if shown == 0 && query != "" {
+		children = append(children, giode.Text("No provider matches \u201c"+p.search.Text()+"\u201d.", theme.Caption()))
+	}
+	view := <stack style={{Width: -1, Gap: 10}}>{...children}</stack>
+	return view.Layout(gtx)
+}

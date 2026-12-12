@@ -1,0 +1,22 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws an error or status line.
+func (r *noticeRow) Layout(gtx giode.Context) giode.Dimensions {
+	icon, color, background := "info", theme.Muted, ""
+	if r.notice.kind == noticeError {
+		icon, color, background = "triangle-alert", theme.Danger, theme.DangerSoft
+	}
+	view := <box style={{Width: -1, Padding: "6 0"}}>
+		        <row style={{Width: -1, Gap: 10, Align: "start", Wrap: "nowrap", Padding: "8 12", BorderRadius: 9, Background: background}}>
+			        {theme.Icon(icon, 15, color)}
+			        <text style={{Color: color, FontSize: theme.Sizes.Small, FlexGrow: 1}}>{r.notice.text}</text>
+		        </row>
+	        </box>
+	return view.Layout(gtx)
+}

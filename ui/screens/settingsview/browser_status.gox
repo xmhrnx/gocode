@@ -1,0 +1,27 @@
+package settingsview
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws the browser connection status.
+func (b browserStatus) Layout(gtx giode.Context) giode.Dimensions {
+	st := b.services.Browser.Status()
+	text, color := "Off", theme.Muted
+	switch {
+	case st.Err != "":
+		text, color = st.Err, theme.Danger
+	case st.Connected && st.Browser != "":
+		text, color = "Connected: "+st.Browser, theme.Success
+	case st.Connected:
+		text, color = "Connected", theme.Success
+	case st.Listening:
+		text = fmt.Sprintf("Waiting for the extension on port %d", st.Port)
+	}
+	view := <text style={{Color: color, FontSize: theme.Sizes.Small}}>{text}</text>
+	return view.Layout(gtx)
+}

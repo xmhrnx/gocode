@@ -1,0 +1,27 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/tools"
+	"gocode/ui/theme"
+)
+
+// todoRow draws one item of the agent's plan.
+func todoRow(todo tools.Todo) giode.Element {
+	icon, color, text := "circle", theme.Faint, theme.Muted
+	switch todo.Status {
+	case "in_progress":
+		icon, color, text = "circle-dot", theme.Primary, theme.Text
+	case "completed":
+		icon, color = "circle-check", theme.Success
+	}
+	style := giode.Styles{Color: text, FontSize: theme.Sizes.Small}
+	if todo.Status == "completed" {
+		style.TextDecoration = giode.TextDecorationLineThrough
+	}
+	return <row style={{Gap: 8, Align: "center", Wrap: "nowrap"}}>
+		       {theme.Icon(icon, 13, color)}
+		       <text style={style}>{todo.Content}</text>
+	       </row>
+}

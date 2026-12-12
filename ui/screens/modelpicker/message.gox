@@ -1,0 +1,14 @@
+package modelpicker
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// message draws a centered muted notice in the picker.
+func message(text string) giode.Element {
+	return <box style={{Width: -1, Padding: 24, Justify: "center"}}>
+		       <text style={{Color: theme.Muted, TextAlign: "center"}}>{text}</text>
+	       </box>
+}

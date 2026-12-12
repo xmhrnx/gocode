@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"gocode/internal/llm"
 	"gocode/internal/settings"
@@ -32,7 +33,7 @@ func runToolCalls(ctx context.Context, cfg Config, calls []llm.ToolCall, guard *
 }
 
 func runToolCall(ctx context.Context, cfg Config, call llm.ToolCall, repeats int, emit func(Event)) tools.Result {
-	tool, ok := cfg.Tools.Lookup(call.Name)
+	tool, ok := lookupTool(cfg.Tools, call.Name)
 	if !ok || (cfg.ToolEnabled != nil && !cfg.ToolEnabled(tool)) {
 		result := tools.Errorf("Unknown tool %q.", call.Name)
 		emit(Event{Kind: EventToolFinished, Call: &call, Result: &result})
@@ -115,4 +116,50 @@ func cancelledResults(calls []llm.ToolCall) llm.Message {
 		}))
 	}
 	return msg
+}
+
+// toolAliases maps names models use for other coding harnesses to GoCode's
+// tool names. Names are normalized by dropping separators and case.
+var toolAliases = map[string]string{
+	"read": "read_file", "readfile": "read_file", "readtext": "read_file",
+	"write": "write_file", "writefile": "write_file", "creatfile": "write_file",
+	"edit": "edit_file", "editfile": "edit_file", "patch": "edit_file", "replace": "edit_file",
+	"ls": "list_dir", "list": "list_dir", "listdir": "list_dir", "listfiles": "list_dir",
+	"search": "grep", "grep": "grep", "searchfiles": "grep",
+	"find": "glob", "glob": "glob", "findfiles": "glob",
+	"todo": "todo_write", "todowrite": "todo_write", "todos": "todo_write",
+	"fetch": "web_fetch", "webfetch": "web_fetch",
+	"searchweb": "web_search", "websearch": "web_search",
+	"shell": "bash", "run": "bash", "exec": "bash", "execute": "bash", "terminal": "bash",
+	"task": "task", "agent": "task", "subagent": "task",
+	"skill": "skill", "skills": "skill", "browse": "browser",
+}
+
+// lookupTool resolves a model's tool name, tolerating capitalization and
+// the short names other harnesses use.
+func lookupTool(registry *tools.Registry, name string) (tools.Tool, bool) {
+	if tool, ok := registry.Lookup(name); ok {
+		return tool, true
+	}
+	if tool, ok := registry.LookupFold(name); ok {
+		return tool, true
+	}
+	normalized := normalizeToolName(name)
+	if canonical, ok := toolAliases[normalized]; ok {
+		if tool, ok := registry.Lookup(canonical); ok {
+			return tool, true
+		}
+	}
+	return nil, false
+}
+
+func normalizeToolName(name string) string {
+	name = strings.ToLower(strings.TrimSpace(name))
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case '_', '-', ' ', '.', '/':
+			return -1
+		}
+		return r
+	}, name)
 }

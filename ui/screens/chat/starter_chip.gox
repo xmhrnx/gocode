@@ -1,0 +1,21 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// starterChip draws one starter prompt under the welcome message.
+func starterChip(icon, label string, hovered bool) giode.Element {
+	background, color := theme.Panel, theme.Muted
+	if hovered {
+		background, color = theme.Hover, theme.Text
+	}
+	return <row style={{Gap: 8, Align: "center", Padding: "8 12", BorderRadius: 10,
+		       Background: background, BorderWidth: 1, BorderColor: theme.SoftBorder,
+		       BoxShadow: "0 4 14 #00000010", Transition: "140ms ease-out"}}>
+		       {theme.Icon(icon, 14, color)}
+		       <text style={{Color: color, FontSize: theme.Sizes.Small}}>{label}</text>
+	       </row>
+}

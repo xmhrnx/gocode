@@ -1,0 +1,24 @@
+package chat
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/llm"
+	"gocode/ui/theme"
+)
+
+// Layout draws the current reasoning effort.
+func (l effortLabel) Layout(gtx giode.Context) giode.Dimensions {
+	label := "Thinking: default"
+	if effort := l.menu.tab.requestEffort(); effort != "" {
+		label = "Thinking: " + strings.ToLower(llm.EffortLabel(effort))
+	}
+	view := <row style={{Align: "center", Gap: 6, Wrap: "nowrap", Padding: "6 9"}}>
+		        {theme.Icon("brain", 14, theme.Muted)}
+		        <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small, FontWeight: "medium"}}>{label}</text>
+		        {theme.Icon("chevron-down", 12, theme.Muted)}
+	        </row>
+	return view.Layout(gtx)
+}

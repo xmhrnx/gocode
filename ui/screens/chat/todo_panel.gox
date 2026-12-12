@@ -1,0 +1,28 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws the agent's plan above the composer.
+func (p *todoPanel) Layout(gtx giode.Context) giode.Dimensions {
+	todos := p.tab.todos
+	if !hasOpenTodos(todos) {
+		return giode.Dimensions{}
+	}
+	header := <row style={{Width: -1, Align: "center", Wrap: "nowrap"}}>
+		          <text style={{Color: theme.Muted, FontSize: theme.Sizes.Tiny, FlexGrow: 1, FontWeight: "semibold", TextTransform: "uppercase"}}>Plan</text>
+		          {p.close}
+	          </row>
+	rows := []giode.Element{header}
+	for _, todo := range todos {
+		rows = append(rows, todoRow(todo))
+	}
+	view := <stack style={{Width: -1, Gap: 5, Padding: "6 8 10 14", BorderRadius: 12,
+		        Background: theme.Panel, BorderWidth: 1, BorderColor: theme.SoftBorder, BoxShadow: "0 6 18 #00000014"}}>
+		        {...rows}
+	        </stack>
+	return view.Layout(gtx)
+}

@@ -1,0 +1,42 @@
+package remoteui
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/kit"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws the host pairing screen.
+func (h *hostPairScreen) Layout(gtx giode.Context) giode.Dimensions {
+	var body []giode.Element
+	switch {
+	case h.busy:
+		body = append(body, giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter},
+			giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary}), giode.Text("Making a code…", theme.Caption())))
+	case h.done != "":
+		body = append(body, giode.Text(h.done+" can now control this computer.", giode.Styles{Color: theme.Success}),
+			giode.Text("Who sees which chats is under Settings → Remote access, and in each chat's share button.", theme.Caption()),
+			giode.Box(giode.Styles{Width: -1}, h.again))
+	case h.err != "":
+		body = append(body, giode.Text(h.err, giode.Styles{Color: theme.Danger, FontSize: theme.Sizes.Small}),
+			giode.Box(giode.Styles{Width: -1}, h.again))
+	case h.code != "":
+		left := time.Until(h.expires).Round(time.Second)
+		kit.RequestFrameAt(gtx, time.Now().Add(time.Second))
+		body = append(body,
+			giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter},
+				giode.Text(h.code, giode.Styles{Color: theme.Text, FontSize: theme.Sizes.Heading + 4,
+					FontWeight: giode.FontWeightSemiBold, FontFamily: theme.CodeFont}),
+				h.copy),
+			giode.Text(fmt.Sprintf("On the other device, open GoCode's Remote page, choose “Pair with a computer” and type this code. "+
+				"It works once, for %d:%02d more, on the same network.", int(left.Minutes()), int(left.Seconds())%60), theme.Caption()))
+	}
+	view := screen(h.back, "Let a device control this computer", "", nil,
+		<stack style={{Width: -1, Gap: 14, Padding: "16 16"}}>{...body}</stack>,
+	)
+	return view.Layout(gtx)
+}

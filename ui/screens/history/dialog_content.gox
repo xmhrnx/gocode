@@ -1,0 +1,16 @@
+package history
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// content draws the history dialog body.
+func (d *Dialog) content() giode.Element {
+	return <stack style={{Width: 620, Gap: 10}}>
+		       <text style={theme.Title()}>Chat history</text>
+		       {d.search}
+		       <box style={{Width: -1, Height: 440}}>{d.list}</box>
+	       </stack>
+}

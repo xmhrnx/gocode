@@ -1,0 +1,26 @@
+package modelpicker
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+func (p *Picker) content() giode.Element {
+	header := giode.Element(p.search)
+	hint := "Enter opens the first provider · Esc closes"
+	if p.providerID != "" {
+		header = giode.Row(giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
+			p.back, giode.Box(giode.Styles{FlexGrow: 1}, p.search))
+		hint = "Enter picks the first match · Esc closes"
+	}
+	return <stack style={{Width: 560, Gap: 10}}>
+		       {header}
+		       <box style={{Width: -1, Height: 420}}>{p.list}</box>
+		       <row style={{Width: -1, Align: "center", Wrap: "nowrap"}}>
+			       <text style={{Color: theme.Muted, FontSize: theme.Sizes.Tiny}}>{hint}</text>
+			       <box style={{FlexGrow: 1}} />
+			       {p.manage}
+		       </row>
+	       </stack>
+}

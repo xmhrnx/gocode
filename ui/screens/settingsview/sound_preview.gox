@@ -1,0 +1,11 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Layout draws the sound preview buttons.
+func (p *soundPreview) Layout(gtx giode.Context) giode.Dimensions {
+	view := <row style={{Gap: 8, Align: "center"}}>{...p.buttons}</row>
+	return view.Layout(gtx)
+}

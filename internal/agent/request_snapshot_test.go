@@ -14,13 +14,15 @@ import (
 	"gocode/internal/settings"
 	"gocode/internal/skills"
 	"gocode/internal/tools"
+
+	"gocode/internal/toolset"
 )
 
 func TestReadOnlyRequestAdvertisesOnlyReachableTools(t *testing.T) {
 	s := settings.Default()
 	s.Agent.NetworkPolicy = settings.PolicyDeny
 	cfg := Config{
-		Tools: tools.Default(), Permissions: NewPermissions(ModeReadOnly, s.Agent),
+		Tools: toolset.Default(), Permissions: NewPermissions(ModeReadOnly, s.Agent),
 		ToolGuidance: prompts.ToolGuidance, WebSearch: true,
 	}
 	req := cfg.request(nil)
@@ -65,7 +67,7 @@ func TestNestedRulesStayScopedAndDeduplicated(t *testing.T) {
 		writeFixture(t, root, name, body)
 	}
 	perm := NewPermissions(ModeAsk, settings.Default().Agent)
-	cfg := Config{Tools: tools.Default(), LoadProjectRules: true, Permissions: perm, Env: tools.Env{WorkDir: root}}
+	cfg := Config{Tools: toolset.Default(), LoadProjectRules: true, Permissions: perm, Env: tools.Env{WorkDir: root}}
 	call := llm.ToolCall{ID: "one", Name: "read_file", Arguments: json.RawMessage(`{"path":"web/admin/app.html"}`)}
 	scopes := &scopedRules{}
 	got, err := runToolCalls(t.Context(), cfg, []llm.ToolCall{call}, &loopGuard{}, func(Event) {}, scopes)

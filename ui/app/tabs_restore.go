@@ -1,10 +1,10 @@
-package ui
+package app
 
 import (
 	"gocode/internal/tabstate"
-	"gocode/ui/chat"
 	"gocode/ui/core"
-	"gocode/ui/settingsview"
+	"gocode/ui/screens/chat"
+	"gocode/ui/screens/settingsview"
 )
 
 // restoreTabs reopens the tabs open when GoCode last closed, when the

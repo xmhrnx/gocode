@@ -1,0 +1,18 @@
+package workspace
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Layout lays the strip out.
+func (s *TabStrip) Layout(gtx giode.Context) giode.Dimensions {
+	entries := s.workspace.entries
+	first, last := s.fit(gtx, gtx.Constraints.Max.X)
+	items := make([]giode.Element, 0, last-first+1)
+	for _, e := range entries[first:last] {
+		items = append(items, s.chip(e.id))
+	}
+	items = append(items, s.newChat)
+	view := <row style={{Align: "end", Gap: 2, Wrap: "nowrap", Height: -1, Padding: "0 0 0 8", Overflow: "hidden"}}>{...items}</row>
+	return view.Layout(gtx)
+}

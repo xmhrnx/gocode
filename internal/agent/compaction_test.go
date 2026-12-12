@@ -54,12 +54,29 @@ func TestRunCompactsAndRetriesWhenTheContextOverflows(t *testing.T) {
 	}
 }
 
+func TestOverflowCompactsEvenWhenProactiveCompactionIsOff(t *testing.T) {
+	client := &overflowingClient{}
+	cfg := Config{Client: client, ContextWindow: 1000, CompactAtPercent: 0, CompactPrompt: "summarize"}
+	history := []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart("big task")}}}
+	added, err := Run(context.Background(), cfg, history, func(Event) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if added[0].Text() != "continuing" {
+		t.Fatalf("run did not continue after overflow: %+v", added)
+	}
+}
+
 func TestNeedsCompaction(t *testing.T) {
-	cfg := Config{ContextWindow: 1000, CompactAtPercent: 80}
-	if cfg.needsCompaction(700) || !cfg.needsCompaction(800) {
+	cfg := Config{ContextWindow: 100_000, CompactAtPercent: 80}
+	if cfg.needsCompaction(70_000) || !cfg.needsCompaction(80_000) {
 		t.Fatal("threshold misplaced")
 	}
-	if (Config{ContextWindow: 1000}).needsCompaction(999) {
+	// Near the window, the reply reserve itself triggers compaction.
+	if !cfg.needsCompaction(90_000) {
+		t.Fatal("reserve did not trigger")
+	}
+	if (Config{ContextWindow: 100_000}).needsCompaction(99_000) {
 		t.Fatal("compaction should be off at 0 percent")
 	}
 }

@@ -73,3 +73,31 @@ func displayPath(env Env, abs string) string {
 	}
 	return filepath.ToSlash(rel)
 }
+
+// ResolvePath is the exported form of resolvePath.
+func ResolvePath(env Env, path string) (string, error) { return resolvePath(env, path) }
+
+// ResolveReadPath is the exported form of resolveReadPath.
+func ResolveReadPath(env Env, path string) (string, error) { return resolveReadPath(env, path) }
+
+// ResolveWritePath is the exported form of resolveWritePath.
+func ResolveWritePath(env Env, path string) (string, error) { return resolveWritePath(env, path) }
+
+// DisplayPath is the exported form of displayPath.
+func DisplayPath(env Env, abs string) string { return displayPath(env, abs) }
+
+// ExpandPath is the exported form of expandPath.
+func ExpandPath(env Env, path string) (string, error) { return expandPath(env, path) }
+
+// resolveWritePath restricts native mutations even if a caller uses a tool
+// directly.
+func resolveWritePath(env Env, path string) (string, error) {
+	abs, err := resolvePath(env, path)
+	if err != nil {
+		return "", err
+	}
+	if !InProject(env, abs) {
+		return "", errors.New("the destination must be inside the project")
+	}
+	return abs, nil
+}

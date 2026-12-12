@@ -37,6 +37,20 @@ func (c *Client) nativeDeepSeek() bool {
 	return c.opts.Provider == "deepseek" || (u != nil && strings.EqualFold(u.Hostname(), "api.deepseek.com"))
 }
 
+// usesReasoningContent reports whether the model family replays its
+// reasoning in the reasoning_content field during tool loops. DeepSeek,
+// Kimi, GLM and Qwen thinking models expect this; without it they lose
+// their own reasoning between tool results.
+func usesReasoningContent(model string) bool {
+	model = strings.ToLower(model)
+	for _, family := range []string{"deepseek", "kimi", "moonshot", "glm", "z-ai", "qwen"} {
+		if strings.Contains(model, family) {
+			return true
+		}
+	}
+	return false
+}
+
 type streamOptions struct {
 	IncludeUsage bool `json:"include_usage"`
 }
@@ -60,13 +74,14 @@ func (c *Client) buildRequest(req llm.Request) chatRequest {
 	native := c.nativeDeepSeek()
 	router := c.opts.Provider == "openrouter"
 	deepseek := native || strings.Contains(strings.ToLower(req.Model), "deepseek")
+	reasoningReplay := deepseek || usesReasoningContent(req.Model)
 	echo := c.opts.EchoReasoningField
-	if echo == "" && deepseek && !router {
+	if echo == "" && reasoningReplay && !router {
 		echo = "reasoning_content"
 	}
 	body := chatRequest{
 		Model: req.Model,
-		Messages: convertMessages(req.System, req.Messages, echo, deepseek && !router, c.replayScope(req.Model),
+		Messages: convertMessages(req.System, req.Messages, echo, reasoningReplay && !router, c.replayScope(req.Model),
 			mediaInput{files: c.opts.FileInput, audio: c.opts.AudioInput}),
 		Stream:        true,
 		StreamOptions: &streamOptions{IncludeUsage: true},

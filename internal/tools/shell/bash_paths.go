@@ -1,4 +1,4 @@
-package tools
+package shelltools
 
 import (
 	"encoding/json"
@@ -6,18 +6,20 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+
+	"gocode/internal/tools"
 )
 
 // Paths implements Pather. A command can reach any file, so this is a best
 // effort: it finds the absolute, home-relative and parent-relative paths
 // the command names, which is what a command that leaves the project
 // folder almost always does.
-func (Bash) Paths(env Env, raw json.RawMessage) []string {
+func (Bash) Paths(env tools.Env, raw json.RawMessage) []string {
 	var args bashArgs
-	summaryArgs(raw, &args)
+	tools.SummaryArgs(raw, &args)
 	paths := []string(nil)
 	if args.WorkDir != "" {
-		if abs, err := expandPath(env, args.WorkDir); err == nil {
+		if abs, err := tools.ExpandPath(env, args.WorkDir); err == nil {
 			paths = append(paths, abs)
 			env.WorkDir = abs
 		}
@@ -38,7 +40,7 @@ var (
 )
 
 // commandPaths returns the absolute paths a shell command names.
-func commandPaths(env Env, command string) []string {
+func commandPaths(env tools.Env, command string) []string {
 	if home, err := os.UserHomeDir(); err == nil {
 		command = homeVariable.ReplaceAllLiteralString(command, home)
 	}
@@ -59,13 +61,13 @@ func commandPaths(env Env, command string) []string {
 			// A relative path stays in the project unless a link in it
 			// leads out ("h/.bashrc" with h a link to the home folder).
 			if strings.ContainsAny(token, `/\`) && env.WorkDir != "" {
-				if abs, err := expandPath(env, token); err == nil && !InProject(env, abs) {
+				if abs, err := tools.ExpandPath(env, token); err == nil && !tools.InProject(env, abs) {
 					add(abs)
 				}
 			}
 			continue
 		}
-		if abs, err := expandPath(env, token); err == nil {
+		if abs, err := tools.ExpandPath(env, token); err == nil {
 			add(abs)
 		}
 	}
@@ -73,11 +75,11 @@ func commandPaths(env Env, command string) []string {
 	// words, so protected paths are also looked for in the text itself.
 	for _, protected := range env.Protected {
 		for _, named := range mentions(command, protected) {
-			abs, err := expandPath(env, named)
+			abs, err := tools.ExpandPath(env, named)
 			switch {
 			case err != nil:
 				add(protected)
-			case !AllowedPath(env, abs):
+			case !tools.AllowedPath(env, abs):
 				add(abs)
 			}
 		}
@@ -90,13 +92,18 @@ func commandPaths(env Env, command string) []string {
 var variable = regexp.MustCompile(`%(\w+)%|(?i:\$env:)(\w+)|\$\{(\w+)\}|\$(\w+)`)
 
 // expandVariables replaces the environment variables that are set with
-// their values, so "%ProgramFiles%\Go" is seen as the path it names.
+// their values, so "%ProgramFiles%\Go" is seen as the path it names. PATH
+// is left alone: expanding it would turn every entry into a path the
+// command merely mentions, which is not a path it reads or writes.
 func expandVariables(command string) string {
 	return variable.ReplaceAllStringFunc(command, func(match string) string {
 		m := variable.FindStringSubmatch(match)
 		for _, name := range m[1:] {
 			if name == "" {
 				continue
+			}
+			if strings.EqualFold(name, "PATH") {
+				return match
 			}
 			if value, ok := os.LookupEnv(name); ok && value != "" {
 				return value
@@ -138,7 +145,7 @@ func namesPath(token string) bool {
 // mentions returns the paths in command that start with path as a whole
 // word, each running on to the end of its word ("C:\Program Files\x").
 func mentions(command, path string) []string {
-	folded, path := foldCase(command), foldCase(path)
+	folded, path := tools.FoldCase(command), tools.FoldCase(path)
 	var found []string
 	for start := 0; ; {
 		i := strings.Index(folded[start:], path)

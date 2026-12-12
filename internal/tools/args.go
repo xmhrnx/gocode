@@ -36,3 +36,14 @@ func shorten(s string, max int) string {
 	}
 	return string(runes[:max-1]) + "…"
 }
+
+// DecodeArgs unmarshals a tool's JSON arguments for tools outside this
+// package, wording failures so the model can correct its call.
+func DecodeArgs(raw json.RawMessage, into any) error { return decodeArgs(raw, into) }
+
+// SummaryArgs decodes arguments for a one-line summary; failures leave
+// into at its zero value.
+func SummaryArgs(raw json.RawMessage, into any) { summaryArgs(raw, into) }
+
+// Shorten cuts s to at most max runes on its first line, for summaries.
+func Shorten(s string, max int) string { return shorten(s, max) }

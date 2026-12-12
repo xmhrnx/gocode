@@ -8,6 +8,8 @@ import (
 
 	"gocode/internal/settings"
 	"gocode/internal/tools"
+	filetools "gocode/internal/tools/files"
+	shelltools "gocode/internal/tools/shell"
 )
 
 // Mode is a chat's overall stance on tool use, picked in the composer.
@@ -89,10 +91,18 @@ func (p *Permissions) AllowAlways(toolName string) {
 // folder is denied. Looking outside it follows the mode.
 func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage) Verdict {
 	paths := tools.CallPaths(tool, env, args)
-	readOnly := tools.ReadOnlyCall(tool, args)
+	readOnly := shelltools.ReadOnlyCall(tool, args)
+	writePaths := tools.WritePaths(tool, env, args)
+	writeSet := make(map[string]bool, len(writePaths))
+	for _, path := range writePaths {
+		writeSet[path] = true
+	}
 	for _, path := range paths {
 		protected := tools.ProtectedPath(env, path)
-		if readOnly {
+		if readOnly || !writeSet[path] {
+			// The command may name a tool folder or an allowed folder to
+			// read or execute; those stay usable even inside a protected
+			// one. Only an actual write target is checked strictly.
 			protected = tools.ProtectedForReading(env, path)
 		}
 		if protected != "" {
@@ -101,23 +111,44 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 		}
 	}
 	var outside []string
-	for _, path := range paths {
-		if tools.InProject(env, path) || (readOnly && (tools.AllowedPath(env, path) || tools.ToolPath(env, path))) {
-			continue
+	if readOnly {
+		for _, path := range paths {
+			if tools.InProject(env, path) || tools.AllowedPath(env, path) || tools.ToolPath(env, path) {
+				continue
+			}
+			outside = append(outside, path)
 		}
-		outside = append(outside, path)
+	} else {
+		// Only explicit write targets are checked. A command that merely
+		// mentions /usr/bin or the Go toolchain is not changing it.
+		for _, path := range writePaths {
+			if tools.InProject(env, path) || tools.ScratchPath(env, path) {
+				continue
+			}
+			outside = append(outside, path)
+		}
 	}
 	if len(outside) > 0 && !readOnly {
 		return Verdict{Policy: settings.PolicyDeny, Outside: outside, Reason: fmt.Sprintf(
-			"Changing files outside the project folder is not allowed (%s). You may read them; make changes only inside the project folder, and tell the user what to change elsewhere.",
+			"Changing files outside the project folder is not allowed (%s). You may read them and write to temporary scratch space; make changes only inside the project folder, and tell the user what to change elsewhere.",
 			strings.Join(outside, ", "))}
 	}
 	if p == nil {
 		return Verdict{Policy: settings.PolicyDeny, Reason: "No tool permission policy is configured."}
 	}
+	scratchOnly := !readOnly && len(writePaths) > 0
+	for _, path := range writePaths {
+		if !tools.ScratchPath(env, path) {
+			scratchOnly = false
+			break
+		}
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	access := tool.Access()
+	if readOnly {
+		access = tools.AccessRead
+	}
 	verdict := Verdict{Policy: settings.PolicyAsk, Outside: outside}
 	switch {
 	case p.mode == ModeChat:
@@ -125,6 +156,8 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 	case p.mode == ModeReadOnly && (access == tools.AccessWrite || access == tools.AccessExecute || writesFiles(tool)):
 		verdict.Policy = settings.PolicyDeny
 		verdict.Reason = fmt.Sprintf("This action is not allowed in the current permission mode (%s). Do not try to achieve it another way.", p.mode)
+	case scratchOnly:
+		verdict.Policy = settings.PolicyAllow
 	case p.mode == ModeFullAccess:
 		verdict.Policy = settings.PolicyAllow
 	case p.mode == ModeAutoEdit && access == tools.AccessWrite:
@@ -145,7 +178,7 @@ func (p *Permissions) Check(tool tools.Tool, env tools.Env, args json.RawMessage
 // writesFiles reports whether a tool that isn't a write tool writes files
 // all the same, like a download.
 func writesFiles(tool tools.Tool) bool {
-	_, ok := tool.(tools.DownloadFile)
+	_, ok := tool.(filetools.DownloadFile)
 	return ok
 }
 

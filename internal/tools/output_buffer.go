@@ -51,3 +51,10 @@ func (b *headTailBuffer) String() string {
 	tail := strings.ToValidUTF8(string(b.tail), "")
 	return head + fmt.Sprintf("\n[truncated: %d more bytes]\n", b.dropped) + tail
 }
+
+// NewHeadTailBuffer returns a writer that keeps the first and last half of
+// limit bytes.
+func NewHeadTailBuffer(limit int) *HeadTailBuffer { return newHeadTailBuffer(limit) }
+
+// HeadTailBuffer is exported for tools outside this package.
+type HeadTailBuffer = headTailBuffer

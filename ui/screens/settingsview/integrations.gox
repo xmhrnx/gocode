@@ -1,0 +1,15 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Layout draws the integrations list.
+func (l *integrationsList) Layout(gtx giode.Context) giode.Dimensions {
+	children := make([]giode.Element, 0, len(l.rows))
+	for _, r := range l.rows {
+		children = append(children, r)
+	}
+	view := <stack style={{Width: -1, Gap: 14}}>{...children}</stack>
+	return view.Layout(gtx)
+}

@@ -11,8 +11,8 @@ import (
 
 	"gocode/internal/remote/wire"
 	"gocode/internal/session"
-	"gocode/ui/chat"
 	"gocode/ui/core"
+	"gocode/ui/screens/chat"
 )
 
 // Chat is a tab a device can follow: the chat tab.

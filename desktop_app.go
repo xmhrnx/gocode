@@ -21,7 +21,7 @@ import (
 	"gocode/internal/secrets"
 	"gocode/internal/session"
 	"gocode/internal/settings"
-	"gocode/ui"
+	uiapp "gocode/ui/app"
 	"gocode/ui/core"
 	"gocode/ui/phone"
 	"gocode/ui/platform"
@@ -40,7 +40,7 @@ func run() error {
 	}
 	services, settingsErr := newServices(dir)
 	services.Plugins = plugins.NewManager(services.HTTP)
-	var root *ui.Root
+	var root *uiapp.Root
 	app := giode.New(giode.Config{
 		Title: "GoCode", Size: image.Pt(1240, 820), MinWidth: 560, MinHeight: 420,
 		Resizable: true, Center: true, Background: "theme.background",
@@ -50,7 +50,7 @@ func run() error {
 		// title bar in the panel color. On macOS the tabs sit beside the
 		// traffic lights, under a transparent title bar; on Linux the tab
 		// bar sits under the native one.
-		Frameless: ui.CustomFrame,
+		Frameless: uiapp.CustomFrame,
 		NativeFrame: giode.NativeFrame{
 			Appearance: giode.FrameAppearanceTheme, TitleBar: theme.Panel, TitleText: theme.Text,
 			Border: theme.Border, Corners: giode.FrameCornersRound, ContentUnderTitleBar: true,
@@ -83,7 +83,7 @@ func run() error {
 	if services.Phone != nil {
 		defer services.Phone.Close()
 	}
-	root = ui.New(services)
+	root = uiapp.New(services)
 	if phoneErr != nil {
 		services.Error("Remote access is off: " + phoneErr.Error())
 	}

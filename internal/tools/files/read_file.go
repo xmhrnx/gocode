@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"os"
 
 	"gocode/internal/llm"
+
+	"gocode/internal/tools"
 )
 
 // ReadFile reads a text file with line numbers.
@@ -44,35 +46,35 @@ func (ReadFile) Spec() llm.ToolSpec {
 	}
 }
 
-// Access reports that read_file only reads.
-func (ReadFile) Access() Access { return AccessRead }
+// tools.Access reports that read_file only reads.
+func (ReadFile) Access() tools.Access { return tools.AccessRead }
 
 // Summary names the file being read.
 func (ReadFile) Summary(raw json.RawMessage) string {
 	var args readFileArgs
-	summaryArgs(raw, &args)
+	tools.SummaryArgs(raw, &args)
 	return "Read " + args.Path
 }
 
 // Run reads the requested lines.
-func (ReadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (ReadFile) Run(ctx context.Context, env tools.Env, raw json.RawMessage) tools.Result {
 	var args readFileArgs
-	if err := decodeArgs(raw, &args); err != nil {
-		return Errorf("%v", err)
+	if err := tools.DecodeArgs(raw, &args); err != nil {
+		return tools.Errorf("%v", err)
 	}
 	if args.Offset < 0 || args.Limit < 0 {
-		return Errorf("offset and limit must be positive")
+		return tools.Errorf("offset and limit must be positive")
 	}
-	abs, err := resolveReadPath(env, args.Path)
+	abs, err := tools.ResolveReadPath(env, args.Path)
 	if err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
 	}
 	if msg := checkReadable(abs); msg != "" {
-		return Errorf("%s", msg)
+		return tools.Errorf("%s", msg)
 	}
 	f, err := os.Open(abs)
 	if err != nil {
-		return Errorf("cannot open %s: %v", args.Path, err)
+		return tools.Errorf("cannot open %s: %v", args.Path, err)
 	}
 	defer f.Close()
 	offset, limit := max(args.Offset, 1), args.Limit
@@ -80,11 +82,12 @@ func (ReadFile) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 		limit = defaultReadLimit
 	}
 	if offset > math.MaxInt32 || limit > math.MaxInt32 {
-		return Errorf("offset and limit must be below %d", math.MaxInt32)
+		return tools.Errorf("offset and limit must be below %d", math.MaxInt32)
 	}
-	out, err := numberedLines(ctx, f, offset, limit, outputLimit(env))
+	out, err := numberedLines(ctx, f, offset, limit, readBudget(env))
 	if err != nil {
-		return Errorf("reading %s: %v", args.Path, err)
+		return tools.Errorf("reading %s: %v", args.Path, err)
 	}
-	return Result{Output: out, ReadPath: abs}
+	markRead(env, abs)
+	return tools.Result{Output: out, ReadPath: abs}
 }

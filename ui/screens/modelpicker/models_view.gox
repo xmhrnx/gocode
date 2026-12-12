@@ -1,0 +1,36 @@
+package modelpicker
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/catalog"
+)
+
+// modelsView lists the open provider's visible models matching the search.
+func (p *Picker) modelsView() giode.Element {
+	def, ok := catalog.Find(p.services.Settings, p.providerID)
+	if !ok {
+		return message("This provider is no longer configured.")
+	}
+	query := p.search.Text()
+	p.firstMatch = nil
+	status := p.services.Models.Status(def.ID)
+	var rows []giode.Element
+	if status.Err != nil {
+		rows = append(rows, message("Couldn't list models: "+status.Err.Error()))
+	}
+	for _, model := range p.services.Models.Models(def) {
+		ref := def.ID + "/" + model.ID
+		if p.services.Settings.Models.IsHidden(ref) || !matches(query, model.ID+" "+model.Name) {
+			continue
+		}
+		if p.firstMatch == nil {
+			p.firstMatch = func() { p.choose(ref) }
+		}
+		rows = append(rows, p.modelRow(ref, ref, model.ID, ""))
+	}
+	if len(rows) == 0 {
+		rows = append(rows, message(emptyModelsText(query, status.Loading)))
+	}
+	return <stack style={{Width: -1, Gap: 1, Padding: "0 8 0 0"}}>{...rows}</stack>
+}

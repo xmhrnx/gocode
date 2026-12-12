@@ -1,4 +1,4 @@
-package tools
+package webtools
 
 import (
 	"context"
@@ -9,6 +9,8 @@ import (
 
 	"gocode/internal/llm"
 	"gocode/internal/websearch"
+
+	"gocode/internal/tools"
 )
 
 // WebSearch looks things up with the search service set in Settings.
@@ -45,24 +47,24 @@ func (t WebSearch) Spec() llm.ToolSpec {
 }
 
 // Access reports that web_search reaches the network.
-func (WebSearch) Access() Access { return AccessNetwork }
+func (WebSearch) Access() tools.Access { return tools.AccessNetwork }
 
 // Summary shows the query.
 func (WebSearch) Summary(raw json.RawMessage) string {
 	var args webSearchArgs
-	summaryArgs(raw, &args)
-	return "Search the web for " + shorten(args.Query, 100)
+	tools.SummaryArgs(raw, &args)
+	return "Search the web for " + tools.Shorten(args.Query, 100)
 }
 
 // Run searches and lists the results.
-func (t WebSearch) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (t WebSearch) Run(ctx context.Context, env tools.Env, raw json.RawMessage) tools.Result {
 	var args webSearchArgs
-	if err := decodeArgs(raw, &args); err != nil {
-		return Errorf("%v", err)
+	if err := tools.DecodeArgs(raw, &args); err != nil {
+		return tools.Errorf("%v", err)
 	}
 	query := strings.TrimSpace(args.Query)
 	if query == "" {
-		return Errorf("query must not be empty")
+		return tools.Errorf("query must not be empty")
 	}
 	count := t.results()
 	if args.Count > 0 {
@@ -72,12 +74,12 @@ func (t WebSearch) Run(ctx context.Context, env Env, raw json.RawMessage) Result
 	defer cancel()
 	results, err := t.Searcher.Search(ctx, query, count)
 	if err != nil {
-		return Errorf("searching for %q failed: %v", query, err)
+		return tools.Errorf("searching for %q failed: %v", query, err)
 	}
 	if len(results) == 0 {
-		return Result{Output: fmt.Sprintf("No results for %q.", query)}
+		return tools.Result{Output: fmt.Sprintf("No results for %q.", query)}
 	}
-	return Result{Output: truncateHead(formatResults(results), outputLimit(env))}
+	return tools.Result{Output: tools.TruncateHead(formatResults(results), tools.OutputLimit(env))}
 }
 
 func (t WebSearch) results() int {

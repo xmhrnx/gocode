@@ -1,0 +1,30 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// Layout draws one integration row.
+func (r *integrationRow) Layout(gtx giode.Context) giode.Dimensions {
+	status, color := "Not installed", theme.Faint
+	control := giode.Element(r.get)
+	switch {
+	case r.path != "" && r.services.Apps != nil && r.services.Apps.Running(r.app.ID):
+		status, color, control = "Open for the agent", theme.Success, r.on
+	case r.path != "":
+		status, color, control = "Installed", theme.Muted, r.on
+	}
+	view := <row style={{Width: -1, Gap: 12, Align: "center", Wrap: "nowrap"}}>
+		        <stack style={{Gap: 2, FlexGrow: 1}}>
+			        <row style={{Gap: 8, Align: "center"}}>
+				        <text style={{Color: theme.Text, FontWeight: "medium"}}>{r.app.Name}</text>
+				        <text style={{Color: color, FontSize: theme.Sizes.Tiny}}>{status}</text>
+			        </row>
+			        <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small}}>{r.app.About}</text>
+		        </stack>
+		        {control}
+	        </row>
+	return view.Layout(gtx)
+}

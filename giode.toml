@@ -1,7 +1,7 @@
 [app]
 name = "GoCode"
-id = "dev.gocode.app"
-version = "0.1.0"
+id = "app.gocode"
+version = "1.0.0"
 build = 1
 icon = "assets/icon.png"
 package = "."
@@ -17,7 +17,7 @@ website = "https://xmhrnx.github.io/gocode/"
 [ci]
 trigger = "release"
 arch = ["amd64", "arm64"]
-test = "bash scripts/generate-views.sh --check && go vet ./... && go test ./..."
+test = "giode test ./..."
 
 [macos]
 min_os = 11

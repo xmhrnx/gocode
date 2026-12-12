@@ -63,7 +63,7 @@ func (c Config) request(history []llm.Message) llm.Request {
 			req.System += "\n\n" + c.ToolGuidance(req.Tools)
 		}
 	}
-	req.Messages = boundToolImages(history, c.TextOnlyToolResults)
+	req.Messages = boundToolImages(pruneToolResults(history, c.toolProtectBytes()), c.TextOnlyToolResults)
 	req.MaxTokens = c.outputBudget(requestTokens(req))
 	return req
 }

@@ -15,3 +15,6 @@ func (e Env) Report(p Progress) {
 		e.Progress(p)
 	}
 }
+
+// ProgressEvery is how often a running call reports its progress.
+const ProgressEvery = progressEvery

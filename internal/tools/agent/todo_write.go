@@ -1,4 +1,4 @@
-package tools
+package agenttools
 
 import (
 	"context"
@@ -7,13 +7,15 @@ import (
 	"strings"
 
 	"gocode/internal/llm"
+
+	"gocode/internal/tools"
 )
 
 // TodoWrite records the agent's task list.
 type TodoWrite struct{}
 
 type todoWriteArgs struct {
-	Todos []Todo `json:"todos"`
+	Todos []tools.Todo `json:"todos"`
 }
 
 // todoMarks renders each status as a checkbox.
@@ -51,32 +53,32 @@ func (TodoWrite) Spec() llm.ToolSpec {
 }
 
 // Access reports that todo_write changes nothing in the workspace.
-func (TodoWrite) Access() Access { return AccessRead }
+func (TodoWrite) Access() tools.Access { return tools.AccessRead }
 
 // Summary counts the items.
 func (TodoWrite) Summary(raw json.RawMessage) string {
 	var args todoWriteArgs
-	summaryArgs(raw, &args)
+	tools.SummaryArgs(raw, &args)
 	return fmt.Sprintf("Update todo list (%d items)", len(args.Todos))
 }
 
 // Run validates the list and hands it to the UI.
-func (TodoWrite) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (TodoWrite) Run(ctx context.Context, env tools.Env, raw json.RawMessage) tools.Result {
 	var args todoWriteArgs
-	if err := decodeArgs(raw, &args); err != nil {
-		return Errorf("%v", err)
+	if err := tools.DecodeArgs(raw, &args); err != nil {
+		return tools.Errorf("%v", err)
 	}
 	if err := validateTodos(args.Todos); err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
 	}
 	if env.Todos != nil {
-		env.Todos(append([]Todo(nil), args.Todos...))
+		env.Todos(append([]tools.Todo(nil), args.Todos...))
 	}
-	return Result{Output: "Todo list updated.\n" + renderTodos(args.Todos)}
+	return tools.Result{Output: "Todo list updated.\n" + renderTodos(args.Todos)}
 }
 
 // validateTodos checks every item and that at most one is in progress.
-func validateTodos(todos []Todo) error {
+func validateTodos(todos []tools.Todo) error {
 	inProgress := 0
 	for i, todo := range todos {
 		if strings.TrimSpace(todo.Content) == "" {
@@ -96,7 +98,7 @@ func validateTodos(todos []Todo) error {
 }
 
 // renderTodos lists the items with checkbox marks.
-func renderTodos(todos []Todo) string {
+func renderTodos(todos []tools.Todo) string {
 	if len(todos) == 0 {
 		return "(empty list)"
 	}

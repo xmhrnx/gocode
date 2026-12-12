@@ -1,0 +1,37 @@
+package workspace
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// content draws one tab chip.
+func (c *tabChip) content(state giode.PressState) giode.Element {
+	index := c.workspace.indexOf(c.id)
+	if index < 0 {
+		return giode.Box(giode.Styles{})
+	}
+	tab := c.workspace.entries[index].tab
+	c.press.Label(tab.Title())
+	active := c.id == c.workspace.activeID
+	background, color := "", theme.Muted
+	switch {
+	case state.Dragging:
+		background, color = theme.Raised, theme.Text
+	case active:
+		background, color = theme.Canvas, theme.Text
+	case state.Hovered:
+		background, color = theme.Hover, theme.Text
+	}
+	// The close button is always there, so a click on it can't miss
+	// while the pointer moves from the tab onto it; it's faint until the
+	// tab is active or hovered.
+	c.closer.SetQuiet(!active && !state.Hovered)
+	return <row style={{Align: "center", Gap: 7, Wrap: "nowrap", Padding: "0 3 0 12", Height: 30,
+		       Background: background, BorderRadii: "9 9 0 0"}}>
+		       {c.icon(tab.Busy(), tab.Icon(), color)}
+		       {c.title(tab.Title(), color)}
+		       {c.closer}
+	       </row>
+}

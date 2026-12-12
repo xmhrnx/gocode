@@ -1,0 +1,19 @@
+package app
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// content draws the quit confirmation.
+func (c *closeConfirmation) content() giode.Element {
+	return <stack style={{Width: 380, Gap: 12}}>
+		       <text style={theme.Title()}>The agent is still working</text>
+		       <text style={{Color: theme.Muted}}>Quitting stops it. Finished steps are saved in the chat history.</text>
+		       <row style={{Width: -1, Justify: "end", Gap: 8, Margin: "8 0 0 0"}}>
+			       {c.cancel}
+			       {c.quit}
+		       </row>
+	       </stack>
+}

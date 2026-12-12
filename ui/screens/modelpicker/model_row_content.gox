@@ -1,0 +1,24 @@
+package modelpicker
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// modelRowContent draws one model row.
+func modelRowContent(model, detail string, s giode.PressState, selected bool) giode.Element {
+	background := ""
+	if s.Hovered || s.Focused {
+		background = theme.Hover
+	}
+	check := giode.Element(giode.Box(giode.Styles{Width: 14}))
+	if selected {
+		check = theme.Icon("check", 14, theme.Primary)
+	}
+	return <row style={{Width: -1, Gap: 10, Align: "center", Wrap: "nowrap", Padding: "7 10", BorderRadius: 8, Background: background}}>
+		       {check}
+		       <text style={{Color: theme.Text, FlexGrow: 1, TextOverflow: "ellipsis"}}>{model}</text>
+		       <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small}}>{detail}</text>
+	       </row>
+}

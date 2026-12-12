@@ -1,0 +1,97 @@
+package settingsview
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+
+	"gocode/internal/plugins"
+	"gocode/internal/skills"
+	"gocode/ui/core"
+)
+
+// skillsPage lists installed skills, switches them on and off, and
+// installs new ones from a folder, a .zip or a URL.
+type skillsPage struct {
+	services                     *core.Services
+	found                        []skills.Skill
+	problems                     []skills.Problem
+	rows                         map[string]*skillRow
+	url                          *input.Input
+	fromFolder, fromZip, fromURL *giode.ButtonElement
+	busy                         bool
+}
+
+func skillEntries(s *core.Services) []entry {
+	return []entry{{
+		title:       "Skills",
+		description: "The agent loads instructions from a skill when a task matches. GoCode also discovers local Agent Skills shared with Claude and OpenCode. Project skills are available in chats for that project. Skills do not grant tool permissions.",
+		keywords:    "skills skill install plugin instructions SKILL.md zip github",
+		wide:        true,
+		control:     newSkillsPage(s),
+	}}
+}
+
+func newSkillsPage(s *core.Services) *skillsPage {
+	p := &skillsPage{services: s, rows: map[string]*skillRow{}}
+	p.url = giode.Input.Text("https://github.com/owner/repo or a .zip URL", fieldStyle(-1)).Submit(func(string) { p.installURL() })
+	p.fromFolder = smallButton("Install from folder…", false).OnClick(p.installFolder)
+	p.fromZip = smallButton("Install from .zip…", false).OnClick(p.installZip)
+	p.fromURL = smallButton("Install", true).OnClick(p.installURL)
+	p.refresh()
+	return p
+}
+
+// refresh rediscovers the installed skills off the UI goroutine.
+func (p *skillsPage) refresh() {
+	userDir, workDir := p.services.SkillsDir, "" // project skills show in each chat
+	pluginDirs := plugins.SkillDirs(plugins.Active(p.services.Settings.Plugins))
+	go func() {
+		found, problems := skills.DiscoverLocal(userDir, workDir, pluginDirs...)
+		p.services.App.Post(func() { p.found, p.problems = found, problems })
+	}()
+}
+
+func (p *skillsPage) row(skill skills.Skill) *skillRow {
+	key := string(skill.Source) + "/" + skill.Name + "/" + skill.Dir
+	row, ok := p.rows[key]
+	if !ok {
+		row = newSkillRow(p, skill)
+		p.rows[key] = row
+	}
+	return row
+}
+
+// install runs an installation in the background and reports the result.
+func (p *skillsPage) install(run func(ctx context.Context) ([]skills.Skill, error)) {
+	if p.busy {
+		return
+	}
+	p.busy = true
+	go func() {
+		installed, err := run(context.Background())
+		p.services.App.Post(func() {
+			p.busy = false
+			p.report(installed, err)
+			p.refresh()
+		})
+	}()
+}
+
+func (p *skillsPage) report(installed []skills.Skill, err error) {
+	names := make([]string, len(installed))
+	for i, skill := range installed {
+		names[i] = skill.Name
+	}
+	switch {
+	case errors.Is(err, skills.ErrExists):
+		p.services.Error("That skill is already installed. Remove it first to replace it.")
+	case err != nil:
+		p.services.Error("Couldn't install: " + err.Error())
+	case len(names) > 0:
+		p.services.Info("Installed " + strings.Join(names, ", "))
+	}
+}

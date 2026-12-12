@@ -3,6 +3,7 @@ package tools
 import (
 	"slices"
 	"sort"
+	"strings"
 
 	"gocode/internal/llm"
 )
@@ -25,6 +26,21 @@ func NewRegistry(tools ...Tool) *Registry {
 func (r *Registry) Lookup(name string) (Tool, bool) {
 	tool, ok := r.byName[name]
 	return tool, ok
+}
+
+// LookupFold returns the tool whose name matches without regard to case.
+// Some models copy a tool name from a prompt or another harness with
+// different capitalization; that should cost a retry, not a failed run.
+func (r *Registry) LookupFold(name string) (Tool, bool) {
+	if tool, ok := r.byName[name]; ok {
+		return tool, true
+	}
+	for candidate, tool := range r.byName {
+		if strings.EqualFold(candidate, name) {
+			return tool, true
+		}
+	}
+	return nil, false
 }
 
 // Specs returns the specs of the tools, sorted by name, leaving out those

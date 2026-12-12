@@ -1,0 +1,54 @@
+package settingsview
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/plugins"
+	"gocode/ui/theme"
+)
+
+// Layout draws one plugin row.
+func (r *pluginRow) Layout(gtx giode.Context) giode.Dimensions {
+	plugin := r.plugin()
+	if plugin == nil {
+		return giode.Dimensions{}
+	}
+	status, color := "On", theme.Success
+	switch {
+	case !plugin.Ready:
+		status, color = "Needs setup", theme.Warning
+	case !plugin.Enabled:
+		status, color = "Off", theme.Muted
+	}
+	info := []giode.Element{
+		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter},
+			giode.Text(plugin.Manifest.Name, giode.Styles{Color: theme.Text, FontWeight: giode.FontWeightMedium}),
+			giode.Text(status, giode.Styles{Color: color, FontSize: theme.Sizes.Tiny})),
+	}
+	if plugin.Manifest.Description != "" {
+		info = append(info, giode.Text(plugin.Manifest.Description, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small}))
+	}
+	if adds := pluginAdds(plugin.Manifest); adds != "" {
+		info = append(info, giode.Text(adds, theme.Caption()))
+	}
+	if !plugin.Ready {
+		label := "Runs: " + strings.Join(plugins.SetupCommand(*plugin), " ")
+		if r.running {
+			label = "Running: " + strings.Join(plugins.SetupCommand(*plugin), " ")
+		}
+		info = append(info, giode.Box(giode.Styles{Background: theme.CodeBack, BorderRadius: 6, Padding: giode.SymmetricInset(8, 4)},
+			giode.Text(label, theme.Mono())))
+	}
+	actions := []giode.Element{r.on, r.remove}
+	if !plugin.Ready && !r.running {
+		actions = []giode.Element{r.setup, r.remove}
+	}
+	view := <row style={{Width: -1, Gap: 12, Align: "center", Wrap: "nowrap", Padding: "6 4"}}>
+		        {theme.Icon("blocks", 15, theme.Primary)}
+		        <stack style={{Gap: 3, FlexGrow: 1}}>{...info}</stack>
+		        <row style={{Gap: 6, Align: "center"}}>{...actions}</row>
+	        </row>
+	return view.Layout(gtx)
+}

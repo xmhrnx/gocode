@@ -1,0 +1,21 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// Layout draws a model-made image, audio or video and its actions.
+func (r *mediaRow) Layout(gtx giode.Context) giode.Dimensions {
+	content := r.preview
+	if content == nil {
+		content = r.fileCard()
+	}
+	view := <stack style={{Gap: 2, Padding: "6 0", Align: "start"}}>
+		        {content}
+		        <row style={{Gap: 2, Align: "center", Margin: "0 0 0 -6"}}>
+			        {r.open}
+			        {r.save}
+		        </row>
+	        </stack>
+	return view.Layout(gtx)
+}

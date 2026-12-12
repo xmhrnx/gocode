@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"context"
@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"gocode/internal/llm"
+
+	"gocode/internal/tools"
 )
 
 // Grep searches file contents with a regular expression.
@@ -48,35 +50,35 @@ func (Grep) Spec() llm.ToolSpec {
 	}
 }
 
-// Access reports that grep only reads.
-func (Grep) Access() Access { return AccessRead }
+// tools.Access reports that grep only reads.
+func (Grep) Access() tools.Access { return tools.AccessRead }
 
 // Summary shows the pattern and where it is searched.
 func (Grep) Summary(raw json.RawMessage) string {
 	var args grepArgs
-	summaryArgs(raw, &args)
+	tools.SummaryArgs(raw, &args)
 	if args.Path != "" {
-		return fmt.Sprintf("Grep %s in %s", shorten(args.Pattern, 60), args.Path)
+		return fmt.Sprintf("Grep %s in %s", tools.Shorten(args.Pattern, 60), args.Path)
 	}
-	return "Grep " + shorten(args.Pattern, 60)
+	return "Grep " + tools.Shorten(args.Pattern, 60)
 }
 
 // Run performs the search.
-func (Grep) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (Grep) Run(ctx context.Context, env tools.Env, raw json.RawMessage) tools.Result {
 	var args grepArgs
-	if err := decodeArgs(raw, &args); err != nil {
-		return Errorf("%v", err)
+	if err := tools.DecodeArgs(raw, &args); err != nil {
+		return tools.Errorf("%v", err)
 	}
 	search, err := newGrepSearch(args)
 	if err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
 	}
 	if args.Path == "" {
 		args.Path = "."
 	}
-	base, err := resolveReadPath(env, args.Path)
+	base, err := tools.ResolveReadPath(env, args.Path)
 	if err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
 	}
 	err = walkFiles(ctx, base, loadIgnoreRules(env), func(path string, d fs.DirEntry) error {
 		rel, err := filepath.Rel(base, path)
@@ -85,7 +87,7 @@ func (Grep) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 			rel = filepath.Base(path)
 		}
 		if err == nil && search.wants(filepath.ToSlash(rel)) {
-			search.searchFile(path, displayPath(env, path))
+			search.searchFile(path, tools.DisplayPath(env, path))
 		}
 		if search.capped {
 			return fs.SkipAll
@@ -93,9 +95,9 @@ func (Grep) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 		return nil
 	})
 	if err != nil {
-		return Errorf("cannot search %s: %v", args.Path, err)
+		return tools.Errorf("cannot search %s: %v", args.Path, err)
 	}
-	return Result{Output: truncateHead(search.result(), outputLimit(env))}
+	return tools.Result{Output: tools.TruncateHead(search.result(), tools.OutputLimit(env))}
 }
 
 // newGrepSearch validates the arguments and compiles the patterns.

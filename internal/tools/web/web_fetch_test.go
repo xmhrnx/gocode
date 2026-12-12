@@ -1,10 +1,12 @@
-package tools
+package webtools
 
 import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"gocode/internal/tools"
 )
 
 func newFetchServer(t *testing.T) *httptest.Server {
@@ -33,7 +35,7 @@ func newFetchServer(t *testing.T) *httptest.Server {
 
 func TestWebFetch(t *testing.T) {
 	server := newFetchServer(t)
-	env := Env{}
+	env := tools.Env{}
 	tests := []struct {
 		name    string
 		args    webFetchArgs

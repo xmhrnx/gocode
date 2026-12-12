@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"encoding/json"
@@ -24,6 +24,12 @@ func TestEditFile(t *testing.T) {
 		{"empty old on content", "x\n", editFileArgs{OldString: "", NewString: "y"}, "already has content", true},
 		{"crlf file", "one\r\ntwo\r\nthree\r\n", editFileArgs{OldString: "one\ntwo\n", NewString: "1\n2\n"}, "1\r\n2\r\nthree\r\n", false},
 		{"crlf exact", "one\r\ntwo\r\n", editFileArgs{OldString: "one\r\n", NewString: "1\r\n"}, "1\r\ntwo\r\n", false},
+		{"wrong indentation", "func f() {\n    x := 1\n    return x\n}\n",
+			editFileArgs{OldString: "  x := 1\n  return x\n", NewString: "  x := 2\n  return x\n"},
+			"func f() {\n  x := 2\n  return x\n}\n", false},
+		{"trailing spaces", "a  \nb\t\nc\n", editFileArgs{OldString: "a\nb", NewString: "A\nB"}, "A\nB\nc\n", false},
+		{"inner spacing", "foo(a,  b)\nbar\n", editFileArgs{OldString: "foo(a, b)\n", NewString: "foo(a,b)\n"}, "foo(a,b)\nbar\n", false},
+		{"ambiguous fuzzy", "foo(a,  b)\nfoo(a,   b)\n", editFileArgs{OldString: "foo(a, b)", NewString: "foo(a,b)"}, "matches 2 places", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

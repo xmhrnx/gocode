@@ -28,20 +28,39 @@ func lineHeight(size properties.FontSize) properties.LineHeight {
 
 // Body returns the style of regular text.
 func Body() giode.Styles {
-	return giode.Styles{Color: Text, FontSize: Sizes.Base, LineHeight: lineHeight(Sizes.Base)}
+	return giode.Styles{Color: Text, FontFamily: UIFont, FontSize: Sizes.Base, LineHeight: lineHeight(Sizes.Base)}
 }
 
 // Caption returns the style of small secondary text.
 func Caption() giode.Styles {
-	return giode.Styles{Color: Muted, FontSize: Sizes.Small}
+	return giode.Styles{Color: Muted, FontFamily: UIFont, FontSize: Sizes.Small, LineHeight: lineHeight(Sizes.Small)}
 }
 
 // Label returns the style of a control's label.
 func Label() giode.Styles {
-	return giode.Styles{Color: Text, FontSize: Sizes.Base, FontWeight: giode.FontWeightMedium}
+	return giode.Styles{Color: Text, FontFamily: UIFont, FontSize: Sizes.Base, FontWeight: giode.FontWeightMedium}
+}
+
+// Title returns the style of a screen or dialog title.
+func Title() giode.Styles {
+	return giode.Styles{Color: Text, FontFamily: UIFont, FontSize: Sizes.Heading,
+		FontWeight: giode.FontWeightSemiBold, LineHeight: lineHeight(Sizes.Heading)}
+}
+
+// Display returns the large welcome heading.
+func Display() giode.Styles {
+	size := Sizes.Heading + 10
+	return giode.Styles{Color: Text, FontFamily: UIFont, FontSize: size,
+		FontWeight: giode.FontWeightSemiBold, LineHeight: lineHeight(size)}
+}
+
+// Eyebrow returns a small uppercase section label.
+func Eyebrow() giode.Styles {
+	return giode.Styles{Color: Muted, FontFamily: UIFont, FontSize: Sizes.Tiny,
+		FontWeight: giode.FontWeightSemiBold, LetterSpacing: 0.6}
 }
 
 // Mono returns the style of code and command output.
 func Mono() giode.Styles {
-	return giode.Styles{Color: Text, FontSize: Sizes.Code, FontFamily: CodeFont, LineHeight: lineHeight(Sizes.Code)}
+	return giode.Styles{Color: Text, FontFamily: CodeFont, FontSize: Sizes.Code, LineHeight: lineHeight(Sizes.Code)}
 }

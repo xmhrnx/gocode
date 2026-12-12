@@ -74,7 +74,9 @@ func AllowedPath(env Env, abs string) bool {
 	}
 	real := resolveExisting(abs)
 	for _, root := range env.Allowed {
-		if Within(abs, root) && (Within(real, root) || Within(real, resolveExisting(root))) {
+		realRoot := resolveExisting(root)
+		named := Within(abs, root) || Within(abs, realRoot)
+		if named && (Within(real, root) || Within(real, realRoot)) {
 			return true
 		}
 	}
@@ -93,16 +95,25 @@ func allowedNamed(env Env, abs string) bool {
 }
 
 // protectedAmong returns the protected path any of candidates lies in.
+// Protected roots are compared as written and with their symbolic links
+// resolved, so a temp folder reached as /var and as /private/var names the
+// same protection on macOS.
 func protectedAmong(env Env, candidates ...string) string {
+	workDir := resolveExisting(env.WorkDir)
 	for _, protected := range env.Protected {
+		realProtected := resolveExisting(protected)
 		for _, path := range candidates {
-			if !Within(path, protected) {
-				continue
+			for _, root := range []string{protected, realProtected} {
+				if !Within(path, root) {
+					continue
+				}
+				if env.WorkDir != "" &&
+					(Within(env.WorkDir, root) || Within(workDir, root)) &&
+					(Within(path, env.WorkDir) || Within(path, workDir)) {
+					continue
+				}
+				return protected
 			}
-			if env.WorkDir != "" && Within(env.WorkDir, protected) && Within(path, env.WorkDir) {
-				continue
-			}
-			return protected
 		}
 	}
 	return ""
@@ -230,23 +241,25 @@ func DefaultAllowedPaths() []string {
 	return []string{"~/.config/gocode/skills", "~/.config/gocode/plugins"}
 }
 
-// Paths implements Pather.
-func (ReadFile) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, "") }
+// FoldCase lowers paths on systems whose file names ignore case.
+func FoldCase(path string) string { return foldCase(path) }
 
-// Paths implements Pather.
-func (WriteFile) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, "") }
+// ResolveExisting follows symbolic links in the longest existing prefix.
+func ResolveExisting(abs string) string { return resolveExisting(abs) }
 
-// Paths implements Pather.
-func (EditFile) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, "") }
+// ProtectedAmong returns the protected path any candidate lies in.
+func ProtectedAmong(env Env, candidates ...string) string { return protectedAmong(env, candidates...) }
 
-// Paths implements Pather.
-func (ListDir) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, ".") }
+// AllowedNamed reports whether abs lies in an allowed path without
+// following links, for walks that do not follow them either.
+func AllowedNamed(env Env, abs string) bool { return allowedNamed(env, abs) }
 
-// Paths implements Pather.
-func (Glob) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, ".") }
+// ToolExempts reports whether a tool folder inside a protected path keeps
+// that path readable.
+func ToolExempts(env Env, path, protected string) bool { return toolExempts(env, path, protected) }
 
-// Paths implements Pather.
-func (Grep) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, ".") }
-
-// Paths implements Pather.
-func (DownloadFile) Paths(env Env, raw json.RawMessage) []string { return pathOf(env, raw, "") }
+// PathOf returns the absolute path a file tool's call names; fallback is
+// used when the call leaves the path out, "" meaning there is none.
+func PathOf(env Env, raw json.RawMessage, fallback string) []string {
+	return pathOf(env, raw, fallback)
+}

@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"encoding/json"
@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"gocode/internal/tools"
 )
 
 func BenchmarkReadFileFirstPage(b *testing.B) {
@@ -15,7 +17,7 @@ func BenchmarkReadFileFirstPage(b *testing.B) {
 	if err := os.WriteFile(path, []byte(content), 0600); err != nil {
 		b.Fatal(err)
 	}
-	env := Env{WorkDir: dir}
+	env := tools.Env{WorkDir: dir}
 	args := json.RawMessage(`{"path":"large.txt"}`)
 	b.ReportAllocs()
 	b.ResetTimer()

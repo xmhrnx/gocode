@@ -1,4 +1,4 @@
-package tools
+package filetools
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"gocode/internal/llm"
+
+	"gocode/internal/tools"
 )
 
 // ListDir shows a directory tree.
@@ -42,13 +44,13 @@ func (ListDir) Spec() llm.ToolSpec {
 	}
 }
 
-// Access reports that list_dir only reads.
-func (ListDir) Access() Access { return AccessRead }
+// tools.Access reports that list_dir only reads.
+func (ListDir) Access() tools.Access { return tools.AccessRead }
 
 // Summary names the directory being listed.
 func (ListDir) Summary(raw json.RawMessage) string {
 	var args listDirArgs
-	summaryArgs(raw, &args)
+	tools.SummaryArgs(raw, &args)
 	if args.Path == "" {
 		args.Path = "."
 	}
@@ -56,10 +58,10 @@ func (ListDir) Summary(raw json.RawMessage) string {
 }
 
 // Run lists the tree.
-func (ListDir) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
+func (ListDir) Run(ctx context.Context, env tools.Env, raw json.RawMessage) tools.Result {
 	var args listDirArgs
-	if err := decodeArgs(raw, &args); err != nil {
-		return Errorf("%v", err)
+	if err := tools.DecodeArgs(raw, &args); err != nil {
+		return tools.Errorf("%v", err)
 	}
 	if args.Path == "" {
 		args.Path = "."
@@ -69,26 +71,26 @@ func (ListDir) Run(ctx context.Context, env Env, raw json.RawMessage) Result {
 		depth = defaultListDepth
 	}
 	depth = min(depth, maxListDepth)
-	abs, err := resolveReadPath(env, args.Path)
+	abs, err := tools.ResolveReadPath(env, args.Path)
 	if err != nil {
-		return Errorf("%v", err)
+		return tools.Errorf("%v", err)
 	}
 	info, err := os.Stat(abs)
 	if err != nil {
-		return Errorf("cannot list %s: %v", args.Path, err)
+		return tools.Errorf("cannot list %s: %v", args.Path, err)
 	}
 	if !info.IsDir() {
-		return Errorf("%s is a file, not a directory; use read_file to read it", args.Path)
+		return tools.Errorf("%s is a file, not a directory; use read_file to read it", args.Path)
 	}
 	tree := &treeLister{ctx: ctx, rules: loadIgnoreRules(env), maxDepth: depth}
 	tree.rules.walking(abs)
-	tree.lines = append(tree.lines, strings.TrimSuffix(displayPath(env, abs), "/")+"/")
+	tree.lines = append(tree.lines, strings.TrimSuffix(tools.DisplayPath(env, abs), "/")+"/")
 	tree.list(abs, 1)
 	if err := ctx.Err(); err != nil {
-		return Errorf("listing cancelled: %v", err)
+		return tools.Errorf("listing cancelled: %v", err)
 	}
 	if tree.capped {
 		tree.lines = append(tree.lines, fmt.Sprintf("[listing stopped at %d entries; list a subdirectory or lower depth]", maxListEntries))
 	}
-	return Result{Output: truncateHead(strings.Join(tree.lines, "\n"), outputLimit(env)), ReadPath: abs}
+	return tools.Result{Output: tools.TruncateHead(strings.Join(tree.lines, "\n"), tools.OutputLimit(env)), ReadPath: abs}
 }

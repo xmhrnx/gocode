@@ -1,0 +1,35 @@
+package modelpicker
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/catalog"
+)
+
+// providersView lists recent models and the enabled providers.
+func (p *Picker) providersView() giode.Element {
+	query := p.search.Text()
+	p.firstMatch = nil
+	var items []giode.Element
+	if recent := p.recentRows(query); len(recent) > 0 {
+		items = append(append(items, sectionTitle("Recent")), recent...)
+	}
+	var rows []giode.Element
+	for _, def := range catalog.Providers(p.services.Settings) {
+		if !catalog.Enabled(p.services.Settings, def.ID) || !matches(query, def.Name) {
+			continue
+		}
+		if p.firstMatch == nil {
+			id := def.ID
+			p.firstMatch = func() { p.showProvider(id) }
+		}
+		rows = append(rows, p.providerRow(def))
+	}
+	if len(rows) > 0 {
+		items = append(append(items, sectionTitle("Providers")), rows...)
+	}
+	if len(items) == 0 {
+		items = append(items, message(noProvidersText(query)))
+	}
+	return <stack style={{Width: -1, Gap: 1, Padding: "0 8 0 0"}}>{...items}</stack>
+}
