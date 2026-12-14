@@ -17,15 +17,6 @@ type attachmentChip struct {
 	remove     *components.IconButton
 }
 
-func newAttachmentChip(c *composer, att pendingAttachment) *attachmentChip {
-	chip := &attachmentChip{attachment: att}
-	chip.remove = components.NewIconButton("x", "Remove", func() { c.remove(att.id) }).SetSize(12)
-	if att.Thumbnail != nil {
-		chip.thumbnail = giode.Image(att.Thumbnail, giode.Styles{Width: 28, Height: 28, Fit: giode.FitCover, BorderRadius: 5})
-	}
-	return chip
-}
-
 func fileIcon(kind attach.Kind, mediaType string) string {
 	switch {
 	case kind == attach.KindImage:

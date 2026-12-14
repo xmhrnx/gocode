@@ -1,0 +1,36 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/components"
+	"gocode/ui/theme"
+)
+
+func newShareMenu(tab *ChatTab) *shareMenu {
+	m := &shareMenu{tab: tab, menu: <menu style={theme.MenuStyle()} />}
+	m.button = <components.NewIconButton props={"share-2", "Remote access", func() {}} setSize={15} />
+	m.trigger = m.menu.Trigger(m.button)
+	return m
+}
+
+func (m *shareMenu) Layout(gtx giode.Context) giode.Dimensions {
+	if !m.visible() {
+		return giode.Dimensions{}
+	}
+	if devices := m.tab.services.Phone.Devices().List(); !m.built || !sameDevices(devices, m.devices) {
+		m.rebuild(devices)
+	}
+	s := m.sharing()
+	m.button.SetHint(m.hint()).SetActive(s != nil && !s.Off)
+	if s != nil && s.Off {
+		m.button.SetIcon("share-2").SetQuiet(true)
+	} else {
+		m.button.SetQuiet(false)
+	}
+	view := <stack>
+		        {m.trigger}
+		        {m.menu}
+	        </stack>
+	return view.Layout(gtx)
+}

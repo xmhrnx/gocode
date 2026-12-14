@@ -1,0 +1,35 @@
+package app
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/titlebar"
+
+	"gocode/ui/components"
+	"gocode/ui/screens/workspace"
+	"gocode/ui/theme"
+)
+
+func (r *Root) newTitleBar() *titlebar.TitleBar {
+	historyButton := <components.NewIconButton props={"history", "Chat history  ("+giode.FormatShortcut("Mod+H")+")", r.history.Open} />
+	remoteButton := <components.NewIconButton props={"monitor", "Control another computer", r.workspace.OpenRemote} />
+	settingsButton := <components.NewIconButton props={"settings", "Settings  ("+giode.FormatShortcut("Mod+,")+")", func() { r.workspace.OpenSettings("") }} />
+	bar := <titlebar
+		       window={r.services.App}
+		       title={""}
+		       style={{
+			       Background: theme.Panel, Color: theme.Muted, Height: 40, BorderWidth: 1, BorderColor: theme.SoftBorder,
+		       }}
+		       icon={<box style={{Padding: giode.Inset{Left: 4}}}>
+			             <theme.Icon props={"square-terminal", 18, theme.Primary} />
+		             </box>}
+		       leading={<titlebarflex min={0}>
+			                <workspace.NewTabStrip props={r.workspace} />
+		                </titlebarflex>}
+		       trailing={remoteButton, historyButton, settingsButton}
+		       variant={giode.TitleBarSystemVariant()}
+	       />
+	if !CustomFrame {
+		bar.NativeButtons() // the system's own window buttons
+	}
+	return bar
+}

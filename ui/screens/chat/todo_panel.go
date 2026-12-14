@@ -13,15 +13,6 @@ type todoPanel struct {
 	close *components.IconButton
 }
 
-func newTodoPanel(tab *ChatTab) *todoPanel {
-	p := &todoPanel{tab: tab}
-	p.close = components.NewIconButton("x", "Hide the plan", func() {
-		tab.todos = nil
-		tab.changed()
-	}).SetSize(13)
-	return p
-}
-
 func hasOpenTodos(todos []tools.Todo) bool {
 	for _, todo := range todos {
 		if todo.Status != "completed" {

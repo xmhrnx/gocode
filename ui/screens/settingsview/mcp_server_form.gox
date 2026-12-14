@@ -1,0 +1,61 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+func newMCPServerForm(p *mcpPage) *mcpServerForm {
+	f := &mcpServerForm{page: p}
+	f.transport = <giode.Input.Segmented>
+		              {"Program (stdio)"}
+		              {"URL (HTTP)"}
+	              </giode.Input.Segmented>
+	f.name = <input placeholder={"Name, e.g. github"} style={fieldStyle(-1)} />
+	f.command = <input
+		            placeholder={"Command, e.g. npx -y @modelcontextprotocol/server-filesystem ~/code"}
+		            style={fieldStyle(-1)}
+	            />
+	f.env = <input placeholder={"Environment, one KEY=value per line (optional)"} style={fieldStyle(-1)} lines={1, 6} />
+	f.url = <input placeholder={"URL, e.g. https://mcp.example.com/mcp"} style={fieldStyle(-1)} />
+	f.headers = <input placeholder={"Headers, one Name: value per line (optional)"} style={fieldStyle(-1)} lines={1, 6} />
+	f.show = <smallButton
+		         props={"Add MCP server", false}
+		         icon={<theme.Icon props={"plus", 14, ""} />}
+		         onClick={func() { f.open = true }}
+	         />
+	f.add = <smallButton props={"Add server", true} onClick={f.submit} />
+	f.cancel = <smallButton props={"Cancel", false} onClick={func() { f.open = false }} />
+	f.presets = presetButtons(f)
+	return f
+}
+
+func (f *mcpServerForm) Layout(gtx giode.Context) giode.Dimensions {
+	if !f.open {
+		return f.show.Layout(gtx)
+	}
+	fields := []giode.Element{<field props={"Name", f.name} />, <field props={"Command", f.command} />, <field props={"Environment", f.env} />}
+	if f.transport.Selected() == 1 {
+		fields = []giode.Element{<field props={"Name", f.name} />, <field props={"URL", f.url} />, <field props={"Headers", f.headers} />}
+	}
+	presets := append([]giode.Element{<text text={"Web search:"} style={{Color: theme.Muted, FontSize: theme.Sizes.Small}} />}, f.presets...)
+	children := append([]giode.Element{
+		<text text={"New MCP server"} style={{Color: theme.Text, FontWeight: giode.FontWeightSemiBold}} />,
+		<row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
+			{...presets}
+		</row>,
+		f.transport,
+	}, fields...)
+	children = append(children, <row style={{Gap: 8}}>
+		                            {f.add}
+		                            {f.cancel}
+	                            </row>)
+	view := <stack
+		        style={{Width: -1, Gap: 12, Padding: giode.UniformInset(16), BorderRadius: 10,
+			        Background: theme.Raised, BorderWidth: 1, BorderColor: theme.SoftBorder}}
+	        >
+		        {...children}
+	        </stack>
+	return view.Layout(gtx)
+}

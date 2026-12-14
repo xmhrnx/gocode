@@ -1,0 +1,52 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+func newCustomProviderForm(page *providersPage) *customProviderForm {
+	f := &customProviderForm{page: page}
+	f.name = <input placeholder={"Name, e.g. Company gateway"} style={fieldStyle(-1)} />
+	f.baseURL = <input placeholder={"Base URL, e.g. http://192.168.1.20:8000/v1"} style={fieldStyle(-1)} />
+	f.key = <input placeholder={"API key (optional)"} style={fieldStyle(-1)} password={true} />
+	f.models = <input placeholder={"Model IDs, comma separated (optional if the server lists them)"} style={fieldStyle(-1)} />
+	labels := make([]string, len(customStyles))
+	for i, s := range customStyles {
+		labels[i] = s.label
+	}
+	f.style = <giode.Input.Select style={fieldStyle(220)}>
+		          {...labels}
+	          </giode.Input.Select>
+	f.show = <smallButton
+		         props={"Add custom provider", false}
+		         icon={<theme.Icon props={"plus", 14, ""} />}
+		         onClick={func() { f.open = true }}
+	         />
+	f.add = <smallButton props={"Add provider", true} onClick={f.submit} />
+	f.cancel = <smallButton props={"Cancel", false} onClick={func() { f.open = false }} />
+	return f
+}
+
+func (f *customProviderForm) Layout(gtx giode.Context) giode.Dimensions {
+	if !f.open {
+		return f.show.Layout(gtx)
+	}
+	view := <stack
+		        style={{Width: -1, Gap: 12, Padding: giode.UniformInset(16), BorderRadius: 10,
+			        Background: theme.Raised, BorderWidth: 1, BorderColor: theme.SoftBorder}}
+	        >
+		        <text text={"Custom provider"} style={{Color: theme.Text, FontWeight: giode.FontWeightSemiBold}} />
+		        <field props={"Name", f.name} />
+		        <field props={"API", f.style} />
+		        <field props={"Base URL", f.baseURL} />
+		        <field props={"API key", f.key} />
+		        <field props={"Models", f.models} />
+		        <row style={{Gap: 8}}>
+			        {f.add}
+			        {f.cancel}
+		        </row>
+	        </stack>
+	return view.Layout(gtx)
+}

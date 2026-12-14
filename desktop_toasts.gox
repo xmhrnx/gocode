@@ -1,0 +1,7 @@
+package main
+
+import "github.com/xmhrnx/giode/v2"
+
+func desktopToasts() *giode.ToasterElement {
+	return <toaster placement={giode.ToastBottomEnd} max={3} inset={giode.Inset{Bottom: 120, Right: 16}} />
+}

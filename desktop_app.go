@@ -59,7 +59,7 @@ func run() error {
 		OnCloseRequest: func() bool { return root.CloseRequest() },
 	})
 	services.App = app
-	services.Toasts = giode.Toaster().Placement(giode.ToastBottomEnd).Max(3).Inset(giode.Inset{Bottom: 120, Right: 16})
+	services.Toasts = desktopToasts()
 	services.Models = catalog.NewModelStore(services.Keys, services.HTTP, func() { app.Post(func() {}) })
 	services.MCP.OnChange(func() { app.Post(func() {}) })
 	syncMCP := func() {

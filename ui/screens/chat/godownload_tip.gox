@@ -1,8 +1,13 @@
 package chat
 
 import (
-	"github.com/xmhrnx/giode/v2"
+	"context"
 
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/open"
+
+	"gocode/internal/integrations"
+	"gocode/ui/components"
 	"gocode/ui/theme"
 )
 
@@ -14,4 +19,36 @@ func (t *goDownloadTip) Layout(gtx giode.Context) giode.Dimensions {
 		        {t.close}
 	        </row>
 	return view.Layout(gtx)
+}
+
+func newGoDownloadTip(tab *ChatTab) *goDownloadTip {
+	app, _ := integrations.Lookup("godownload")
+	t := &goDownloadTip{tab: tab, installed: integrations.Find(app) != ""}
+	services := tab.services
+	t.get = <pressable
+		        content={func(state giode.PressState) giode.Element {
+			        color := theme.Primary
+			        if state.Hovered {
+				        color = theme.Text
+			        }
+			        return <text text={"Install?"} style={{Color: color, FontSize: theme.Sizes.Small}} />
+		        }}
+		        label={"Get GoDownload"}
+		        onClick={func(giode.ClickEvent) {
+			        go func() {
+				        if err := open.URL(context.Background(), services.App, app.ReleasesURL()); err != nil {
+					        services.Error("Couldn't open the link: " + err.Error())
+				        }
+			        }()
+		        }}
+	        />
+	t.close = <components.NewIconButton
+		          props={"x", "Don't suggest it again", func() {
+			          services.Settings.Integrations.HideGoDownloadTip = true
+			          services.SettingsChanged()
+		          }}
+		          setSize={12}
+		          setQuiet={true}
+	          />
+	return t
 }

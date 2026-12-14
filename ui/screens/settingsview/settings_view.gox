@@ -2,6 +2,7 @@ package settingsview
 
 import (
 	"github.com/xmhrnx/giode/v2"
+
 	"gocode/ui/theme"
 )
 

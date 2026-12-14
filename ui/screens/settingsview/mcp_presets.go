@@ -1,7 +1,5 @@
 package settingsview
 
-import "github.com/xmhrnx/giode/v2"
-
 // mcpPreset fills the new-server form with a known server; the user adds
 // the key before adding it.
 type mcpPreset struct {
@@ -17,13 +15,4 @@ var searchPresets = []mcpPreset{
 		command: "npx -y @brave/brave-search-mcp-server --transport stdio", env: "BRAVE_API_KEY="},
 	{label: "Tavily", name: "tavily", command: "npx -y tavily-mcp@latest", env: "TAVILY_API_KEY="},
 	{label: "Exa", name: "exa", url: "https://mcp.exa.ai/mcp"},
-}
-
-// presetButtons returns a button per preset that fills form.
-func presetButtons(form *mcpServerForm) []giode.Element {
-	buttons := make([]giode.Element, 0, len(searchPresets))
-	for _, preset := range searchPresets {
-		buttons = append(buttons, smallButton(preset.label, false).OnClick(func() { form.fill(preset) }))
-	}
-	return buttons
 }

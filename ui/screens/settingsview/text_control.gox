@@ -1,0 +1,17 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/core"
+)
+
+// text binds a single-line field to a string setting.
+func textControl(s *core.Services, value *string, placeholder string, width int) giode.Element {
+	return <input
+		       placeholder={placeholder}
+		       style={fieldStyle(width)}
+		       setText={*value}
+		       onChange={func(text string) { *value = text; s.SettingsChanged() }}
+	       />
+}

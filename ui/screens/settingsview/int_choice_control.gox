@@ -1,0 +1,26 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/core"
+)
+
+// intChoice binds a dropdown to an integer setting with fixed values.
+func intChoice(s *core.Services, value *int, values []int, label func(int) string) giode.Element {
+	labels := make([]string, len(values))
+	selected := 0
+	for i, v := range values {
+		labels[i] = label(v)
+		if v == *value {
+			selected = i
+		}
+	}
+	return <giode.Input.Select
+		       style={fieldStyle(200)}
+		       setSelected={selected}
+		       onChange={func(i int) { *value = values[i]; s.SettingsChanged() }}
+	       >
+		       {...labels}
+	       </giode.Input.Select>
+}

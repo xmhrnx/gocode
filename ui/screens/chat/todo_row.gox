@@ -21,7 +21,7 @@ func todoRow(todo tools.Todo) giode.Element {
 		style.TextDecoration = giode.TextDecorationLineThrough
 	}
 	return <row style={{Gap: 8, Align: "center", Wrap: "nowrap"}}>
-		       {theme.Icon(icon, 13, color)}
+		       <theme.Icon props={icon, 13, color} />
 		       <text style={style}>{todo.Content}</text>
 	       </row>
 }

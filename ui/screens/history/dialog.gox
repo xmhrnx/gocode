@@ -1,0 +1,36 @@
+package history
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/session"
+	"gocode/ui/core"
+	"gocode/ui/theme"
+)
+
+// New returns a closed dialog that calls onOpen with the chosen session.
+func New(services *core.Services, onOpen func(*session.Session)) *Dialog {
+	d := &Dialog{services: services, onOpen: onOpen, rows: giode.NewKeyedCache[string, *row]()}
+	d.search = <input
+		           placeholder={"Search chats…"}
+		           style={{
+			           Background: theme.Canvas, BorderColor: theme.Border, BorderRadius: 9, Color: theme.Text,
+		           }}
+	           />
+	d.list = <scroll
+		         content={d.listView}
+		         style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}}
+	         />
+	d.dialog = <dialog
+		           open={&d.open}
+		           content={d.content}
+		           style={{
+			           Background: theme.Panel, BorderRadius: 14, BorderWidth: 1, BorderColor: theme.Border,
+			           BoxShadow: giode.BoxShadow{Y: 18, Blur: 48, Color: "#00000066"},
+		           }}
+		           padding={giode.UniformInset(14)}
+	           />
+	return d
+}
+
+func (d *Dialog) Layout(gtx giode.Context) giode.Dimensions { return d.dialog.Layout(gtx) }

@@ -5,7 +5,6 @@ import (
 	"github.com/xmhrnx/giode/v2/ui/elements"
 
 	"gocode/ui/components"
-	"gocode/ui/theme"
 )
 
 // TabStrip shows the open tabs and the buttons that open new ones. It
@@ -27,15 +26,6 @@ const (
 	// show only their icons.
 	minTitleWidth = 24
 )
-
-// NewTabStrip returns the tab strip for w.
-func NewTabStrip(w *Workspace) *TabStrip {
-	return &TabStrip{
-		workspace: w,
-		chips:     giode.NewKeyedCache[int, *tabChip](),
-		newChat:   components.NewIconButton("plus", "New chat  ("+giode.FormatShortcut("Mod+T")+")", func() { w.OpenChat("", "") }),
-	}
-}
 
 // Layout lays the strip out. With room, every tab shows its whole title
 // (up to maxTitleWidth); with less, the titles narrow to share what's
@@ -86,11 +76,6 @@ func (s *TabStrip) fit(gtx giode.Context, room int) (first, last int) {
 	return first, first + fits
 }
 
-// titleWidthOf is how wide a title is drawn whole, in pixels.
-func (s *TabStrip) titleWidthOf(gtx giode.Context, title string) int {
-	return elements.Measure(gtx, giode.Text(title, giode.Styles{FontSize: theme.Sizes.Small,
-		FontWeight: giode.FontWeightMedium})).Size.X
-}
 func (s *TabStrip) chip(id int) *tabChip {
 	return s.chips.Get(id, func() *tabChip { return newTabChip(s, id) })
 }

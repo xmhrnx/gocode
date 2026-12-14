@@ -3,11 +3,8 @@ package chat
 import (
 	"fmt"
 
-	"github.com/xmhrnx/giode/v2"
-
 	"gocode/internal/llm"
 	"gocode/internal/providers"
-	"gocode/ui/theme"
 )
 
 // costMeter snapshots the requested model's rates so changing the selection
@@ -64,13 +61,4 @@ func formatSpend(spend llm.Spend) string {
 		amount += "+"
 	}
 	return amount
-}
-
-func costLabel(c *ChatTab) giode.Element {
-	text := c.costText()
-	if text == "" {
-		return giode.Box(giode.Styles{})
-	}
-	return giode.Box(giode.Styles{Padding: giode.Inset{Left: 8}},
-		giode.Text(text, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Tiny}))
 }

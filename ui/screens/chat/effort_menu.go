@@ -7,7 +7,6 @@ import (
 	"github.com/xmhrnx/giode/v2/ui/components/menu"
 
 	"gocode/internal/llm"
-	"gocode/ui/theme"
 )
 
 // effortMenu picks how hard reasoning models think in this chat. It offers
@@ -20,16 +19,6 @@ type effortMenu struct {
 	// levels are the levels the menu was last built with, joined.
 	levels string
 	built  bool
-}
-
-// effortLabel draws the menu's trigger: the current effort.
-func newEffortMenu(tab *ChatTab) *effortMenu {
-	m := &effortMenu{tab: tab, menu: giode.Menu(theme.MenuStyle())}
-	button := giode.Box(giode.Styles{BorderRadius: 8, Cursor: giode.CursorPointer}, effortLabel{menu: m}).
-		OnHover(giode.Styles{Background: theme.Hover})
-	m.trigger = m.menu.Trigger(button)
-	m.rebuild()
-	return m
 }
 
 // rebuild fills the menu with the current model's levels when they changed.
@@ -58,9 +47,4 @@ func (m *effortMenu) add(value, label string) {
 		m.tab.effort = value
 		m.tab.composer.editor.Focus()
 	})
-}
-
-func (m *effortMenu) Layout(gtx giode.Context) giode.Dimensions {
-	m.rebuild()
-	return giode.Stack(giode.Styles{}, m.trigger, m.menu).Layout(gtx)
 }

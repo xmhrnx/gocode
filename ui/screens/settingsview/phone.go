@@ -15,7 +15,7 @@ func phoneEntries(s *core.Services) []entry {
 		{title: "Port", description: "Where GoCode listens for paired devices on your local network.",
 			keywords: "phone mobile remote port", control: number(s, &p.Port, 1024, 65535)},
 		{title: "Rendezvous address", description: "Lets a device away from home reach this computer while one of its chats is working. A small Worker you run on Cloudflare (see relay/README.md in GoCode's source) introduces the two, then they connect directly: no chat data goes through it. Some networks, such as many mobile carriers', don't allow direct connections. Pair devices again after changing it. Empty: the local network only.",
-			keywords: "phone mobile remote relay rendezvous worker cloudflare internet away", control: text(s, &p.Relay, "https://gocode-relay.you.workers.dev", 300)},
+			keywords: "phone mobile remote relay rendezvous worker cloudflare internet away", control: textControl(s, &p.Relay, "https://gocode-relay.you.workers.dev", 300)},
 		{title: "Pair a device", description: "Shows a code to type in GoCode on your phone, or under Remote (the screen button in the title bar) on another computer. It works once, for ten minutes.",
 			keywords: "phone mobile remote pair code wormhole", control: newPairingControl(s), wide: true},
 		{title: "Status", description: "Whether devices can connect now.",

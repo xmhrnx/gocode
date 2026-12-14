@@ -2,6 +2,10 @@ package settingsview
 
 import (
 	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
+
+	"gocode/ui/core"
+	"gocode/ui/theme"
 )
 
 // Layout draws the models page.
@@ -10,4 +14,17 @@ func (p *modelsPage) Layout(gtx giode.Context) giode.Dimensions {
 		return p.providerList().Layout(gtx)
 	}
 	return p.modelList().Layout(gtx)
+}
+
+func newModelsPage(s *core.Services) *modelsPage {
+	p := &modelsPage{services: s, providers: map[string]*giode.PressableElement{},
+		boxes: giode.NewKeyedCache[string, *checkbox.Checkbox]()}
+	p.search = <input placeholder={"Search models…"} style={fieldStyle(-1)} />
+	p.back = <smallButton
+		         props={"All providers", false}
+		         icon={<theme.Icon props={"chevron-left", 14, ""} />}
+		         onClick={func() { p.open("") }}
+	         />
+	p.refresh = <smallButton props={"Refresh list", false} onClick={p.refreshOpen} />
+	return p
 }

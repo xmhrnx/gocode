@@ -27,18 +27,6 @@ type searchKeyControl struct {
 // searchTestTimeout bounds the test search.
 const searchTestTimeout = 20 * time.Second
 
-func newSearchKeyControl(s *core.Services) *searchKeyControl {
-	c := &searchKeyControl{services: s}
-	c.key = giode.Input.Text("Paste the key", fieldStyle(220)).Password(true).Submit(func(string) { c.store() })
-	c.save = smallButton("Save key", true).OnClick(c.store)
-	c.test = smallButton("Test", false).OnClick(c.runTest)
-	return c
-}
-
-func (c *searchKeyControl) Layout(gtx giode.Context) giode.Dimensions {
-	return giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, c.key, c.save, c.test).Layout(gtx)
-}
-
 // store saves the key for the service chosen now.
 func (c *searchKeyControl) store() {
 	s, service := c.services, c.services.Settings.WebSearch.Service

@@ -1,0 +1,9 @@
+package components
+
+import "github.com/xmhrnx/giode/v2/ui/components/input"
+
+// NewMessageField returns a borderless, growing text field for composing
+// messages and commands; monospace shows its text in the code font.
+func NewMessageField(placeholder string, monospace bool) *input.Input {
+	return <input placeholder={placeholder} style={MessageFieldStyle(monospace)} lines={1, 14} />
+}

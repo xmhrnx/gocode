@@ -6,6 +6,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/catalog"
+	"gocode/ui/core"
 	"gocode/ui/theme"
 )
 
@@ -13,8 +14,12 @@ import (
 func (p *providersPage) Layout(gtx giode.Context) giode.Dimensions {
 	query := strings.ToLower(strings.TrimSpace(p.search.Text()))
 	children := []giode.Element{
-		giode.Row(giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
-			p.segment, giode.Box(giode.Styles{FlexGrow: 1}, p.search)),
+		<row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			{p.segment}
+			<box style={{FlexGrow: 1}}>
+				{p.search}
+			</box>
+		</row>,
 	}
 	defs := catalog.Providers(p.services.Settings)
 	shown := 0
@@ -30,12 +35,30 @@ func (p *providersPage) Layout(gtx giode.Context) giode.Dimensions {
 			children = append(children, p.custom)
 		}
 		if len(rows) > 0 {
-			children = append(children, groupTitle(seg.title), giode.Stack(giode.Styles{Width: -1, Gap: 2}, rows...))
+			children = append(children, groupTitle(seg.title), <stack style={{Width: -1, Gap: 2}}>
+				                                                   {...rows}
+			                                                   </stack>)
 		}
 	}
 	if shown == 0 && query != "" {
-		children = append(children, giode.Text("No provider matches \u201c"+p.search.Text()+"\u201d.", theme.Caption()))
+		children = append(children, <text text={"No provider matches \u201c" + p.search.Text() + "\u201d."} style={theme.Caption()} />)
 	}
 	view := <stack style={{Width: -1, Gap: 10}}>{...children}</stack>
 	return view.Layout(gtx)
+}
+
+func newProvidersPage(s *core.Services) *providersPage {
+	p := &providersPage{services: s, rows: map[string]*providerRow{},
+		hasKey: map[string]bool{}, testing: map[string]bool{}}
+	p.custom = newCustomProviderForm(p)
+	labels := make([]string, len(segments))
+	for i, seg := range segments {
+		labels[i] = seg.label
+	}
+	p.segment = <giode.Input.Segmented>
+		            {...labels}
+	            </giode.Input.Segmented>
+	p.search = <input placeholder={"Search providers…"} style={fieldStyle(-1)} />
+	p.loadKeyStatus()
+	return p
 }

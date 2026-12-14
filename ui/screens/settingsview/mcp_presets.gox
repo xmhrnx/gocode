@@ -1,0 +1,12 @@
+package settingsview
+
+import "github.com/xmhrnx/giode/v2"
+
+// presetButtons returns a button per preset that fills form.
+func presetButtons(form *mcpServerForm) []giode.Element {
+	buttons := make([]giode.Element, 0, len(searchPresets))
+	for _, preset := range searchPresets {
+		buttons = append(buttons, <smallButton props={preset.label, false} onClick={func() { form.fill(preset) }} />)
+	}
+	return buttons
+}

@@ -2,8 +2,6 @@ package remoteui
 
 import (
 	"github.com/xmhrnx/giode/v2"
-
-	"gocode/ui/theme"
 )
 
 // Tab shows the remote control in a desktop's tab, to follow and steer
@@ -22,13 +20,6 @@ func (t *Tab) Icon() string { return "monitor" }
 
 // Busy implements core.Tab.
 func (t *Tab) Busy() bool { return false }
-
-// View implements core.Tab: the phone's screens in a column of a
-// comfortable width.
-func (t *Tab) View() giode.Element {
-	return giode.Row(giode.Styles{Width: -1, Height: -1, Justify: giode.JustifyCenter, Background: theme.Canvas},
-		giode.Box(giode.Styles{Width: -1, Height: -1, MaxWidth: 760}, t.app.View()))
-}
 
 // Close implements core.Tab: it ends the connection.
 func (t *Tab) Close() { t.app.closeDesktop() }

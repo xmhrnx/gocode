@@ -3,6 +3,7 @@ package chat
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"gocode/ui/components"
 	"gocode/ui/theme"
 )
 
@@ -10,9 +11,12 @@ import (
 func (a *attachmentChip) Layout(gtx giode.Context) giode.Dimensions {
 	preview := a.thumbnail
 	if preview == nil {
-		preview = giode.Box(giode.Styles{Width: 28, Height: 28, BorderRadius: 5, Background: theme.Hover,
-			Align: giode.AlignCenter, Justify: giode.JustifyCenter},
-			theme.Icon(fileIcon(a.attachment.Kind, a.attachment.MediaType), 14, theme.Muted))
+		preview = <box
+			          style={{Width: 28, Height: 28, BorderRadius: 5, Background: theme.Hover,
+				          Align: giode.AlignCenter, Justify: giode.JustifyCenter}}
+		          >
+			          <theme.Icon props={fileIcon(a.attachment.Kind, a.attachment.MediaType), 14, theme.Muted} />
+		          </box>
 	}
 	view := <row style={{Align: "center", Gap: 8, Wrap: "nowrap", Padding: "4 2 4 4",
 		        Background: theme.Raised, BorderRadius: 8, BorderWidth: 1, BorderColor: theme.SoftBorder}}>
@@ -21,4 +25,13 @@ func (a *attachmentChip) Layout(gtx giode.Context) giode.Dimensions {
 		        {a.remove}
 	        </row>
 	return view.Layout(gtx)
+}
+
+func newAttachmentChip(c *composer, att pendingAttachment) *attachmentChip {
+	chip := &attachmentChip{attachment: att}
+	chip.remove = <components.NewIconButton props={"x", "Remove", func() { c.remove(att.id) }} setSize={12} />
+	if att.Thumbnail != nil {
+		chip.thumbnail = <image image={att.Thumbnail} style={{Width: 28, Height: 28, Fit: giode.FitCover, BorderRadius: 5}} />
+	}
+	return chip
 }

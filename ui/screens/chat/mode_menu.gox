@@ -1,0 +1,29 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+func newModeMenu(tab *ChatTab) *modeMenu {
+	m := &modeMenu{tab: tab, menu: <menu style={theme.MenuStyle()} />}
+	for _, option := range modeOptions {
+		m.menu.RadioItem(option.label, func() bool { return m.current() == option }, func() { m.choose(option) })
+	}
+	// The box is made once so it can track hover; its content is drawn
+	// fresh each frame from the current mode.
+	button := <box style={{BorderRadius: 8, Cursor: giode.CursorPointer}} onHover={{Background: theme.Hover}}>
+		          {modeLabel{menu: m}}
+	          </box>
+	m.trigger = m.menu.Trigger(button)
+	return m
+}
+
+func (m *modeMenu) Layout(gtx giode.Context) giode.Dimensions {
+	view := <stack>
+		        {m.trigger}
+		        {m.menu}
+	        </stack>
+	return view.Layout(gtx)
+}

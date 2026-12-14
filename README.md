@@ -125,9 +125,10 @@ Vulkan headers, for example on Debian or Ubuntu:
 sudo apt install libwayland-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libx11-xcb-dev libxcursor-dev libvulkan-dev libxfixes-dev
 ```
 
-To run the app:
+Install the matching Giode CLI and run the app.
 
 ```bash
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.22-alpha.1
 giode run
 ```
 
@@ -139,12 +140,11 @@ giode build
 ```
 
 The window, chat, history, model picker, settings, remote and workspace views
-are authored in `.gox`, with one component per file. Giode compiles the views
-directly: `giode run`, `giode test` and `giode build` translate them for the
-compiler, so no generated Go files are kept in the tree. Plain `go build` and
-`go test` do not see `.gox` files; use the Giode CLI for this project.
+are authored in `.gox`. Put styling and event bindings in the opening tags.
+Use `giode run`, `giode test` and `giode build` to compile the views on demand.
+The Giode CLI supplies generated Go through an overlay at build time.
 
-The [Giode CLI](https://github.com/xmhrnx/giode-cli) builds packages
+The [Giode CLI](https://github.com/xmhrnx/giode/tree/main/cli) builds packages
 (`giode build windows-installer`, `dmg`, `deb`, `appimage`, …) from
 `giode.toml`. It also builds against Giode's patched Gio, which you need for
 dropping files onto the window on Linux.

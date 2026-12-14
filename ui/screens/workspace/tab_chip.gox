@@ -1,0 +1,54 @@
+package workspace
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+
+	"gocode/ui/components"
+	"gocode/ui/theme"
+)
+
+func newTabChip(s *TabStrip, id int) *tabChip {
+	w := s.workspace
+	c := &tabChip{workspace: w, strip: s, id: id}
+	c.closer = <components.NewIconButton props={"x", "Close tab", func() { w.Close(id) }} setSize={13} />
+	c.press = <pressable
+		          content={c.content}
+		          label={"Tab"}
+		          onClick={func(giode.ClickEvent) { w.activate(id) }}
+		          onDragStart={func(giode.DragEvent) { s.startDrag(id) }}
+		          onDragMove={func(e giode.DragEvent) { s.moveDrag(id, e.DeltaDp.X) }}
+		          onDragEnd={func(giode.DragEvent) { s.endDrag() }}
+	          />
+	c.press.Context(newTabMenu(w, id)) // right-click or long-press
+	return c
+}
+
+// title is the tab's title, as wide as the strip allows.
+func (c *tabChip) title(text, color string) giode.Element {
+	if c.strip.titleWidth < minTitleWidth {
+		return <box />
+	}
+	return <box style={{MaxWidth: properties.MaxWidth(c.strip.titleWidth)}}>
+		       <text
+			       text={text}
+			       style={{
+				       Color: color, FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightMedium,
+				       TextOverflow: giode.TextOverflowEllipsis,
+			       }}
+		       />
+	       </box>
+}
+
+func (c *tabChip) icon(busy bool, name, color string) giode.Element {
+	if busy {
+		return <spinner style={{Width: 13, Height: 13, Color: theme.Primary}} />
+	}
+	return <theme.Icon props={name, 14, color} />
+}
+
+func (c *tabChip) Layout(gtx giode.Context) giode.Dimensions {
+	dims := c.press.Layout(gtx)
+	c.width = dims.Size.X
+	return dims
+}

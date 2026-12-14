@@ -1,11 +1,14 @@
 package settingsview
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/plugins"
+	"gocode/internal/settings"
+	"gocode/ui/components"
 	"gocode/ui/theme"
 )
 
@@ -23,32 +26,66 @@ func (r *pluginRow) Layout(gtx giode.Context) giode.Dimensions {
 		status, color = "Off", theme.Muted
 	}
 	info := []giode.Element{
-		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter},
-			giode.Text(plugin.Manifest.Name, giode.Styles{Color: theme.Text, FontWeight: giode.FontWeightMedium}),
-			giode.Text(status, giode.Styles{Color: color, FontSize: theme.Sizes.Tiny})),
+		<row style={{Gap: 8, Align: giode.AlignCenter}}>
+			<text text={plugin.Manifest.Name} style={{Color: theme.Text, FontWeight: giode.FontWeightMedium}} />
+			<text text={status} style={{Color: color, FontSize: theme.Sizes.Tiny}} />
+		</row>,
 	}
 	if plugin.Manifest.Description != "" {
-		info = append(info, giode.Text(plugin.Manifest.Description, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small}))
+		info = append(info, <text text={plugin.Manifest.Description} style={{Color: theme.Muted, FontSize: theme.Sizes.Small}} />)
 	}
 	if adds := pluginAdds(plugin.Manifest); adds != "" {
-		info = append(info, giode.Text(adds, theme.Caption()))
+		info = append(info, <text text={adds} style={theme.Caption()} />)
 	}
 	if !plugin.Ready {
 		label := "Runs: " + strings.Join(plugins.SetupCommand(*plugin), " ")
 		if r.running {
 			label = "Running: " + strings.Join(plugins.SetupCommand(*plugin), " ")
 		}
-		info = append(info, giode.Box(giode.Styles{Background: theme.CodeBack, BorderRadius: 6, Padding: giode.SymmetricInset(8, 4)},
-			giode.Text(label, theme.Mono())))
+		info = append(info, <box style={{Background: theme.CodeBack, BorderRadius: 6, Padding: giode.SymmetricInset(8, 4)}}>
+			                    <text text={label} style={theme.Mono()} />
+		                    </box>)
 	}
 	actions := []giode.Element{r.on, r.remove}
 	if !plugin.Ready && !r.running {
 		actions = []giode.Element{r.setup, r.remove}
 	}
 	view := <row style={{Width: -1, Gap: 12, Align: "center", Wrap: "nowrap", Padding: "6 4"}}>
-		        {theme.Icon("blocks", 15, theme.Primary)}
+		        <theme.Icon props={"blocks", 15, theme.Primary} />
 		        <stack style={{Gap: 3, FlexGrow: 1}}>{...info}</stack>
 		        <row style={{Gap: 6, Align: "center"}}>{...actions}</row>
 	        </row>
 	return view.Layout(gtx)
+}
+
+func newPluginRow(p *pluginsPage, name string) *pluginRow {
+	s := p.services
+	r := &pluginRow{page: p, name: name}
+	r.on = <giode.Input.Switch label={""} />
+	if plugin := r.plugin(); plugin != nil {
+		r.on.SetChecked(plugin.Enabled)
+	}
+	r.on.OnChange(func(on bool) {
+		if plugin := r.plugin(); plugin != nil {
+			plugin.Enabled = on
+			s.SettingsChanged()
+		}
+	})
+	r.setup = <smallButton props={"Run setup", true} onClick={r.runSetup} />
+	r.remove = <components.NewIconButton
+		           props={"trash-2", "Remove plugin", func() {
+			           i := slices.IndexFunc(s.Settings.Plugins, func(p settings.Plugin) bool { return p.Manifest.Name == name })
+			           if i < 0 {
+				           return
+			           }
+			           if err := plugins.Remove(s.Settings.Plugins[i], s.PluginsDir); err != nil {
+				           s.Error("Couldn't delete the plugin's files: " + err.Error())
+			           }
+			           s.Settings.Plugins = slices.Delete(s.Settings.Plugins, i, i+1)
+			           delete(p.rows, name)
+			           s.SettingsChanged()
+		           }}
+		           setSize={14}
+	           />
+	return r
 }

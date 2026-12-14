@@ -1,0 +1,26 @@
+package settingsview
+
+import (
+	"strconv"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/core"
+)
+
+// decimal binds a text field to a float setting within [low, high].
+func decimal(s *core.Services, value *float64, low, high float64) giode.Element {
+	text := strconv.FormatFloat(*value, 'f', -1, 64)
+	return <input
+		       placeholder={text}
+		       style={fieldStyle(110)}
+		       keyboard={giode.KeyboardNumeric}
+		       setText={text}
+		       onChange={func(text string) {
+			       if n, err := strconv.ParseFloat(text, 64); err == nil && n >= low && n <= high {
+				       *value = n
+				       s.SettingsChanged()
+			       }
+		       }}
+	       />
+}

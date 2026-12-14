@@ -8,14 +8,15 @@ import (
 
 // Layout draws the pairing screen.
 func (p *pairScreen) Layout(gtx giode.Context) giode.Dimensions {
-	status := giode.Element(giode.Box(giode.Styles{}))
+	status := giode.Element(<box />)
 	switch {
 	case p.busy:
-		status = giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter},
-			giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary}),
-			giode.Text("Pairing…", theme.Caption()))
+		status = <row style={{Gap: 8, Align: giode.AlignCenter}}>
+			         <spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
+			         <text text={"Pairing…"} style={theme.Caption()} />
+		         </row>
 	case p.err != "":
-		status = giode.Text(p.err, giode.Styles{Color: theme.Danger, FontSize: theme.Sizes.Small})
+		status = <text text={p.err} style={{Color: theme.Danger, FontSize: theme.Sizes.Small}} />
 	}
 	view := screen(p.back, "Pair with a computer", "", nil,
 		<stack style={{Width: -1, Gap: 14, Padding: "12 16"}}>
@@ -26,4 +27,16 @@ func (p *pairScreen) Layout(gtx giode.Context) giode.Dimensions {
 		</stack>,
 	)
 	return view.Layout(gtx)
+}
+
+func newPairScreen(a *App) *pairScreen {
+	p := &pairScreen{app: a, back: backButton(a)}
+	p.code = <input
+		         placeholder={"Code, like 7-crossover-clockwork"}
+		         style={{Background: theme.Panel, BorderColor: theme.Border,
+			         BorderRadius: 10, Color: theme.Text, FontFamily: theme.CodeFont, Padding: giode.SymmetricInset(14, 12)}}
+		         submit={func(string) { p.start() }}
+	         />
+	p.submit = <wideButton props={"Pair", p.start} />
+	return p
 }

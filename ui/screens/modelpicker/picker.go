@@ -11,7 +11,6 @@ import (
 
 	"gocode/internal/catalog"
 	"gocode/ui/core"
-	"gocode/ui/theme"
 )
 
 // Picker is a dialog choosing a model; choosing one calls onSelect with
@@ -39,33 +38,6 @@ type Picker struct {
 	providerRows *giode.KeyedCache[string, *giode.PressableElement]
 }
 
-// New returns a closed picker.
-func New(services *core.Services, onSelect func(ref string)) *Picker {
-	p := &Picker{services: services, onSelect: onSelect,
-		modelRows:    giode.NewKeyedCache[string, *giode.PressableElement](),
-		providerRows: giode.NewKeyedCache[string, *giode.PressableElement]()}
-	p.search = giode.Input.Text("Search providers…", giode.Styles{
-		Background: theme.Canvas, BorderColor: theme.Border, BorderRadius: 9, Color: theme.Text,
-	}).Submit(func(string) {
-		if p.firstMatch != nil {
-			p.firstMatch()
-		}
-	})
-	p.list = giode.Scroll(p.listView, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}})
-	p.back = giode.Pressable(backButton).Label("Back to providers").OnClick(func(giode.ClickEvent) { p.showProvider("") })
-	p.manage = giode.Button("Manage providers", giode.Styles{Color: theme.Text, Background: theme.Hover,
-		FontSize: theme.Sizes.Small, BorderRadius: 8, Padding: giode.SymmetricInset(12, 6)}).
-		Variant(giode.VariantGhost).OnClick(func() {
-		p.open = false
-		services.Open().OpenSettings("Providers")
-	})
-	p.dialog = giode.Dialog(&p.open, p.content, giode.Styles{
-		Background: theme.Panel, BorderRadius: 14, BorderWidth: 1, BorderColor: theme.Border,
-		BoxShadow: giode.BoxShadow{Y: 18, Blur: 48, Color: "#00000066"},
-	}).Padding(giode.UniformInset(14))
-	return p
-}
-
 // Open shows the provider list and refreshes model lists not fetched yet.
 func (p *Picker) Open() {
 	p.open = true
@@ -80,7 +52,6 @@ func (p *Picker) Open() {
 }
 
 // Layout lays out the dialog; it takes no space.
-func (p *Picker) Layout(gtx giode.Context) giode.Dimensions { return p.dialog.Layout(gtx) }
 
 // showProvider switches to a provider's models, or to the provider list
 // for "".

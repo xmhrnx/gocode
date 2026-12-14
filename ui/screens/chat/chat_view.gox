@@ -2,6 +2,7 @@ package chat
 
 import (
 	"github.com/xmhrnx/giode/v2"
+
 	"gocode/internal/settings"
 	"gocode/ui/theme"
 )

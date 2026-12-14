@@ -1,0 +1,27 @@
+package chat
+
+import (
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func newEmptyState(tab *ChatTab) *emptyState {
+	e := &emptyState{tab: tab, entrance: giode.Keyframes(180*time.Millisecond,
+		giode.Keyframe{At: 0, Styles: giode.Styles{Opacity: 0.35}},
+		giode.Keyframe{At: 1, Styles: giode.Styles{Opacity: 1}},
+	).Easing(giode.EaseOut)}
+	for _, s := range starterPrompts {
+		e.starters = append(e.starters, <pressable
+			                                content={func(state giode.PressState) giode.Element {
+				                                return starterChip(s.icon, s.label, state.Hovered)
+			                                }}
+			                                label={s.label}
+			                                onClick={func(giode.ClickEvent) {
+				                                tab.composer.editor.SetText(s.prompt)
+				                                tab.composer.editor.Focus()
+			                                }}
+		                                />)
+	}
+	return e
+}

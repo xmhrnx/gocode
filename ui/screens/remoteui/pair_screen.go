@@ -12,7 +12,6 @@ import (
 	"gocode/internal/remote/pair"
 	"gocode/internal/remote/secure"
 	"gocode/ui/components"
-	"gocode/ui/theme"
 )
 
 // pairScreen takes the code a desktop shows and pairs with it.
@@ -27,15 +26,6 @@ type pairScreen struct {
 
 // pairTimeout bounds getting the offer and the first connection.
 const pairTimeout = 45 * time.Second
-
-func newPairScreen(a *App) *pairScreen {
-	p := &pairScreen{app: a, back: backButton(a)}
-	p.code = giode.Input.Text("Code, like 7-crossover-clockwork", giode.Styles{Background: theme.Panel, BorderColor: theme.Border,
-		BorderRadius: 10, Color: theme.Text, FontFamily: theme.CodeFont, Padding: giode.SymmetricInset(14, 12)}).
-		Submit(func(string) { p.start() })
-	p.submit = wideButton("Pair", p.start)
-	return p
-}
 
 // reset clears the screen for a new pairing.
 func (p *pairScreen) reset() {

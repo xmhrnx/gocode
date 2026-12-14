@@ -1,8 +1,6 @@
 package settingsview
 
-import (
-	"github.com/xmhrnx/giode/v2"
-)
+import "github.com/xmhrnx/giode/v2"
 
 // Layout draws the integrations list.
 func (l *integrationsList) Layout(gtx giode.Context) giode.Dimensions {

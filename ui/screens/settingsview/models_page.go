@@ -7,7 +7,6 @@ import (
 
 	"gocode/internal/catalog"
 	"gocode/ui/core"
-	"gocode/ui/theme"
 )
 
 // modelsPage chooses which models the picker offers: a list of the
@@ -22,15 +21,6 @@ type modelsPage struct {
 	refresh    *giode.ButtonElement
 	providers  map[string]*giode.PressableElement
 	boxes      *giode.KeyedCache[string, *checkbox.Checkbox]
-}
-
-func newModelsPage(s *core.Services) *modelsPage {
-	p := &modelsPage{services: s, providers: map[string]*giode.PressableElement{},
-		boxes: giode.NewKeyedCache[string, *checkbox.Checkbox]()}
-	p.search = giode.Input.Text("Search models…", fieldStyle(-1))
-	p.back = smallButton("All providers", false).Icon(theme.Icon("chevron-left", 14, "")).OnClick(func() { p.open("") })
-	p.refresh = smallButton("Refresh list", false).OnClick(p.refreshOpen)
-	return p
 }
 
 func (p *modelsPage) open(providerID string) {

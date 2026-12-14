@@ -1,0 +1,49 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/core"
+	"gocode/ui/theme"
+)
+
+// newThemeCard returns a card previewing a theme with its own colors.
+func newThemeCard(s *core.Services, id, name string, preview theme.Theme) giode.Element {
+	return <pressable
+		       content={func(state giode.PressState) giode.Element {
+			       selected := s.Settings.Appearance.Theme == id
+			       border := theme.SoftBorder
+			       if selected {
+				       border = theme.Primary
+			       } else if state.Hovered {
+				       border = theme.Border
+			       }
+			       p := preview.Palette
+			       return <stack
+				              style={{Width: 132, Gap: 8, Padding: giode.UniformInset(6), BorderRadius: 12,
+					              BorderWidth: 2, BorderColor: border}}
+			              >
+				              <stack
+					              style={{Width: -1, Height: 64, BorderRadius: 8, Background: p.Background,
+						              Padding: giode.UniformInset(8), Gap: 6}}
+				              >
+					              <box style={{Width: 70, Height: 10, BorderRadius: 4, Background: p.Surface}} />
+					              <box style={{Width: 46, Height: 10, BorderRadius: 4, Background: p.Muted}} />
+					              <row style={{Gap: 4}}>
+						              <box style={{Width: 24, Height: 10, BorderRadius: 4, Background: p.Primary}} />
+						              <box style={{Width: 14, Height: 10, BorderRadius: 4, Background: p.Accent}} />
+					              </row>
+				              </stack>
+				              <text
+					              text={name}
+					              style={{Color: theme.Text, FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightMedium}}
+				              />
+			              </stack>
+		       }}
+		       label={name + " theme"}
+		       onClick={func(giode.ClickEvent) {
+			       s.Settings.Appearance.Theme = id
+			       s.SettingsChanged()
+		       }}
+	       />
+}

@@ -1,0 +1,17 @@
+package history
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/session"
+	"gocode/ui/components"
+)
+
+func newRow(d *Dialog, s session.Summary) *row {
+	r := &row{summary: s}
+	r.remove = <components.NewIconButton props={"trash-2", "Delete chat", func() { d.remove(s.ID) }} setSize={14} />
+	r.press = <pressable content={r.content} label={s.Title} onClick={func(giode.ClickEvent) { d.choose(s.ID) }} />
+	return r
+}
+
+func (r *row) Layout(gtx giode.Context) giode.Dimensions { return r.press.Layout(gtx) }

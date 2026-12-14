@@ -1,0 +1,61 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/components"
+	"gocode/ui/screens/modelpicker"
+	"gocode/ui/theme"
+)
+
+func newComposer(tab *ChatTab) *composer {
+	c := &composer{tab: tab, chips: giode.NewKeyedCache[int, *attachmentChip]()}
+	c.editor = <components.NewMessageField
+		           props={"Ask anything, or describe a task…", false}
+		           submit={func(string) { tab.send() }}
+		           onPaste={c.paste}
+	           />
+	c.attachFile = <components.NewIconButton props={"paperclip", "Attach files or images", c.pickFiles} />
+	c.pasteButton = <components.NewIconButton props={"image", "Paste an image from the clipboard  ("+giode.FormatShortcut("Mod+V")+")", c.pasteImage} />
+	c.send = newSendButton(tab)
+	c.todos = newTodoPanel(tab)
+	c.sendNow = <button
+		            label={"Send now"}
+		            style={{Background: theme.Primary, Color: theme.OnPrimary, BorderRadius: 7,
+			            FontSize: theme.Sizes.Small, Padding: giode.SymmetricInset(10, 4)}}
+		            onClick={tab.sendQueuedNow}
+	            />
+	c.modes = newModeMenu(tab)
+	c.effort = newEffortMenu(tab)
+	c.picker = modelpicker.New(tab.services, func(ref string) { tab.selectModel(ref) })
+	c.picker.Current = tab.model.String
+	c.model = <components.NewPillButton props={"cpu", "Choose a model  ("+giode.FormatShortcut("Mod+K")+")", c.picker.Open} />
+	// The box is made once so it keeps its press state.
+	box := <box
+		       style={{
+			       Width: -1, Background: theme.Panel, BorderRadius: 14, BorderWidth: 1, BorderColor: theme.Border,
+			       Padding: giode.Inset{Top: 12, Left: 14, Right: 10, Bottom: 8}, Cursor: giode.CursorText,
+			       BoxShadow: giode.BoxShadow{Y: 6, Blur: 24, Color: "#0000002a"},
+		       }}
+		       onClick={func(giode.ClickEvent) { c.editor.Focus() }}
+	       >
+		       {composerContent{composer: c}}
+	       </box>
+	press := box.Pressable()
+	press.Label("Message box")
+	c.box = box
+	return c
+}
+
+func (c *composer) attachmentRow() giode.Element {
+	if len(c.attachments) == 0 {
+		return <box style={{Display: giode.DisplayNone}} />
+	}
+	chips := make([]giode.Element, 0, len(c.attachments))
+	for _, att := range c.attachments {
+		chips = append(chips, c.chips.Get(att.id, func() *attachmentChip { return newAttachmentChip(c, att) }))
+	}
+	return <row style={{Gap: 6}}>
+		       {...chips}
+	       </row>
+}

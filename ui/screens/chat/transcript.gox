@@ -1,0 +1,50 @@
+package chat
+
+import "github.com/xmhrnx/giode/v2"
+
+func newTranscript(tab *ChatTab) *transcript {
+	t := &transcript{tab: tab, builtAt: -1, rows: giode.NewKeyedCache[string, rowView]().Retain(600)}
+	t.list = <lazylist
+		         count={func() int { return len(t.items) }}
+		         key={func(i int) any { return t.items[i].key }}
+		         item={t.row}
+		         style={{ScrollBar: giode.ScrollBar{Width: 7, AutoHide: true, TrackColor: "transparent", Inset: 3}}}
+		         version={func(i int) any {
+			         it := t.items[i]
+			         return rowVersion{content: it.version, settings: tab.services.SettingsRevision(), local: t.rowFor(it).version()}
+		         }}
+		         anchor={giode.LazyAnchorBottom}
+	         />
+	t.empty = newEmptyState(tab)
+	return t
+}
+
+// element returns the transcript, rebuilding its rows when the chat
+// changed.
+func (t *transcript) element() giode.Element {
+	if t.builtAt != t.tab.revision {
+		previous := len(t.items)
+		t.items = t.tab.buildItems(t.items[:0])
+		if len(t.items) < previous && previous <= cap(t.items) {
+			clear(t.items[len(t.items):previous])
+		}
+		t.builtAt = t.tab.revision
+	}
+	if len(t.items) == 0 {
+		return t.empty
+	}
+	// One selection area over the whole conversation, so a selection can
+	// run across messages, as on a web page.
+	return <selectionarea key={"transcript/" + t.tab.session.ID} child={t.list} />
+}
+
+func (t *transcript) row(i int) giode.Element {
+	it := t.items[i]
+	view := t.rowFor(it)
+	view.setItem(it)
+	return <row style={{Width: -1, Justify: giode.JustifyCenter, Padding: giode.Inset{Left: 20, Right: 20}}}>
+		       <box style={{Width: -1, MaxWidth: chatWidth(t.tab)}}>
+			       {view}
+		       </box>
+	       </row>
+}

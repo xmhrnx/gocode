@@ -40,20 +40,6 @@ var segments = []providerSegment{
 	{"Custom", "Custom", "custom"},
 }
 
-func newProvidersPage(s *core.Services) *providersPage {
-	p := &providersPage{services: s, rows: map[string]*providerRow{},
-		hasKey: map[string]bool{}, testing: map[string]bool{}}
-	p.custom = newCustomProviderForm(p)
-	labels := make([]string, len(segments))
-	for i, seg := range segments {
-		labels[i] = seg.label
-	}
-	p.segment = giode.Input.Segmented(labels...)
-	p.search = giode.Input.Text("Search providers…", fieldStyle(-1))
-	p.loadKeyStatus()
-	return p
-}
-
 // loadKeyStatus checks which providers have a stored key, off the UI
 // goroutine since the keyring may block.
 func (p *providersPage) loadKeyStatus() {

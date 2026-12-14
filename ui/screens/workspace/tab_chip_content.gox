@@ -10,7 +10,7 @@ import (
 func (c *tabChip) content(state giode.PressState) giode.Element {
 	index := c.workspace.indexOf(c.id)
 	if index < 0 {
-		return giode.Box(giode.Styles{})
+		return <box />
 	}
 	tab := c.workspace.entries[index].tab
 	c.press.Label(tab.Title())

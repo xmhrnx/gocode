@@ -24,7 +24,7 @@ func (p *mcpPage) Layout(gtx giode.Context) giode.Dimensions {
 		children = append(children, row)
 	}
 	if len(p.services.Settings.MCPServers) == 0 {
-		children = append(children, giode.Text("No MCP servers yet.", theme.Caption()))
+		children = append(children, <text text={"No MCP servers yet."} style={theme.Caption()} />)
 	}
 	view := <stack style={{Width: -1, Gap: 8}}>{...children}</stack>
 	return view.Layout(gtx)

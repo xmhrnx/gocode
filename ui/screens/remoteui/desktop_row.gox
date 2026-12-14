@@ -3,6 +3,7 @@ package remoteui
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"gocode/ui/components"
 	"gocode/ui/theme"
 )
 
@@ -19,7 +20,7 @@ func (r *desktopRow) Layout(gtx giode.Context) giode.Dimensions {
 func (r *desktopRow) content(state giode.PressState) giode.Element {
 	d := r.app.store.find(r.key)
 	if d == nil {
-		return giode.Box(giode.Styles{})
+		return <box />
 	}
 	background := theme.Panel
 	if state.Pressed || state.Hovered {
@@ -27,11 +28,32 @@ func (r *desktopRow) content(state giode.PressState) giode.Element {
 	}
 	return <row style={{Width: -1, Gap: 12, Align: "center", Padding: 14, BorderRadius: 12,
 		       Background: background, BorderWidth: 1, BorderColor: theme.SoftBorder}}>
-		       {theme.Icon("monitor", 20, theme.Primary)}
+		       <theme.Icon props={"monitor", 20, theme.Primary} />
 		       <stack style={{Gap: 2, FlexGrow: 1}}>
 			       <text style={{Color: theme.Text, FontWeight: "medium"}}>{d.Name}</text>
 			       <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small}}>{reachLabel(*d)}</text>
 		       </stack>
-		       {theme.Icon("chevron-right", 16, theme.Faint)}
+		       <theme.Icon props={"chevron-right", 16, theme.Faint} />
 	       </row>
+}
+
+func newDesktopRow(a *App, key string) *desktopRow {
+	r := &desktopRow{app: a, key: key}
+	r.press = <pressable
+		          content={r.content}
+		          label={"Open"}
+		          onClick={func(giode.ClickEvent) {
+			          if d := a.store.find(key); d != nil && a.ready {
+				          a.openDesktop(*d)
+			          }
+		          }}
+	          />
+	r.forget = <components.NewIconButton
+		           props={"trash-2", "Forget this desktop", func() {
+			           a.store.remove(key)
+			           loadCopies(key).forget()
+		           }}
+		           setSize={16}
+	           />
+	return r
 }

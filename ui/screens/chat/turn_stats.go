@@ -2,13 +2,10 @@ package chat
 
 import (
 	"fmt"
-	"math"
+
 	"time"
 
-	"github.com/xmhrnx/giode/v2"
-
 	"gocode/internal/llm"
-	"gocode/ui/theme"
 )
 
 // turnStats sums the timing of the model calls in the turn that ends at
@@ -39,21 +36,6 @@ func (c *ChatTab) turnStats(index int) (took time.Duration, perSecond float64, o
 		perSecond = float64(tokens) / writing.Seconds()
 	}
 	return last.Sub(first), perSecond, true
-}
-
-// turnStatsLabel shows a turn's length and speed, or nothing for turns
-// saved before GoCode timed them.
-func turnStatsLabel(c *ChatTab, index int) giode.Element {
-	took, perSecond, ok := c.turnStats(index)
-	if !ok {
-		return giode.Box(giode.Styles{})
-	}
-	text := formatDuration(took)
-	if perSecond > 0 {
-		text += fmt.Sprintf(" · %.0f tok/s", math.Round(perSecond))
-	}
-	return giode.Box(giode.Styles{Padding: giode.Inset{Left: 6}},
-		giode.Text(text, giode.Styles{Color: theme.Faint, FontSize: theme.Sizes.Tiny}))
 }
 
 // formatDuration shows a turn's length: tenths of a second under a

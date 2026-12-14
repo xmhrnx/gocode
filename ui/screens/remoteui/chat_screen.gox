@@ -7,6 +7,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/remote/wire"
+	"gocode/ui/components"
 	"gocode/ui/theme"
 )
 
@@ -21,10 +22,15 @@ func (c *chatScreen) Layout(gtx giode.Context) giode.Dimensions {
 	if title == "" {
 		title = "Chat"
 	}
-	parts := []giode.Element{giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, c.list)}
+	parts := []giode.Element{<box style={{Width: -1, FlexGrow: 1}}>
+		                         {c.list}
+	                         </box>}
 	if l.state != linkOpen {
-		parts = append(parts, giode.Text(linkLabel(l)+". "+l.err, giode.Styles{Color: theme.Warning, FontSize: theme.Sizes.Small,
-			Padding: giode.SymmetricInset(14, 6)}))
+		parts = append(parts, <text
+			                      text={linkLabel(l) + ". " + l.err}
+			                      style={{Color: theme.Warning, FontSize: theme.Sizes.Small,
+				                      Padding: giode.SymmetricInset(14, 6)}}
+		                      />)
 	}
 	if view.Permission != nil {
 		parts = append(parts, c.decision)
@@ -46,7 +52,7 @@ func (c *chatScreen) progress(v wire.ChatView) giode.Element {
 		text += fmt.Sprintf(" · %d queued", v.Queued)
 	}
 	return <row style={{Width: -1, Gap: 10, Align: "center", Padding: "6 14"}}>
-		       {giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary})}
+		       <spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
 		       <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small, FlexGrow: 1}}>{text}</text>
 		       {c.stop}
 	       </row>
@@ -61,4 +67,44 @@ func (c *chatScreen) composer() giode.Element {
 			       {c.send}
 		       </row>
 	       </row>
+}
+
+func newChatScreen(a *App) *chatScreen {
+	c := &chatScreen{app: a, back: backButton(a)}
+	c.stop = <button
+		         label={"Stop"}
+		         style={{BorderColor: theme.Border, Color: theme.Text, BorderRadius: 8,
+			         FontSize: theme.Sizes.Small, Padding: giode.SymmetricInset(12, 6)}}
+		         variant={giode.VariantOutlined}
+		         onClick={c.stopRun}
+	         />
+	c.list = <lazylist
+		         count={c.count}
+		         key={func(i int) any { return i }}
+		         item={c.row}
+		         style={{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, TrackColor: "transparent"}}}
+		         version={c.rowVersion}
+		         anchor={giode.LazyAnchorBottom}
+	         />
+	c.field = <input
+		          placeholder={"Message the agent"}
+		          style={{Color: theme.Text, Background: "transparent",
+			          BorderColor: "transparent", Padding: giode.NoInset}}
+		          lines={1, 6}
+		          submit={func(string) { c.sendPrompt() }}
+	          />
+	c.field.SubmitOn(giode.SubmitNever) // Return adds a line on a phone keyboard; the button sends
+	c.send = <components.NewIconButton props={"arrow-up", "Send", c.sendPrompt} setSize={18} />
+	c.decision = newPermissionCard(a)
+	return c
+}
+
+func (c *chatScreen) row(i int) giode.Element {
+	rows := c.view().Rows
+	if i >= len(rows) {
+		return <box />
+	}
+	return <box style={{Width: -1, Padding: giode.SymmetricInset(14, 5)}}>
+		       {rowView(rows[i])}
+	       </box>
 }

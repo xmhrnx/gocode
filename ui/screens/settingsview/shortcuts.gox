@@ -1,0 +1,16 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+func keyCap(label string) giode.Element {
+	return <box
+		       style={{Padding: giode.SymmetricInset(8, 3), BorderRadius: 6, Background: theme.Hover,
+			       BorderWidth: 1, BorderColor: theme.SoftBorder}}
+	       >
+		       <text text={label} style={{Color: theme.Text, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont}} />
+	       </box>
+}

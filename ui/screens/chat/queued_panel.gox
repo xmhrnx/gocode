@@ -1,0 +1,45 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// queuedPanel shows messages waiting for the agent's next step.
+func queuedPanel(c *ChatTab) giode.Element {
+	texts := c.queue.texts()
+	if len(texts) == 0 {
+		return <box style={{Display: giode.DisplayNone}} />
+	}
+	title := <text
+		         text={"Queued for the next step"}
+		         style={{Color: theme.Muted, FontSize: theme.Sizes.Tiny,
+			         FontWeight: giode.FontWeightSemiBold, TextTransform: giode.TextTransformUppercase}}
+	         />
+	header := []giode.Element{title, <box style={{FlexGrow: 1}} />}
+	if c.run != nil && !c.run.sendNow {
+		// Stops the agent where it is and sends these, so it carries on
+		// from them instead of finishing its step first.
+		header = append(header, c.composer.sendNow)
+	}
+	rows := []giode.Element{<row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		                        {...header}
+	                        </row>}
+	for _, text := range texts {
+		rows = append(rows, <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			                    <theme.Icon props={"clock", 13, theme.Muted} />
+			                    <text
+				                    text={text}
+				                    style={{Color: theme.Text, FontSize: theme.Sizes.Small, MaxLines: 2,
+					                    TextOverflow: giode.TextOverflowEllipsis}}
+			                    />
+		                    </row>)
+	}
+	return <stack
+		       style={{Width: -1, Gap: 5, Padding: giode.SymmetricInset(14, 10), BorderRadius: 12,
+			       Background: theme.Panel, BorderWidth: 1, BorderColor: theme.SoftBorder}}
+	       >
+		       {...rows}
+	       </stack>
+}

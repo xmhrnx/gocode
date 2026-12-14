@@ -12,11 +12,12 @@ func (n *startScreen) Layout(gtx giode.Context) giode.Dimensions {
 	if l := n.app.link; l != nil {
 		name = l.desktop.Name
 	}
-	status := giode.Element(giode.Box(giode.Styles{}))
+	status := giode.Element(<box />)
 	if n.busy {
-		status = giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter},
-			giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary}),
-			giode.Text("Starting…", theme.Caption()))
+		status = <row style={{Gap: 8, Align: giode.AlignCenter}}>
+			         <spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
+			         <text text={"Starting…"} style={theme.Caption()} />
+		         </row>
 	}
 	view := screen(n.back, "New chat", "On "+name, nil,
 		<stack style={{Width: -1, Gap: 12, Padding: "12 16"}}>
@@ -28,4 +29,15 @@ func (n *startScreen) Layout(gtx giode.Context) giode.Dimensions {
 		</stack>,
 	)
 	return view.Layout(gtx)
+}
+
+func newStartScreen(a *App) *startScreen {
+	n := &startScreen{app: a, back: backButton(a)}
+	field := giode.Styles{Background: theme.Panel, BorderColor: theme.Border, BorderRadius: 10, Color: theme.Text,
+		Padding: giode.SymmetricInset(14, 12)}
+	n.prompt = <input placeholder={"What should the agent do?"} style={field} lines={3, 10} />
+	n.prompt.SubmitOn(giode.SubmitNever)
+	n.folder = <input placeholder={"Folder on the computer (optional)"} style={field} />
+	n.start = <wideButton props={"Start", n.send} />
+	return n
 }

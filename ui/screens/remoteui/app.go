@@ -8,7 +8,6 @@ import (
 	"github.com/xmhrnx/giode/v2/ui/components/toaster"
 
 	"gocode/internal/remote/client"
-	"gocode/ui/theme"
 )
 
 // App is the phone app's state and screens.
@@ -34,25 +33,11 @@ type App struct {
 	hostPair *hostPairScreen
 }
 
-// New builds the app on gapp; host is this computer's own remote access,
-// nil on phones.
-func New(gapp *giode.App, host HostAccess) *App {
-	a := &App{gapp: gapp, host: host, store: store{desktops: loadDesktops()}}
-	a.toasts = giode.Toaster().Placement(giode.ToastBottomCenter).Max(2).Inset(giode.Inset{Bottom: 90})
-	a.home = newHomeScreen(a)
-	a.pairing = newPairScreen(a)
-	a.chats = newChatsScreen(a)
-	a.chat = newChatScreen(a)
-	a.newChat = newStartScreen(a)
-	a.hostPair = newHostPairScreen(a)
-	a.router = giode.NewRouter(
-		giode.Route{Path: "/", View: func() giode.Element { return a.home }},
-		giode.Route{Path: "/pair", View: func() giode.Element { return a.pairing }},
-		giode.Route{Path: "/desktop", View: func() giode.Element { return a.chats }},
-		giode.Route{Path: "/chat", View: func() giode.Element { return a.chat }},
-		giode.Route{Path: "/new", View: func() giode.Element { return a.newChat }},
-		giode.Route{Path: "/host", View: func() giode.Element { return a.hostPair }},
-	)
+// post runs fn on the UI goroutine.
+func (a *App) post(fn func()) { a.gapp.Post(fn) }
+
+// toast shows a short message.
+func (a *App) initIdentity() {
 	go func() {
 		key, err := loadIdentity()
 		a.post(func() {
@@ -63,21 +48,8 @@ func New(gapp *giode.App, host HostAccess) *App {
 			a.store.key = key
 		})
 	}()
-	return a
 }
 
-// View is the whole window.
-func (a *App) View() giode.Element {
-	return giode.Stack(giode.Styles{Width: -1, Height: -1, Background: theme.Canvas},
-		giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, a.router),
-		a.toasts,
-	)
-}
-
-// post runs fn on the UI goroutine.
-func (a *App) post(fn func()) { a.gapp.Post(fn) }
-
-// toast shows a short message.
 func (a *App) toast(text string) { a.toasts.Show(giode.ToastInfo, text) }
 
 // openDesktop connects to a paired desktop and shows its chats.

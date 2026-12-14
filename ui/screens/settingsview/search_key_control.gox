@@ -1,0 +1,29 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/core"
+)
+
+func newSearchKeyControl(s *core.Services) *searchKeyControl {
+	c := &searchKeyControl{services: s}
+	c.key = <input
+		        placeholder={"Paste the key"}
+		        style={fieldStyle(220)}
+		        password={true}
+		        submit={func(string) { c.store() }}
+	        />
+	c.save = <smallButton props={"Save key", true} onClick={c.store} />
+	c.test = <smallButton props={"Test", false} onClick={c.runTest} />
+	return c
+}
+
+func (c *searchKeyControl) Layout(gtx giode.Context) giode.Dimensions {
+	view := <row style={{Gap: 8, Align: giode.AlignCenter}}>
+		        {c.key}
+		        {c.save}
+		        {c.test}
+	        </row>
+	return view.Layout(gtx)
+}

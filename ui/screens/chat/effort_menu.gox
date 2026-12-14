@@ -1,0 +1,27 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// effortLabel draws the menu's trigger: the current effort.
+func newEffortMenu(tab *ChatTab) *effortMenu {
+	m := &effortMenu{tab: tab, menu: <menu style={theme.MenuStyle()} />}
+	button := <box style={{BorderRadius: 8, Cursor: giode.CursorPointer}} onHover={{Background: theme.Hover}}>
+		          {effortLabel{menu: m}}
+	          </box>
+	m.trigger = m.menu.Trigger(button)
+	m.rebuild()
+	return m
+}
+
+func (m *effortMenu) Layout(gtx giode.Context) giode.Dimensions {
+	m.rebuild()
+	view := <stack>
+		        {m.trigger}
+		        {m.menu}
+	        </stack>
+	return view.Layout(gtx)
+}

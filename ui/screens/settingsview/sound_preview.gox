@@ -2,10 +2,25 @@ package settingsview
 
 import (
 	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/chime"
+	"gocode/ui/core"
 )
 
 // Layout draws the sound preview buttons.
 func (p *soundPreview) Layout(gtx giode.Context) giode.Dimensions {
 	view := <row style={{Gap: 8, Align: "center"}}>{...p.buttons}</row>
 	return view.Layout(gtx)
+}
+
+func newSoundPreview(s *core.Services) *soundPreview {
+	sounds := []struct {
+		label string
+		sound chime.Sound
+	}{{"Done", chime.Done}, {"Permission", chime.Attention}, {"Error", chime.Failure}}
+	p := &soundPreview{}
+	for _, entry := range sounds {
+		p.buttons = append(p.buttons, <smallButton props={entry.label, false} onClick={func() { s.PreviewSound(entry.sound) }} />)
+	}
+	return p
 }

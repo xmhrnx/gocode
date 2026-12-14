@@ -5,6 +5,7 @@ import (
 
 	"gocode/internal/attach"
 	"gocode/internal/llm"
+	"gocode/ui/components"
 	"gocode/ui/theme"
 )
 
@@ -13,7 +14,9 @@ func (r *userRow) Layout(gtx giode.Context) giode.Dimensions {
 	msg := r.tab.message(r.it)
 	var content []giode.Element
 	if len(r.images) > 0 {
-		content = append(content, giode.Row(giode.Styles{Gap: 6}, r.images...))
+		content = append(content, <row style={{Gap: 6}}>
+			                          {...r.images}
+		                          </row>)
 	}
 	for _, part := range msg.Parts {
 		if part.Kind == llm.PartDocument && part.Document != nil {
@@ -27,7 +30,7 @@ func (r *userRow) Layout(gtx giode.Context) giode.Dimensions {
 			content = append(content, fileChip(name, "file-text"))
 			continue
 		}
-		content = append(content, giode.Text(part.Text, theme.Body()))
+		content = append(content, <text text={part.Text} style={theme.Body()} />)
 	}
 	bubble := <stack style={{Gap: 8, Padding: "10 14", BorderRadius: 14, Background: theme.Raised, BorderWidth: 1, BorderColor: theme.SoftBorder, MaxWidth: 640, BoxShadow: "0 6 18 #00000016"}}>{...content}</stack>
 	view := <stack style={{Width: -1, Align: "end", Gap: 2, Padding: "18 0 6 0"}}>
@@ -38,4 +41,37 @@ func (r *userRow) Layout(gtx giode.Context) giode.Dimensions {
 		        </row>
 	        </stack>
 	return view.Layout(gtx)
+}
+
+func newUserRow(tab *ChatTab, it item) *userRow {
+	r := &userRow{rowBase: rowBase{tab: tab, it: it}}
+	r.copy = <copybutton text={func() string { return tab.message(r.it).Text() }} style={{Color: theme.Muted}} />
+	r.edit = <components.NewIconButton
+		         props={"pencil", "Edit and resend", func() { tab.editMessage(r.it.message) }}
+		         setSize={14}
+	         />
+	for _, part := range tab.message(it).Parts {
+		if part.Kind == llm.PartImage {
+			r.images = append(r.images, imagePreview(part.Image))
+		}
+	}
+	return r
+}
+
+func fileChip(name, icon string) giode.Element {
+	return <row
+		       style={{Gap: 6, Align: giode.AlignCenter, Padding: giode.SymmetricInset(8, 4),
+			       BorderRadius: 6, Background: theme.Hover}}
+	       >
+		       <theme.Icon props={icon, 13, theme.Muted} />
+		       <text text={name} style={{Color: theme.Text, FontSize: theme.Sizes.Small}} />
+	       </row>
+}
+
+func imagePreview(img *llm.Image) giode.Element {
+	preview, err := attach.Preview(img.Data, 320)
+	if err != nil {
+		return fileChip("image ("+img.MediaType+")", "image")
+	}
+	return <image image={preview} style={{MaxWidth: 220, MaxHeight: 160, BorderRadius: 8, Fit: giode.FitContain}} />
 }

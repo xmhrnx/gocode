@@ -2,6 +2,8 @@ package remoteui
 
 import (
 	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
 )
 
 // Layout draws the remote home screen.
@@ -9,7 +11,9 @@ func (h *homeScreen) Layout(gtx giode.Context) giode.Dimensions {
 	if h.app.link != nil {
 		giode.AfterLayout(h.app.closeDesktop) // back from a desktop
 	}
-	body := giode.Element(giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, h.scroll))
+	body := giode.Element(<box style={{Width: -1, FlexGrow: 1}}>
+		                      {h.scroll}
+	                      </box>)
 	switch {
 	case h.app.loadErr != "":
 		body = note("triangle-alert", "Can't start", h.app.loadErr)
@@ -17,9 +21,13 @@ func (h *homeScreen) Layout(gtx giode.Context) giode.Dimensions {
 		body = note("monitor", "No computers yet",
 			"On the computer you want to control, open GoCode's Remote page (the screen button in the title bar) and choose “Let another device control this computer”. Then choose “Pair with a computer” here and type the code it shows.")
 	}
-	buttons := []giode.Element{giode.Box(giode.Styles{Width: -1}, h.pair)}
+	buttons := []giode.Element{<box style={{Width: -1}}>
+		                           {h.pair}
+	                           </box>}
 	if h.app.host != nil {
-		buttons = append(buttons, giode.Box(giode.Styles{Width: -1}, h.allow))
+		buttons = append(buttons, <box style={{Width: -1}}>
+			                          {h.allow}
+		                          </box>)
 	}
 	view := screen(nil, "Remote", "Computers you control from here", nil,
 		body,
@@ -40,4 +48,18 @@ func (h *homeScreen) list() giode.Element {
 		rows = append(rows, row)
 	}
 	return <stack style={{Width: -1, Gap: 8, Padding: "4 12"}}>{...rows}</stack>
+}
+
+func newHomeScreen(a *App) *homeScreen {
+	h := &homeScreen{app: a, rows: map[string]*desktopRow{}}
+	h.pair = <wideButton props={"Pair with a computer", func() { a.pairing.reset(); a.router.Push("/pair") }} />
+	h.allow = <button
+		          label={"Let another device control this computer"}
+		          style={{Width: -1, BorderColor: theme.Border,
+			          Color: theme.Text, BorderRadius: 10, Padding: giode.SymmetricInset(18, 12)}}
+		          variant={giode.VariantOutlined}
+		          onClick={func() { a.router.Push("/host"); a.hostPair.start() }}
+	          />
+	h.scroll = <scroll content={h.list} style={{Width: -1, Height: -1}} />
+	return h
 }

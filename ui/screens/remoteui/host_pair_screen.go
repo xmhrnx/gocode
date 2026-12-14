@@ -9,7 +9,6 @@ import (
 
 	"gocode/internal/remote/host"
 	"gocode/ui/components"
-	"gocode/ui/theme"
 )
 
 // hostPairScreen shows a code that lets another device control this
@@ -29,14 +28,6 @@ type hostPairScreen struct {
 
 // hostPairWindow mirrors how long the host accepts a code.
 const hostPairWindow = 10 * time.Minute
-
-func newHostPairScreen(a *App) *hostPairScreen {
-	h := &hostPairScreen{app: a}
-	h.back = components.NewIconButton("chevron-left", "Back", func() { h.cancel(); a.router.Back() }).SetSize(20)
-	h.again = outlineButton("Show a new code", h.start)
-	h.copy = giode.CopyButton(func() string { return h.code }, giode.Styles{Color: theme.Muted})
-	return h
-}
 
 // start turns remote access on and asks for a code.
 func (h *hostPairScreen) start() {

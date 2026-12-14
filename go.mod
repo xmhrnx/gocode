@@ -3,12 +3,12 @@ module gocode
 go 1.26.11
 
 require (
-	github.com/flynn/noise v1.1.0
 	gioui.org v0.10.2
+	github.com/flynn/noise v1.1.0
 	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
 	github.com/psanford/wormhole-william v1.0.8
 	github.com/quic-go/quic-go v0.66.0
-	github.com/xmhrnx/giode/v2 v2.0.14-alpha.1
+	github.com/xmhrnx/giode/v2 v2.0.22-alpha.1
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.63.0
 )
@@ -22,7 +22,7 @@ require (
 	github.com/go-text/typesetting v0.3.4 // indirect
 	github.com/godbus/dbus/v5 v5.1.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
-	github.com/klauspost/compress v1.17.11 // indirect
+	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef // indirect
 	github.com/yuin/goldmark v1.4.13 // indirect
 	golang.org/x/crypto v0.59.0 // indirect

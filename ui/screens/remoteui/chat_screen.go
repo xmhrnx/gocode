@@ -12,7 +12,6 @@ import (
 
 	"gocode/internal/remote/wire"
 	"gocode/ui/components"
-	"gocode/ui/theme"
 )
 
 // chatScreen follows one chat: its latest rows, the run's progress, a
@@ -25,21 +24,6 @@ type chatScreen struct {
 	field    *input.Input
 	send     *components.IconButton
 	decision *permissionCard
-}
-
-func newChatScreen(a *App) *chatScreen {
-	c := &chatScreen{app: a, back: backButton(a)}
-	c.stop = giode.Button("Stop", giode.Styles{BorderColor: theme.Border, Color: theme.Text, BorderRadius: 8,
-		FontSize: theme.Sizes.Small, Padding: giode.SymmetricInset(12, 6)}).Variant(giode.VariantOutlined).OnClick(c.stopRun)
-	c.list = giode.LazyList(c.count, func(i int) any { return i }, c.row,
-		giode.Styles{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, TrackColor: "transparent"}}).
-		Version(c.rowVersion).Anchor(giode.LazyAnchorBottom)
-	c.field = giode.Input.Text("Message the agent", giode.Styles{Color: theme.Text, Background: "transparent",
-		BorderColor: "transparent", Padding: giode.NoInset}).Lines(1, 6).Submit(func(string) { c.sendPrompt() })
-	c.field.SubmitOn(giode.SubmitNever) // Return adds a line on a phone keyboard; the button sends
-	c.send = components.NewIconButton("arrow-up", "Send", c.sendPrompt).SetSize(18)
-	c.decision = newPermissionCard(a)
-	return c
 }
 
 func (c *chatScreen) view() wire.ChatView {
@@ -60,14 +44,6 @@ func (c *chatScreen) rowVersion(i int) any {
 	r := rows[i]
 	fmt.Fprint(h, r.Kind, r.State, r.Text)
 	return h.Sum64()
-}
-
-func (c *chatScreen) row(i int) giode.Element {
-	rows := c.view().Rows
-	if i >= len(rows) {
-		return giode.Box(giode.Styles{})
-	}
-	return giode.Box(giode.Styles{Width: -1, Padding: giode.SymmetricInset(14, 5)}, rowView(rows[i]))
 }
 
 func (c *chatScreen) sendPrompt() {

@@ -1,0 +1,26 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/core"
+)
+
+// choice binds a dropdown to a string-valued setting.
+func choice[T ~string](s *core.Services, value *T, options []option[T]) giode.Element {
+	labels := make([]string, len(options))
+	selected := 0
+	for i, o := range options {
+		labels[i] = o.label
+		if o.value == *value {
+			selected = i
+		}
+	}
+	return <giode.Input.Select
+		       style={fieldStyle(200)}
+		       setSelected={selected}
+		       onChange={func(i int) { *value = options[i].value; s.SettingsChanged() }}
+	       >
+		       {...labels}
+	       </giode.Input.Select>
+}

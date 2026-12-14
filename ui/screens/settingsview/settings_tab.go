@@ -9,7 +9,6 @@ import (
 
 	"gocode/internal/tabstate"
 	"gocode/ui/core"
-	"gocode/ui/theme"
 )
 
 // Tab is the settings page.
@@ -20,20 +19,6 @@ type Tab struct {
 	entries  []entry
 	nav      []giode.Element
 	content  *scroll.Scroll
-}
-
-// New returns the settings tab showing category, or the first one.
-func New(services *core.Services, category string) *Tab {
-	t := &Tab{services: services, active: categories[0].name}
-	t.search = giode.Input.Text("Search settings…", giode.Styles{Background: theme.Canvas, BorderColor: theme.Border,
-		BorderRadius: 9, Color: theme.Text, FontSize: theme.Sizes.Small})
-	t.entries = allEntries(services)
-	for _, c := range categories {
-		t.nav = append(t.nav, newNavItem(t, c))
-	}
-	t.content = giode.Scroll(t.page, giode.Styles{ScrollBar: giode.ScrollBar{Width: 7, AutoHide: true, TrackColor: "transparent", Inset: 3}})
-	t.ShowCategory(category)
-	return t
 }
 
 func allEntries(s *core.Services) []entry {

@@ -1,0 +1,22 @@
+package remoteui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// note is a centered, muted message filling the body.
+func note(icon, title, text string) giode.Element {
+	return <stack
+		       style={{Width: -1, FlexGrow: 1, Justify: giode.JustifyCenter, Align: giode.AlignCenter,
+			       Gap: 8, Padding: giode.SymmetricInset(28, 20)}}
+	       >
+		       <theme.Icon props={icon, 28, theme.Faint} />
+		       <text
+			       text={title}
+			       style={{Color: theme.Text, FontWeight: giode.FontWeightMedium, TextAlign: giode.TextAlignCenter}}
+		       />
+		       <text text={text} style={{Color: theme.Muted, FontSize: theme.Sizes.Small, TextAlign: giode.TextAlignCenter}} />
+	       </stack>
+}

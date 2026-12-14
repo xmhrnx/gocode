@@ -2,6 +2,12 @@ package chat
 
 import (
 	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+
+	"gocode/internal/attach"
+	"gocode/internal/llm"
+	"gocode/ui/components"
+	"gocode/ui/theme"
 )
 
 // Layout draws a model-made image, audio or video and its actions.
@@ -18,4 +24,45 @@ func (r *mediaRow) Layout(gtx giode.Context) giode.Dimensions {
 		        </row>
 	        </stack>
 	return view.Layout(gtx)
+}
+
+func newMediaRow(tab *ChatTab, it item) *mediaRow {
+	r := &mediaRow{rowBase: rowBase{tab: tab, it: it}}
+	part, _ := tab.part(it)
+	r.media = part.Media
+	if r.media == nil {
+		r.media = &llm.Media{Name: "file"}
+	}
+	r.save = <components.NewIconButton
+		         props={"download", "Save "+r.media.Name, func() { tab.saveMedia(*r.media) }}
+		         setSize={14}
+	         />
+	r.open = <components.NewIconButton
+		         props={"external-link", "Open in another app", func() { tab.openMedia(r.it, *r.media) }}
+		         setSize={14}
+	         />
+	if r.media.IsImage() {
+		if img, err := attach.Preview(r.media.Data, mediaPreviewSide); err == nil {
+			w, h := fitInside(img.Bounds().Dx(), img.Bounds().Dy(), mediaShownSide)
+			r.preview = <image
+				            image={img}
+				            style={{Width: properties.Width(w), Height: properties.Height(h), BorderRadius: 10, Fit: giode.FitContain}}
+			            />
+		}
+	}
+	return r
+}
+
+// fileCard shows media the chat can't draw: its kind, name and size.
+func (r *mediaRow) fileCard() giode.Element {
+	return <row
+		       style={{Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(12, 10),
+			       BorderRadius: 10, Background: theme.Raised, BorderWidth: 1, BorderColor: theme.SoftBorder}}
+	       >
+		       <theme.Icon props={fileIcon(attach.KindDocument, r.media.MediaType), 18, theme.Muted} />
+		       <stack style={{Gap: 2}}>
+			       <text text={r.media.Name} style={{Color: theme.Text, FontSize: theme.Sizes.Small}} />
+			       <text text={byteSize(len(r.media.Data))} style={{Color: theme.Faint, FontSize: theme.Sizes.Tiny}} />
+		       </stack>
+	       </row>
 }

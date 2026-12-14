@@ -32,7 +32,7 @@ func webSearchEntries(s *core.Services) []entry {
 		{title: "API key", description: "The key for the service chosen above, kept in the system keychain. Test runs one search.",
 			keywords: "web search api key token brave tavily exa", control: newSearchKeyControl(s)},
 		{title: "SearXNG address", description: "Your instance, e.g. http://localhost:8080. It must allow the JSON format (search.formats in settings.yml).",
-			keywords: "searxng url address instance self-hosted", control: text(s, &w.SearXNGURL, "http://localhost:8080", 260)},
+			keywords: "searxng url address instance self-hosted", control: textControl(s, &w.SearXNGURL, "http://localhost:8080", 260)},
 		{title: "Results per search", description: "How many results a search returns to the model.",
 			keywords: "web search results count number", control: number(s, &w.Results, 1, 20)},
 		{title: "Use the provider's own search", description: "Anthropic, Gemini 3 and OpenRouter models search the web themselves instead of using the service above; other models keep the service. The provider bills each search (Anthropic: $10 per 1,000).",

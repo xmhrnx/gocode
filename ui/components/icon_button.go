@@ -4,8 +4,6 @@ package components
 import (
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/tooltip"
-
-	"gocode/ui/theme"
 )
 
 // IconButton is a square, borderless button showing an icon, with a
@@ -18,18 +16,6 @@ type IconButton struct {
 	disabled bool
 	press    *giode.PressableElement
 	tip      *tooltip.Tooltip
-}
-
-// NewIconButton returns a button showing icon, described by hint.
-func NewIconButton(icon, hint string, onClick func()) *IconButton {
-	b := &IconButton{icon: icon, size: 16}
-	b.press = giode.Pressable(b.content).Label(hint).OnClick(func(giode.ClickEvent) {
-		if !b.disabled {
-			onClick()
-		}
-	})
-	b.tip = giode.Tooltip(b.press, hint, giode.Styles{FontSize: 12})
-	return b
 }
 
 // SetIcon replaces the icon.
@@ -62,22 +48,3 @@ func (b *IconButton) SetDisabled(disabled bool) *IconButton {
 func (b *IconButton) Hovered() bool { return b.press.Hovered() }
 
 // Layout lays the button out.
-func (b *IconButton) Layout(gtx giode.Context) giode.Dimensions { return b.tip.Layout(gtx) }
-
-func (b *IconButton) content(state giode.PressState) giode.Element {
-	color, background := theme.Muted, ""
-	switch {
-	case b.disabled:
-		color = theme.Faint
-	case state.Pressed:
-		color, background = theme.Text, theme.Pressed
-	case state.Hovered || b.active:
-		color, background = theme.Text, theme.Hover
-	case b.quiet:
-		color = theme.Faint
-	}
-	return giode.Box(giode.Styles{
-		Padding: giode.UniformInset(6), BorderRadius: 7, Background: background,
-		Align: giode.AlignCenter, Justify: giode.JustifyCenter,
-	}, theme.Icon(b.icon, b.size, color))
-}

@@ -17,14 +17,6 @@ type row struct {
 	remove  *components.IconButton
 }
 
-func newRow(d *Dialog, s session.Summary) *row {
-	r := &row{summary: s}
-	r.remove = components.NewIconButton("trash-2", "Delete chat", func() { d.remove(s.ID) }).SetSize(14)
-	r.press = giode.Pressable(r.content).Label(s.Title).OnClick(func(giode.ClickEvent) { d.choose(s.ID) })
-	return r
-}
-
-func (r *row) Layout(gtx giode.Context) giode.Dimensions { return r.press.Layout(gtx) }
 
 // age describes how long ago t was, coarsely.
 func age(t time.Time) string {

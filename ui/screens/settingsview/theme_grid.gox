@@ -1,8 +1,6 @@
 package settingsview
 
-import (
-	"github.com/xmhrnx/giode/v2"
-)
+import "github.com/xmhrnx/giode/v2"
 
 // Layout draws the theme cards.
 func (g *themeGrid) Layout(gtx giode.Context) giode.Dimensions {

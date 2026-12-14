@@ -1,0 +1,57 @@
+package modelpicker
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/core"
+	"gocode/ui/theme"
+)
+
+// New returns a closed picker.
+func New(services *core.Services, onSelect func(ref string)) *Picker {
+	p := &Picker{services: services, onSelect: onSelect,
+		modelRows:    giode.NewKeyedCache[string, *giode.PressableElement](),
+		providerRows: giode.NewKeyedCache[string, *giode.PressableElement]()}
+	p.search = <input
+		           placeholder={"Search providers…"}
+		           style={{
+			           Background: theme.Canvas, BorderColor: theme.Border, BorderRadius: 9, Color: theme.Text,
+		           }}
+		           submit={func(string) {
+			           if p.firstMatch != nil {
+				           p.firstMatch()
+			           }
+		           }}
+	           />
+	p.list = <scroll
+		         content={p.listView}
+		         style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}}
+	         />
+	p.back = <pressable
+		         content={backButton}
+		         label={"Back to providers"}
+		         onClick={func(giode.ClickEvent) { p.showProvider("") }}
+	         />
+	p.manage = <button
+		           label={"Manage providers"}
+		           style={{Color: theme.Text, Background: theme.Hover,
+			           FontSize: theme.Sizes.Small, BorderRadius: 8, Padding: giode.SymmetricInset(12, 6)}}
+		           variant={giode.VariantGhost}
+		           onClick={func() {
+			           p.open = false
+			           services.Open().OpenSettings("Providers")
+		           }}
+	           />
+	p.dialog = <dialog
+		           open={&p.open}
+		           content={p.content}
+		           style={{
+			           Background: theme.Panel, BorderRadius: 14, BorderWidth: 1, BorderColor: theme.Border,
+			           BoxShadow: giode.BoxShadow{Y: 18, Blur: 48, Color: "#00000066"},
+		           }}
+		           padding={giode.UniformInset(14)}
+	           />
+	return p
+}
+
+func (p *Picker) Layout(gtx giode.Context) giode.Dimensions { return p.dialog.Layout(gtx) }

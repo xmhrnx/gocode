@@ -28,7 +28,19 @@ func (b *scrollDownButton) content(state giode.PressState) giode.Element {
 	}
 	view := <box style={{Padding: 8, BorderRadius: 999, Background: background,
 		        BorderWidth: 1, BorderColor: theme.Border, BoxShadow: "0 4 14 #00000040"}}>
-		        {theme.Icon("arrow-down", 16, theme.Text)}
+		        <theme.Icon props={"arrow-down", 16, theme.Text} />
 	        </box>
 	return view
+}
+
+func newScrollDownButton(tab *ChatTab) *scrollDownButton {
+	b := &scrollDownButton{tab: tab, none: <box />}
+	b.press = <pressable
+		          content={b.content}
+		          label={"Scroll to the latest message"}
+		          onClick={func(giode.ClickEvent) {
+			          tab.transcript.list.ScrollToBottom()
+		          }}
+	          />
+	return b
 }

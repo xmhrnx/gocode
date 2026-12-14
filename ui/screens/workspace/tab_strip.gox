@@ -2,6 +2,10 @@ package workspace
 
 import (
 	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/elements"
+
+	"gocode/ui/components"
+	"gocode/ui/theme"
 )
 
 // Layout lays the strip out.
@@ -15,4 +19,22 @@ func (s *TabStrip) Layout(gtx giode.Context) giode.Dimensions {
 	items = append(items, s.newChat)
 	view := <row style={{Align: "end", Gap: 2, Wrap: "nowrap", Height: -1, Padding: "0 0 0 8", Overflow: "hidden"}}>{...items}</row>
 	return view.Layout(gtx)
+}
+
+// NewTabStrip returns the tab strip for w.
+func NewTabStrip(w *Workspace) *TabStrip {
+	return &TabStrip{
+		workspace: w,
+		chips:     giode.NewKeyedCache[int, *tabChip](),
+		newChat:   <components.NewIconButton props={"plus", "New chat  ("+giode.FormatShortcut("Mod+T")+")", func() { w.OpenChat("", "") }} />,
+	}
+}
+
+// titleWidthOf is how wide a title is drawn whole, in pixels.
+func (s *TabStrip) titleWidthOf(gtx giode.Context, title string) int {
+	return elements.Measure(gtx, <text
+		                             text={title}
+		                             style={{FontSize: theme.Sizes.Small,
+			                             FontWeight: giode.FontWeightMedium}}
+	                             />).Size.X
 }

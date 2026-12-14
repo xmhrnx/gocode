@@ -3,14 +3,20 @@ package settingsview
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"gocode/internal/catalog"
+	"gocode/internal/providers"
 	"gocode/ui/theme"
 )
 
 // Layout draws a provider row and its editor when open.
 func (r *providerRow) Layout(gtx giode.Context) giode.Dimensions {
 	children := []giode.Element{
-		giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 12, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 12}},
-			r.enabled, giode.Box(giode.Styles{FlexGrow: 1}, r.header)),
+		<row style={{Width: -1, Align: giode.AlignCenter, Gap: 12, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 12}}}>
+			{r.enabled}
+			<box style={{FlexGrow: 1}}>
+				{r.header}
+			</box>
+		</row>,
 	}
 	if r.expanded {
 		children = append(children, r.editor)
@@ -40,6 +46,31 @@ func (r *providerRow) headerContent(state giode.PressState) giode.Element {
 			       <text style={{Color: theme.Muted, FontSize: theme.Sizes.Tiny, FontFamily: theme.CodeFont, TextOverflow: "ellipsis"}}>{def.BaseURL}</text>
 		       </stack>
 		       {r.page.keyBadge(def)}
-		       {theme.Icon(chevron, 14, color)}
+		       <theme.Icon props={chevron, 14, color} />
 	       </row>
+}
+
+func newProviderRow(page *providersPage, def providers.Definition) *providerRow {
+	s := page.services
+	r := &providerRow{services: s, page: page, id: def.ID}
+	r.enabled = <giode.Input.Switch
+		            label={""}
+		            setChecked={catalog.Enabled(s.Settings, def.ID)}
+		            onChange={func(on bool) {
+			            providerSettings(s, def.ID).Enabled = on
+			            s.SettingsChanged()
+			            if on {
+				            if current, ok := catalog.Find(s.Settings, def.ID); ok {
+					            s.Models.Refresh(current)
+				            }
+			            }
+		            }}
+	            />
+	r.header = <pressable
+		           content={r.headerContent}
+		           label={def.Name}
+		           onClick={func(giode.ClickEvent) { r.expanded = !r.expanded }}
+	           />
+	r.editor = newProviderEditor(page, def)
+	return r
 }

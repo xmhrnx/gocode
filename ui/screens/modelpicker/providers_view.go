@@ -6,7 +6,6 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/catalog"
-	"gocode/internal/providers"
 )
 
 // recentRows lists recently used models that are still available.
@@ -22,14 +21,6 @@ func (p *Picker) recentRows(query string) []giode.Element {
 		rows = append(rows, p.modelRow("recent:"+ref, ref, parsed.Model, def.Name))
 	}
 	return rows
-}
-
-func (p *Picker) providerRow(def providers.Definition) giode.Element {
-	return p.providerRows.Get(def.ID, func() *giode.PressableElement {
-		return giode.Pressable(func(s giode.PressState) giode.Element {
-			return providerRowContent(def.Name, p.providerDetail(def.ID), s)
-		}).Label(def.Name).OnClick(func(giode.ClickEvent) { p.showProvider(def.ID) })
-	})
 }
 
 // providerDetail describes the provider's model list: its size, or why

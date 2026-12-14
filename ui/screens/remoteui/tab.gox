@@ -1,0 +1,17 @@
+package remoteui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// View implements core.Tab: the phone's screens in a column of a
+// comfortable width.
+func (t *Tab) View() giode.Element {
+	return <row style={{Width: -1, Height: -1, Justify: giode.JustifyCenter, Background: theme.Canvas}}>
+		       <box style={{Width: -1, Height: -1, MaxWidth: 760}}>
+			       {t.app.View()}
+		       </box>
+	       </row>
+}

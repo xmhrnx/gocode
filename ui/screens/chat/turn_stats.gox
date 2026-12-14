@@ -1,0 +1,26 @@
+package chat
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// turnStatsLabel shows a turn's length and speed, or nothing for turns
+// saved before GoCode timed them.
+func turnStatsLabel(c *ChatTab, index int) giode.Element {
+	took, perSecond, ok := c.turnStats(index)
+	if !ok {
+		return <box />
+	}
+	text := formatDuration(took)
+	if perSecond > 0 {
+		text += fmt.Sprintf(" · %.0f tok/s", math.Round(perSecond))
+	}
+	return <box style={{Padding: giode.Inset{Left: 6}}}>
+		       <text text={text} style={{Color: theme.Faint, FontSize: theme.Sizes.Tiny}} />
+	       </box>
+}

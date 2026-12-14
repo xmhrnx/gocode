@@ -3,6 +3,7 @@ package chat
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"gocode/ui/components"
 	"gocode/ui/theme"
 )
 
@@ -25,4 +26,16 @@ func (p *todoPanel) Layout(gtx giode.Context) giode.Dimensions {
 		        {...rows}
 	        </stack>
 	return view.Layout(gtx)
+}
+
+func newTodoPanel(tab *ChatTab) *todoPanel {
+	p := &todoPanel{tab: tab}
+	p.close = <components.NewIconButton
+		          props={"x", "Hide the plan", func() {
+			          tab.todos = nil
+			          tab.changed()
+		          }}
+		          setSize={13}
+	          />
+	return p
 }

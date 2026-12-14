@@ -1,0 +1,47 @@
+package remoteui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/components"
+	"gocode/ui/theme"
+)
+
+// screen lays a screen out: a header with an optional back button, then
+// the body filling the rest.
+func screen(back *components.IconButton, title, subtitle string, trailing giode.Element, body ...giode.Element) giode.Element {
+	head := []giode.Element{}
+	if back != nil {
+		head = append(head, back)
+	}
+	texts := []giode.Element{<text
+		                         text={title}
+		                         style={{Color: theme.Text, FontFamily: theme.UIFont, FontSize: theme.Sizes.Heading,
+			                         FontWeight: giode.FontWeightSemiBold, MaxLines: 1}}
+	                         />}
+	if subtitle != "" {
+		texts = append(texts, <text
+			                      text={subtitle}
+			                      style={{Color: theme.Muted, FontFamily: theme.UIFont, FontSize: theme.Sizes.Small, MaxLines: 1}}
+		                      />)
+	}
+	head = append(head, <stack style={{Gap: 2, FlexGrow: 1}}>
+		                    {...texts}
+	                    </stack>)
+	if trailing != nil {
+		head = append(head, trailing)
+	}
+	children := []giode.Element{
+		<row
+			style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+				Padding: giode.Inset{Left: 12, Right: 12, Top: 14, Bottom: 10}}}
+		>
+			{...head}
+		</row>,
+		<divider style={{Color: theme.SoftBorder}} />,
+	}
+	children = append(children, body...)
+	return <stack style={{Width: -1, Height: -1}}>
+		       {...children}
+	       </stack>
+}

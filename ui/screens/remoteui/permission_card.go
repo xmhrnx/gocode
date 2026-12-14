@@ -7,7 +7,6 @@ import (
 	"github.com/xmhrnx/giode/v2/ui/components/scroll"
 
 	"gocode/internal/remote/wire"
-	"gocode/ui/theme"
 )
 
 // permissionCard shows the tool call the agent waits on, with answers.
@@ -16,17 +15,6 @@ type permissionCard struct {
 	allow, always, deny *giode.ButtonElement
 	detail              string
 	preview             *scroll.Scroll
-}
-
-func newPermissionCard(a *App) *permissionCard {
-	p := &permissionCard{app: a}
-	p.allow = primaryButton("Allow", func() { p.answer(wire.DecisionAllow) })
-	p.always = outlineButton("Always allow", func() { p.answer(wire.DecisionAlways) })
-	p.deny = outlineButton("Deny", func() { p.answer(wire.DecisionDeny) })
-	p.preview = giode.Scroll(func() giode.Element {
-		return giode.Text(p.detail, giode.Styles{Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont})
-	}).Axis(scroll.Vertical | scroll.Horizontal).FitContent(true)
-	return p
 }
 
 func (p *permissionCard) answer(decision string) {

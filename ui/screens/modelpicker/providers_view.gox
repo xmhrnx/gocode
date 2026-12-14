@@ -4,6 +4,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/catalog"
+	"gocode/internal/providers"
 )
 
 // providersView lists recent models and the enabled providers.
@@ -32,4 +33,16 @@ func (p *Picker) providersView() giode.Element {
 		items = append(items, message(noProvidersText(query)))
 	}
 	return <stack style={{Width: -1, Gap: 1, Padding: "0 8 0 0"}}>{...items}</stack>
+}
+
+func (p *Picker) providerRow(def providers.Definition) giode.Element {
+	return p.providerRows.Get(def.ID, func() *giode.PressableElement {
+		return <pressable
+			       content={func(s giode.PressState) giode.Element {
+				       return providerRowContent(def.Name, p.providerDetail(def.ID), s)
+			       }}
+			       label={def.Name}
+			       onClick={func(giode.ClickEvent) { p.showProvider(def.ID) }}
+		       />
+	})
 }

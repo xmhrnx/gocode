@@ -1,0 +1,17 @@
+package chat
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+func costLabel(c *ChatTab) giode.Element {
+	text := c.costText()
+	if text == "" {
+		return <box />
+	}
+	return <box style={{Padding: giode.Inset{Left: 8}}}>
+		       <text text={text} style={{Color: theme.Muted, FontSize: theme.Sizes.Tiny}} />
+	       </box>
+}

@@ -39,8 +39,21 @@ func (r *reasoningRow) header(state giode.PressState) giode.Element {
 		chevron = "chevron-right"
 	}
 	return <row style={{Gap: 6, Align: "center", Padding: "0 2"}}>
-		       {theme.Icon("brain", 14, color)}
+		       <theme.Icon props={"brain", 14, color} />
 		       <text style={{Color: color, FontSize: theme.Sizes.Small, FontWeight: "medium"}}>{label}</text>
-		       {theme.Icon(chevron, 12, color)}
+		       <theme.Icon props={chevron, 12, color} />
 	       </row>
+}
+
+func newReasoningRow(tab *ChatTab, it item) *reasoningRow {
+	r := &reasoningRow{rowBase: rowBase{tab: tab, it: it}}
+	r.toggle = <pressable
+		           content={r.header}
+		           label={"Toggle reasoning"}
+		           onClick={func(giode.ClickEvent) {
+			           group := r.it.group
+			           tab.toggledReasoning[group] = !tab.toggledReasoning[group]
+		           }}
+	           />
+	return r
 }

@@ -2,6 +2,7 @@ package chat
 
 import (
 	"github.com/xmhrnx/giode/v2"
+
 	"gocode/ui/theme"
 )
 
@@ -12,7 +13,7 @@ func (e *emptyState) Layout(gtx giode.Context) giode.Dimensions {
 				        Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
 				        <box style={{Width: 62, Height: 62, BorderRadius: 18, Background: theme.Canvas,
 					        Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
-					        {theme.Icon("square-terminal", 28, theme.Primary)}
+					        <theme.Icon props={"square-terminal", 28, theme.Primary} />
 				        </box>
 			        </box>
 			        <text style={theme.Display()}>What are we building?</text>

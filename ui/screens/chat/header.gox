@@ -2,6 +2,8 @@ package chat
 
 import (
 	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/components"
 )
 
 // Layout draws the bar above the transcript.
@@ -18,4 +20,27 @@ func (h *header) Layout(gtx giode.Context) giode.Dimensions {
 		        {h.compact}
 	        </row>
 	return view.Layout(gtx)
+}
+
+func newHeader(tab *ChatTab) *header {
+	h := &header{tab: tab}
+	h.folder = <components.NewPillButton props={"folder", "Change the project folder", h.pickFolder} />
+	h.open = <components.NewIconButton
+		         props={"folder-open", "Open the folder in the file manager", h.openFolder}
+		         setSize={15}
+	         />
+	h.share = newShareMenu(tab)
+	h.compact = <components.NewIconButton
+		            props={"layers", "Compact the conversation: summarize it so the model has room again", tab.compactNow}
+		            setSize={15}
+	            />
+	return h
+}
+
+// openButton is the open-folder button, once the chat has a folder.
+func (h *header) openButton() giode.Element {
+	if h.tab.session.WorkDir == "" {
+		return <box />
+	}
+	return h.open
 }

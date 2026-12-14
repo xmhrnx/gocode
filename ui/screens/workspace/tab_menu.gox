@@ -1,0 +1,18 @@
+package workspace
+
+import (
+	"github.com/xmhrnx/giode/v2/ui/components/menu"
+
+	"gocode/ui/theme"
+)
+
+// newTabMenu returns the right-click menu of tab id.
+func newTabMenu(w *Workspace, id int) *menu.Menu {
+	return <menu style={theme.MenuStyle()}>
+		       <item label={"Close"} onClick={func() { w.Close(id) }} />
+		       <item label={"Close others"} onClick={func() { w.CloseOthers(id) }} />
+		       <separator />
+		       <item label={"Move left"} onClick={func() { w.Move(id, -1) }} />
+		       <item label={"Move right"} onClick={func() { w.Move(id, 1) }} />
+	       </menu>
+}

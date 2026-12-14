@@ -35,16 +35,6 @@ func skillEntries(s *core.Services) []entry {
 	}}
 }
 
-func newSkillsPage(s *core.Services) *skillsPage {
-	p := &skillsPage{services: s, rows: map[string]*skillRow{}}
-	p.url = giode.Input.Text("https://github.com/owner/repo or a .zip URL", fieldStyle(-1)).Submit(func(string) { p.installURL() })
-	p.fromFolder = smallButton("Install from folder…", false).OnClick(p.installFolder)
-	p.fromZip = smallButton("Install from .zip…", false).OnClick(p.installZip)
-	p.fromURL = smallButton("Install", true).OnClick(p.installURL)
-	p.refresh()
-	return p
-}
-
 // refresh rediscovers the installed skills off the UI goroutine.
 func (p *skillsPage) refresh() {
 	userDir, workDir := p.services.SkillsDir, "" // project skills show in each chat

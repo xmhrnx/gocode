@@ -1,0 +1,105 @@
+package settingsview
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/providers"
+	"gocode/ui/theme"
+)
+
+func newProviderEditor(page *providersPage, def providers.Definition) *providerEditor {
+	s := page.services
+	e := &providerEditor{page: page, id: def.ID}
+	e.key = <input
+		        placeholder={keyPlaceholder(def)}
+		        style={fieldStyle(-1)}
+		        password={true}
+		        submit={func(string) { e.storeKey() }}
+	        />
+	e.baseURL = <input
+		            placeholder={def.BaseURL}
+		            style={fieldStyle(-1)}
+		            setText={def.BaseURL}
+		            onChange={func(text string) {
+			            providerSettings(s, def.ID).BaseURL = strings.TrimSpace(text)
+			            s.SettingsChanged()
+		            }}
+	            />
+	e.models = <input placeholder={"Extra model IDs, comma separated"} style={fieldStyle(-1)} />
+	if ps, ok := s.Settings.Provider(def.ID); ok {
+		e.models.SetText(strings.Join(ps.ExtraModels, ", "))
+	}
+	e.models.OnChange(func(text string) {
+		providerSettings(s, def.ID).ExtraModels = parseModelList(text)
+		s.SettingsChanged()
+	})
+	e.saveKey = <smallButton props={"Save key", true} onClick={e.storeKey} />
+	e.test = <smallButton props={"Test connection", false} onClick={func() { page.test(def.ID) }} />
+	e.getKey = <smallButton props={"Get a key", false} onClick={func() { page.openURL(def.KeyURL) }} />
+	e.remove = <smallButton props={"Remove provider", false} onClick={func() { page.removeCustom(def.ID) }} />
+	return e
+}
+
+func (e *providerEditor) Layout(gtx giode.Context) giode.Dimensions {
+	def, _ := e.page.find(e.id)
+	keyActions := []giode.Element{e.saveKey}
+	if def.KeyURL != "" {
+		keyActions = append(keyActions, e.getKey)
+	}
+	actions := []giode.Element{e.test}
+	if def.Category == "custom" {
+		actions = append(actions, e.remove)
+	}
+	rows := []giode.Element{
+		<field
+			props={"API key", <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				                  <box style={{FlexGrow: 1}}>
+					                  {e.key}
+				                  </box>
+				                  <row style={{Gap: 6}}>
+					                  {...keyActions}
+				                  </row>
+			                  </row>}
+		/>,
+		<field props={"Base URL", e.baseURL} />,
+		<field props={"Extra models", e.models} />,
+	}
+	if def.Notes != "" {
+		rows = append(rows, <text text={def.Notes} style={theme.Caption()} />)
+	}
+	rows = append(rows, <row style={{Gap: 10, Align: giode.AlignCenter}}>
+		                    {...append(actions, e.page.testStatus(e.id))}
+	                    </row>)
+	view := <stack style={{Width: -1, Gap: 12, Padding: giode.Inset{Left: 16, Right: 16, Bottom: 16, Top: 4}}}>
+		        {...rows}
+	        </stack>
+	return view.Layout(gtx)
+}
+
+func field(label string, control giode.Element) giode.Element {
+	return <stack style={{Width: -1, Gap: 5}}>
+		       <text
+			       text={label}
+			       style={{Color: theme.Muted, FontSize: theme.Sizes.Tiny, FontWeight: giode.FontWeightSemiBold}}
+		       />
+		       {control}
+	       </stack>
+}
+
+func smallButton(label string, primary bool) *giode.ButtonElement {
+	if primary {
+		return <button
+			       label={label}
+			       style={{Background: theme.Primary, Color: theme.OnPrimary, BorderRadius: 7,
+				       FontSize: theme.Sizes.Small, Padding: giode.SymmetricInset(12, 6)}}
+		       />
+	}
+	return <button
+		       label={label}
+		       style={{BorderColor: theme.Border, Color: theme.Text, BorderRadius: 7,
+			       FontSize: theme.Sizes.Small, Padding: giode.SymmetricInset(12, 6)}}
+		       variant={giode.VariantOutlined}
+	       />
+}

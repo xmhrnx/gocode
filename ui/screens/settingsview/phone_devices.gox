@@ -11,18 +11,22 @@ import (
 func (p *pairedPhones) Layout(gtx giode.Context) giode.Dimensions {
 	h := p.services.Phone
 	if h == nil || len(h.Devices().List()) == 0 {
-		return giode.Text("No devices paired yet.", theme.Caption()).Layout(gtx)
+		view := <text style={theme.Caption()}>No devices paired yet.</text>
+		return view.Layout(gtx)
 	}
 	var rows []giode.Element
 	for _, dev := range h.Devices().List() {
 		button, ok := p.remove[dev.Key]
 		if !ok {
 			key := dev.Key
-			button = components.NewIconButton("trash-2", "Unpair "+dev.Name, func() {
-				if err := h.Unpair(key); err != nil {
-					p.services.Error("Couldn't unpair the device: " + err.Error())
-				}
-			}).SetSize(14)
+			button = <components.NewIconButton
+				         props={"trash-2", "Unpair "+dev.Name, func() {
+					         if err := h.Unpair(key); err != nil {
+						         p.services.Error("Couldn't unpair the device: " + err.Error())
+					         }
+				         }}
+				         setSize={14}
+			         />
 			p.remove[key] = button
 		}
 		seen := "Paired " + dev.Paired.Format("Jan 2, 2006")
@@ -30,7 +34,7 @@ func (p *pairedPhones) Layout(gtx giode.Context) giode.Dimensions {
 			seen += " · last connected " + dev.LastSeen.Format("Jan 2, 15:04")
 		}
 		rows = append(rows, <row style={{Width: -1, Gap: 10, Align: "center"}}>
-			                    {theme.Icon("smartphone", 16, theme.Muted)}
+			                    <theme.Icon props={"smartphone", 16, theme.Muted} />
 			                    <stack style={{Gap: 2, FlexGrow: 1}}>
 				                    <text style={{Color: theme.Text, FontSize: theme.Sizes.Small}}>{dev.Name}</text>
 				                    <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small}}>{seen}</text>

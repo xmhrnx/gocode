@@ -4,6 +4,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"gocode/internal/remote/wire"
+	"gocode/ui/components"
 	"gocode/ui/theme"
 )
 
@@ -37,23 +38,28 @@ func (c *chatsScreen) body(l *link) giode.Element {
 func (c *chatsScreen) list() giode.Element {
 	l := c.app.link
 	if l == nil {
-		return giode.Box(giode.Styles{})
+		return <box />
 	}
 	var rows []giode.Element
 	for _, chat := range l.chatList() {
 		press, ok := c.rows[chat.ID]
 		if !ok {
 			id := chat.ID
-			press = giode.Pressable(func(state giode.PressState) giode.Element { return c.row(id, state) }).
-				Label("Open chat").OnClick(func(giode.ClickEvent) {
-				if c.app.link != nil {
-					c.app.link.watch(id)
-					c.app.router.Push("/chat")
-				}
-			})
+			press = <pressable
+				        content={func(state giode.PressState) giode.Element { return c.row(id, state) }}
+				        label={"Open chat"}
+				        onClick={func(giode.ClickEvent) {
+					        if c.app.link != nil {
+						        c.app.link.watch(id)
+						        c.app.router.Push("/chat")
+					        }
+				        }}
+			        />
 			c.rows[chat.ID] = press
 		}
-		rows = append(rows, giode.Box(giode.Styles{Width: -1}, press))
+		rows = append(rows, <box style={{Width: -1}}>
+			                    {press}
+		                    </box>)
 	}
 	return <stack style={{Width: -1, Gap: 8, Padding: "4 12"}}>{...rows}</stack>
 }
@@ -72,12 +78,15 @@ func (c *chatsScreen) row(id string, state giode.PressState) giode.Element {
 	if state.Pressed || state.Hovered {
 		background = theme.Raised
 	}
-	badge := giode.Element(theme.Icon("chevron-right", 16, theme.Faint))
+	badge := giode.Element(<theme.Icon props={"chevron-right", 16, theme.Faint} />)
 	switch {
 	case chat.Waiting:
-		badge = giode.Text("Needs you", giode.Styles{Color: theme.Warning, FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightMedium})
+		badge = <text
+			        text={"Needs you"}
+			        style={{Color: theme.Warning, FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightMedium}}
+		        />
 	case chat.Busy:
-		badge = giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary})
+		badge = <spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
 	}
 	return <row style={{Width: -1, Gap: 12, Align: "center", Padding: "12 14", BorderRadius: 12,
 		       Background: background, BorderWidth: 1, BorderColor: theme.SoftBorder}}>
@@ -87,4 +96,21 @@ func (c *chatsScreen) row(id string, state giode.PressState) giode.Element {
 		       </stack>
 		       {badge}
 	       </row>
+}
+
+func newChatsScreen(a *App) *chatsScreen {
+	c := &chatsScreen{app: a, back: backButton(a), rows: map[string]*giode.PressableElement{}}
+	c.add = <components.NewIconButton
+		        props={"plus", "New chat on this computer", func() {
+			        if a.link != nil && a.link.state == linkOpen {
+				        a.newChat.reset()
+				        a.router.Push("/new")
+			        } else {
+				        a.toast("Connect to the computer to start a chat.")
+			        }
+		        }}
+		        setSize={20}
+	        />
+	c.scroll = <scroll content={c.list} style={{Width: -1, Height: -1}} />
+	return c
 }

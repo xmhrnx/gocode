@@ -1,11 +1,8 @@
 package settingsview
 
 import (
-	"github.com/xmhrnx/giode/v2"
-
 	"gocode/internal/prompts"
 	"gocode/ui/core"
-	"gocode/ui/theme"
 )
 
 func promptEntries(s *core.Services) []entry {
@@ -27,28 +24,4 @@ func promptEntries(s *core.Services) []entry {
 			keywords: "title prompt naming", wide: true,
 			control: promptEditor(s, &p.Title, prompts.DefaultTitle(), "")},
 	}
-}
-
-// promptEditor edits a prompt that falls back to a built-in default. The
-// field shows the default until changed; text equal to the default is
-// stored as empty, so future improvements to the default still apply.
-func promptEditor(s *core.Services, value *string, fallback, placeholder string) giode.Element {
-	field := giode.Input.Text(placeholder, giode.Styles{Width: -1, Background: theme.Canvas, BorderColor: theme.Border,
-		BorderRadius: 8, Color: theme.Text, FontSize: theme.Sizes.Small}).Lines(4, 18)
-	field.SetText(prompts.Or(*value, fallback))
-	field.OnChange(func(text string) {
-		if text == fallback {
-			text = ""
-		}
-		*value = text
-		s.SettingsChanged()
-	})
-	controls := []giode.Element{field}
-	if fallback != "" {
-		reset := giode.Button("Reset to default", giode.Styles{Color: theme.Muted, Background: theme.Hover,
-			FontSize: theme.Sizes.Small, BorderRadius: 7, Padding: giode.SymmetricInset(10, 5)}).Variant(giode.VariantGhost)
-		reset.OnClick(func() { field.SetText(fallback); *value = ""; s.SettingsChanged() })
-		controls = append(controls, reset)
-	}
-	return giode.Stack(giode.Styles{Width: -1, Gap: 6, Align: giode.AlignEnd}, controls...)
 }

@@ -20,7 +20,32 @@ func (b *sendButton) content(state giode.PressState) giode.Element {
 	}
 	view := <box style={{Width: 32, Height: 32, BorderRadius: 16, Background: background,
 		        Align: "center", Justify: "center", Margin: "0 0 0 4", Transition: "120ms ease-out"}}>
-		        {theme.Icon(icon, 16, color)}
+		        <theme.Icon props={icon, 16, color} />
 	        </box>
 	return view.Animate(b)
+}
+
+func newSendButton(tab *ChatTab) *sendButton {
+	b := &sendButton{tab: tab}
+	b.press = <pressable
+		          content={b.content}
+		          label={"Send"}
+		          onClick={func(giode.ClickEvent) {
+			          if tab.run != nil && tab.composer.isEmpty() {
+				          tab.stop()
+			          } else {
+				          tab.send()
+			          }
+		          }}
+	          />
+	return b
+}
+
+func (b *sendButton) Layout(gtx giode.Context) giode.Dimensions {
+	label := "Send"
+	if b.tab.run != nil && b.tab.composer.isEmpty() {
+		label = "Stop"
+	}
+	b.press.Label(label)
+	return b.press.Layout(gtx)
 }

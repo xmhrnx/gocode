@@ -34,3 +34,17 @@ func (p *Picker) modelsView() giode.Element {
 	}
 	return <stack style={{Width: -1, Gap: 1, Padding: "0 8 0 0"}}>{...rows}</stack>
 }
+
+// modelRow is a choosable model; detail (the provider, for recent models)
+// shows on the right.
+func (p *Picker) modelRow(key, ref, model, detail string) giode.Element {
+	return p.modelRows.Get(key, func() *giode.PressableElement {
+		return <pressable
+			       content={func(s giode.PressState) giode.Element {
+				       return modelRowContent(model, detail, s, ref == p.current())
+			       }}
+			       label={model}
+			       onClick={func(giode.ClickEvent) { p.choose(ref) }}
+		       />
+	})
+}

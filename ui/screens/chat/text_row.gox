@@ -1,7 +1,13 @@
 package chat
 
 import (
+	"context"
+
 	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/open"
+
+	"gocode/ui/components"
+	"gocode/ui/theme"
 )
 
 // Layout draws assistant text and its end-of-turn actions.
@@ -14,11 +20,40 @@ func (r *textRow) Layout(gtx giode.Context) giode.Dimensions {
 	if isBlank(text) {
 		return giode.Dimensions{}
 	}
-	children := []giode.Element{markdown(r.tab, text)}
+	children := []giode.Element{renderMarkdown(r.tab, text)}
 	if r.it.turnEnd && r.tab.run == nil {
-		children = append(children, giode.Row(giode.Styles{Gap: 2, Align: giode.AlignCenter, Margin: giode.Inset{Left: -6}},
-			r.copy, r.retry, turnStatsLabel(r.tab, r.it.message)))
+		children = append(children, <row style={{Gap: 2, Align: giode.AlignCenter, Margin: giode.Inset{Left: -6}}}>
+			                            {r.copy}
+			                            {r.retry}
+			                            {turnStatsLabel(r.tab, r.it.message)}
+		                            </row>)
 	}
 	view := <stack style={{Width: -1, Gap: 6, Padding: "6 0"}}>{...children}</stack>
 	return view.Layout(gtx)
+}
+
+func newTextRow(tab *ChatTab, it item) *textRow {
+	r := &textRow{rowBase: rowBase{tab: tab, it: it}}
+	r.copy = <copybutton text={func() string { return tab.turnText(r.it.message) }} style={{Color: theme.Muted}} />
+	r.retry = <components.NewIconButton props={"rotate-cw", "Retry", tab.retry} setSize={14} />
+	return r
+}
+
+// markdown renders assistant text in the chat's style.
+func renderMarkdown(tab *ChatTab, text string) giode.Element {
+	return <markdown source={text}>
+		       {giode.MarkdownOptions{
+			       Styles:         theme.Body(),
+			       CodeFont:       theme.CodeFont,
+			       CodeBackground: theme.CodeBack,
+			       Math:           true,
+			       OnLink: func(url string) {
+				       go func() {
+					       if err := open.URL(context.Background(), tab.services.App, url); err != nil {
+						       tab.services.Error("Couldn't open the link: " + err.Error())
+					       }
+				       }()
+			       },
+		       }}
+	       </markdown>
 }

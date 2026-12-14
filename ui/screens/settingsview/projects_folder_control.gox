@@ -1,0 +1,28 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/projects"
+	"gocode/ui/core"
+)
+
+func newProjectsFolderControl(s *core.Services) *projectsFolderControl {
+	c := &projectsFolderControl{services: s}
+	c.field = <input
+		          placeholder={projects.Display(projects.Dir(""))}
+		          style={fieldStyle(260)}
+		          setText={projects.Display(projects.Dir(s.Settings.General.ProjectsDir))}
+		          onChange={c.store}
+	          />
+	c.browse = <smallButton props={"Browse…", false} onClick={c.pick} />
+	return c
+}
+
+func (c *projectsFolderControl) Layout(gtx giode.Context) giode.Dimensions {
+	view := <row style={{Gap: 8, Align: giode.AlignCenter}}>
+		        {c.field}
+		        {c.browse}
+	        </row>
+	return view.Layout(gtx)
+}

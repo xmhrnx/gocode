@@ -2,8 +2,10 @@ package chat
 
 import (
 	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
 	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 
+	"gocode/internal/agent"
 	"gocode/ui/theme"
 )
 
@@ -24,14 +26,17 @@ func (r *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
 	}
 	children := []giode.Element{
 		<row style={{Gap: 10, Align: "center"}}>
-			{theme.Icon("shield-alert", 17, theme.Warning)}
+			<theme.Icon props={"shield-alert", 17, theme.Warning} />
 			<text style={{Color: theme.Text, FontWeight: "semibold"}}>{accessQuestion(req.Access)}</text>
 		</row>,
 		<text style={{Color: theme.Muted, FontSize: theme.Sizes.Small, MaxLines: 1, TextOverflow: "ellipsis"}}>{req.Summary}</text>,
 	}
 	if len(req.Outside) != 0 {
-		children = append(children, giode.Text("Outside the project folder", giode.Styles{Color: theme.Danger,
-			FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightSemiBold}))
+		children = append(children, <text
+			                            text={"Outside the project folder"}
+			                            style={{Color: theme.Danger,
+				                            FontSize: theme.Sizes.Small, FontWeight: giode.FontWeightSemiBold}}
+		                            />)
 	}
 	if r.detail != "" {
 		// Scroll takes its viewport from the parent's constraints, not from
@@ -44,7 +49,11 @@ func (r *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
 		                            </box>)
 	}
 	children = append(children, r.feedback,
-		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, r.allow, r.always, r.deny))
+		<row style={{Gap: 8, Align: giode.AlignCenter}}>
+			{r.allow}
+			{r.always}
+			{r.deny}
+		</row>)
 	view := <row style={{Width: -1, Justify: "center", Padding: "0 20 8 20"}}>
 		        <stack style={{Width: -1, MaxWidth: chatWidth(r.tab), Gap: 7, Padding: 12, BorderRadius: 12,
 			        Background: theme.WarningSoft, BorderWidth: 1, BorderColor: giode.Mix("theme.warning", "theme.surface", 0.45), BoxShadow: "0 8 24 #00000018"}}>
@@ -52,4 +61,43 @@ func (r *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
 		        </stack>
 	        </row>
 	return view.Layout(gtx)
+}
+
+func newPermissionCard(tab *ChatTab) *permissionCard {
+	r := &permissionCard{tab: tab}
+	r.feedback = <input
+		             placeholder={"Optional: tell the agent what to do instead"}
+		             style={{
+			             Background: theme.Canvas, BorderColor: theme.Border, BorderRadius: 8, Color: theme.Text, FontSize: theme.Sizes.Small,
+		             }}
+		             submit={func(string) { r.answer(agent.DecisionDeny) }}
+	             />
+	r.allow = <button
+		          label={"Allow"}
+		          style={{Background: theme.Primary, Color: theme.OnPrimary, BorderRadius: 8,
+			          FontSize: theme.Sizes.Small, Padding: giode.SymmetricInset(14, 7)}}
+		          onClick={func() { r.answer(agent.DecisionAllow) }}
+	          />
+	r.always = <button
+		           label={"Always allow"}
+		           style={{BorderColor: theme.Border, Color: theme.Text, BorderRadius: 8,
+			           FontSize: theme.Sizes.Small, Padding: giode.SymmetricInset(14, 7)}}
+		           variant={giode.VariantOutlined}
+		           onClick={func() { r.answer(agent.DecisionAllowAlways) }}
+	           />
+	r.deny = <button
+		         label={"Deny"}
+		         style={{Background: theme.Danger, Color: theme.Danger, BorderRadius: 8,
+			         FontSize: theme.Sizes.Small, Padding: giode.SymmetricInset(14, 7)}}
+		         variant={giode.VariantGhost}
+		         onClick={func() { r.answer(agent.DecisionDeny) }}
+	         />
+	r.preview = <scroll
+		            content={func() giode.Element {
+			            return <text text={r.detail} style={theme.Mono()} selectable={r} />
+		            }}
+		            axis={scroll.Vertical | scroll.Horizontal}
+		            fitContent={true}
+	            />
+	return r
 }

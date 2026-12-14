@@ -1,0 +1,16 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/core"
+)
+
+// switchControl binds a switch to a boolean setting.
+func switchControl(s *core.Services, value *bool) giode.Element {
+	return <giode.Input.Switch
+		       label={""}
+		       setChecked={*value}
+		       onChange={func(on bool) { *value = on; s.SettingsChanged() }}
+	       />
+}

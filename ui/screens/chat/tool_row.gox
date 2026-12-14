@@ -16,13 +16,13 @@ func (r *toolRow) Layout(gtx giode.Context) giode.Dimensions {
 		children = append(children, progressView(p))
 	}
 	if progress := r.tab.taskProgress(r.call().ID); progress != nil && result == nil {
-		children = append(children, giode.Divider(giode.Styles{Color: theme.SoftBorder}), subagentView(progress))
+		children = append(children, <divider style={{Color: theme.SoftBorder}} />, subagentView(progress))
 	}
 	if r.tip != nil && r.tip.shows() {
 		children = append(children, r.tip)
 	}
 	if r.expanded && result != nil {
-		children = append(children, giode.Divider(giode.Styles{Color: theme.SoftBorder}), r.body(result))
+		children = append(children, <divider style={{Color: theme.SoftBorder}} />, r.body(result))
 	}
 	view := <box style={{Width: -1, Padding: "3 0"}}>
 		        <stack style={{Width: -1, BorderRadius: 10, BorderWidth: 1, BorderColor: theme.SoftBorder,
@@ -41,13 +41,13 @@ func (r *toolRow) headerContent(state giode.PressState) giode.Element {
 	if state.Hovered && result != nil {
 		background = theme.Hover
 	}
-	chevron := giode.Element(giode.Box(giode.Styles{}))
+	chevron := giode.Element(<box />)
 	if result != nil {
-		chevron = theme.Icon(map[bool]string{true: "chevron-down", false: "chevron-right"}[r.expanded], 13, theme.Muted)
+		chevron = <theme.Icon props={map[bool]string{true: "chevron-down", false: "chevron-right"}[r.expanded], 13, theme.Muted} />
 	}
 	return <row style={{Width: -1, Gap: 10, Align: "center", Wrap: "nowrap", Padding: "8 12", Background: background}}>
 		       {r.statusIcon(call.ID, result)}
-		       {theme.Icon(toolIcon(call.Name), 14, theme.Muted)}
+		       <theme.Icon props={toolIcon(call.Name), 14, theme.Muted} />
 		       <text style={{Color: theme.Text, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont, FlexGrow: 1, TextOverflow: "ellipsis"}}>
 			{r.tab.toolSummary(call.Name, call.Arguments)}
 		</text>
@@ -59,13 +59,13 @@ func (r *toolRow) headerContent(state giode.PressState) giode.Element {
 func (r *toolRow) statusIcon(callID string, result *llm.ToolResult) giode.Element {
 	switch {
 	case result != nil && result.IsError:
-		return theme.Icon("circle-x", 14, theme.Danger)
+		return <theme.Icon props={"circle-x", 14, theme.Danger} />
 	case result != nil:
-		return theme.Icon("circle-check", 14, theme.Success)
+		return <theme.Icon props={"circle-check", 14, theme.Success} />
 	case r.tab.toolRunning(callID):
-		return giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary})
+		return <spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
 	}
-	return theme.Icon("clock", 14, theme.Muted)
+	return <theme.Icon props={"clock", 14, theme.Muted} />
 }
 
 // body draws the expanded output, diff or sub-agent report.
@@ -76,10 +76,34 @@ func (r *toolRow) body(result *llm.ToolResult) giode.Element {
 		content = diffView(r.tab.session.ToolDisplays[r.call().ID])
 	case r.call().Name == agent.TaskToolName && !result.IsError:
 		// A sub-agent's report is prose, so it reads better as Markdown.
-		content = giode.Box(giode.Styles{Width: -1, Padding: giode.SymmetricInset(14, 10)}, markdown(r.tab, result.Content))
+		content = <box style={{Width: -1, Padding: giode.SymmetricInset(14, 10)}}>
+			          {renderMarkdown(r.tab, result.Content)}
+		          </box>
 	}
 	return <stack style={{Width: -1, Background: theme.CodeBack}}>
 		       {content}
 		       <row style={{Width: -1, Justify: "end", Padding: "0 6 4 0"}}>{r.copy}</row>
 	       </stack>
+}
+
+func newToolRow(tab *ChatTab, it item) *toolRow {
+	r := &toolRow{rowBase: rowBase{tab: tab, it: it}, expanded: tab.services.Settings.Chat.ExpandToolOutput}
+	r.header = <pressable
+		           content={r.headerContent}
+		           label={"Toggle tool output"}
+		           onClick={func(giode.ClickEvent) { r.expanded = !r.expanded }}
+	           />
+	r.copy = <copybutton
+		         text={func() string {
+			         if result := tab.toolResult(r.call().ID); result != nil {
+				         return result.Content
+			         }
+			         return ""
+		         }}
+		         style={{Color: theme.Muted}}
+	         />
+	if r.call().Name == "download_file" {
+		r.tip = newGoDownloadTip(tab)
+	}
+	return r
 }

@@ -9,7 +9,6 @@ import (
 
 	"gocode/internal/session"
 	"gocode/ui/core"
-	"gocode/ui/theme"
 )
 
 // Dialog lists stored chats, newest first, with a search field.
@@ -23,20 +22,6 @@ type Dialog struct {
 	search    *input.Input
 	list      *scroll.Scroll
 	rows      *giode.KeyedCache[string, *row]
-}
-
-// New returns a closed dialog that calls onOpen with the chosen session.
-func New(services *core.Services, onOpen func(*session.Session)) *Dialog {
-	d := &Dialog{services: services, onOpen: onOpen, rows: giode.NewKeyedCache[string, *row]()}
-	d.search = giode.Input.Text("Search chats…", giode.Styles{
-		Background: theme.Canvas, BorderColor: theme.Border, BorderRadius: 9, Color: theme.Text,
-	})
-	d.list = giode.Scroll(d.listView, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}})
-	d.dialog = giode.Dialog(&d.open, d.content, giode.Styles{
-		Background: theme.Panel, BorderRadius: 14, BorderWidth: 1, BorderColor: theme.Border,
-		BoxShadow: giode.BoxShadow{Y: 18, Blur: 48, Color: "#00000066"},
-	}).Padding(giode.UniformInset(14))
-	return d
 }
 
 // Open shows the dialog and reloads the list.
@@ -57,7 +42,6 @@ func (d *Dialog) Open() {
 }
 
 // Layout lays out the dialog; it takes no space.
-func (d *Dialog) Layout(gtx giode.Context) giode.Dimensions { return d.dialog.Layout(gtx) }
 
 // choose loads the session and opens it.
 func (d *Dialog) choose(id string) {

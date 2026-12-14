@@ -21,19 +21,6 @@ type projectsFolderControl struct {
 	browse   *giode.ButtonElement
 }
 
-func newProjectsFolderControl(s *core.Services) *projectsFolderControl {
-	c := &projectsFolderControl{services: s}
-	c.field = giode.Input.Text(projects.Display(projects.Dir("")), fieldStyle(260))
-	c.field.SetText(projects.Display(projects.Dir(s.Settings.General.ProjectsDir)))
-	c.field.OnChange(c.store)
-	c.browse = smallButton("Browse…", false).OnClick(c.pick)
-	return c
-}
-
-func (c *projectsFolderControl) Layout(gtx giode.Context) giode.Dimensions {
-	return giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, c.field, c.browse).Layout(gtx)
-}
-
 // store keeps the default as empty, so the setting follows the default.
 func (c *projectsFolderControl) store(text string) {
 	text = strings.TrimSpace(text)

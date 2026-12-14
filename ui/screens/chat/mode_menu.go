@@ -5,7 +5,6 @@ import (
 	"github.com/xmhrnx/giode/v2/ui/components/menu"
 
 	"gocode/internal/agent"
-	"gocode/ui/theme"
 )
 
 // modeOption is one choice in the permission mode menu.
@@ -32,19 +31,6 @@ var modeOptions = []modeOption{
 	{agent.ModeChat, "Chat only, no tools", "message-square", false},
 }
 
-func newModeMenu(tab *ChatTab) *modeMenu {
-	m := &modeMenu{tab: tab, menu: giode.Menu(theme.MenuStyle())}
-	for _, option := range modeOptions {
-		m.menu.RadioItem(option.label, func() bool { return m.current() == option }, func() { m.choose(option) })
-	}
-	// The box is made once so it can track hover; its content is drawn
-	// fresh each frame from the current mode.
-	button := giode.Box(giode.Styles{BorderRadius: 8, Cursor: giode.CursorPointer}, modeLabel{menu: m}).
-		OnHover(giode.Styles{Background: theme.Hover})
-	m.trigger = m.menu.Trigger(button)
-	return m
-}
-
 func (m *modeMenu) current() modeOption {
 	for _, option := range modeOptions {
 		if option.tools == m.tab.useTools && (!option.tools || option.mode == m.tab.perms.Mode()) {
@@ -58,8 +44,4 @@ func (m *modeMenu) choose(option modeOption) {
 	m.tab.useTools = option.tools
 	m.tab.perms.SetMode(option.mode)
 	m.tab.composer.editor.Focus()
-}
-
-func (m *modeMenu) Layout(gtx giode.Context) giode.Dimensions {
-	return giode.Stack(giode.Styles{}, m.trigger, m.menu).Layout(gtx)
 }

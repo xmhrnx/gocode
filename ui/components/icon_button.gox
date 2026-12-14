@@ -1,0 +1,47 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// NewIconButton returns a button showing icon, described by hint.
+func NewIconButton(icon, hint string, onClick func()) *IconButton {
+	b := &IconButton{icon: icon, size: 16}
+	b.press = <pressable
+		          content={b.content}
+		          label={hint}
+		          onClick={func(giode.ClickEvent) {
+			          if !b.disabled {
+				          onClick()
+			          }
+		          }}
+	          />
+	b.tip = <tooltip trigger={b.press} content={hint} style={{FontSize: 12}} />
+	return b
+}
+
+func (b *IconButton) content(state giode.PressState) giode.Element {
+	color, background := theme.Muted, ""
+	switch {
+	case b.disabled:
+		color = theme.Faint
+	case state.Pressed:
+		color, background = theme.Text, theme.Pressed
+	case state.Hovered || b.active:
+		color, background = theme.Text, theme.Hover
+	case b.quiet:
+		color = theme.Faint
+	}
+	return <box
+		       style={{
+			       Padding: giode.UniformInset(6), BorderRadius: 7, Background: background,
+			       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+		       }}
+	       >
+		       <theme.Icon props={b.icon, b.size, color} />
+	       </box>
+}
+
+func (b *IconButton) Layout(gtx giode.Context) giode.Dimensions { return b.tip.Layout(gtx) }

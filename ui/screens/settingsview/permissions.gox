@@ -1,0 +1,64 @@
+package settingsview
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/core"
+	"gocode/ui/theme"
+)
+
+// toolSwitch turns one tool on or off for the agent.
+func toolSwitch(s *core.Services, name string) giode.Element {
+	return <giode.Input.Switch
+		       label={""}
+		       setChecked={!contains(s.Settings.Agent.DisabledTools, name)}
+		       onChange={func(on bool) {
+			       disabled := remove(s.Settings.Agent.DisabledTools, name)
+			       if !on {
+				       disabled = append(disabled, name)
+			       }
+			       s.Settings.Agent.DisabledTools = disabled
+			       s.SettingsChanged()
+		       }}
+	       />
+}
+
+// pathListEditor edits a list of paths, one per line, with a button to go
+// back to the defaults.
+func pathListEditor(s *core.Services, value *[]string, defaults []string) giode.Element {
+	field := <input
+		         placeholder={"e.g. ~/.ssh"}
+		         style={{Width: -1, Background: theme.Canvas, BorderColor: theme.Border,
+			         BorderRadius: 8, Color: theme.Text, FontSize: theme.Sizes.Small}}
+		         lines={4, 18}
+		         setText={strings.Join(*value, "\n")}
+		         onChange={func(text string) {
+			         paths := []string{} // not nil: an emptied list stays empty
+			         for _, line := range strings.Split(text, "\n") {
+				         if line = strings.TrimSpace(line); line != "" {
+					         paths = append(paths, line)
+				         }
+			         }
+			         *value = paths
+			         s.SettingsChanged()
+		         }}
+	         />
+	reset := <button
+		         label={"Reset to default"}
+		         style={{Color: theme.Muted, Background: theme.Hover,
+			         FontSize: theme.Sizes.Small, BorderRadius: 7, Padding: giode.SymmetricInset(10, 5)}}
+		         variant={giode.VariantGhost}
+		         onClick={func() {
+			         *value = slices.Clone(defaults)
+			         field.SetText(strings.Join(defaults, "\n"))
+			         s.SettingsChanged()
+		         }}
+	         />
+	return <stack style={{Width: -1, Gap: 6, Align: giode.AlignEnd}}>
+		       {field}
+		       {reset}
+	       </stack>
+}

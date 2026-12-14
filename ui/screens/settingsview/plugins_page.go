@@ -4,7 +4,6 @@ import (
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/input"
 
-	"gocode/internal/plugins"
 	"gocode/ui/core"
 )
 
@@ -29,18 +28,6 @@ type pluginsPage struct {
 	suggested  map[string]*giode.ButtonElement
 	rows       map[string]*pluginRow
 	busy       bool
-}
-
-func newPluginsPage(s *core.Services) *pluginsPage {
-	p := &pluginsPage{services: s, suggested: map[string]*giode.ButtonElement{}, rows: map[string]*pluginRow{}}
-	p.source = giode.Input.Text("https://github.com/owner/repo", fieldStyle(-1)).Submit(func(string) { p.installTyped() })
-	p.install = smallButton("Install", true).OnClick(p.installTyped)
-	p.fromFolder = smallButton("Install from folder…", false).OnClick(p.installFolder)
-	for _, m := range plugins.Suggested() {
-		source := m.Homepage
-		p.suggested[m.Name] = smallButton("Install", false).OnClick(func() { p.installFrom(source) })
-	}
-	return p
 }
 
 func (p *pluginsPage) row(name string) *pluginRow {

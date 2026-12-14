@@ -10,8 +10,12 @@ func (p *Picker) content() giode.Element {
 	header := giode.Element(p.search)
 	hint := "Enter opens the first provider · Esc closes"
 	if p.providerID != "" {
-		header = giode.Row(giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
-			p.back, giode.Box(giode.Styles{FlexGrow: 1}, p.search))
+		header = <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			         {p.back}
+			         <box style={{FlexGrow: 1}}>
+				         {p.search}
+			         </box>
+		         </row>
 		hint = "Enter picks the first match · Esc closes"
 	}
 	return <stack style={{Width: 560, Gap: 10}}>
@@ -23,4 +27,12 @@ func (p *Picker) content() giode.Element {
 			       {p.manage}
 		       </row>
 	       </stack>
+}
+
+// listView builds the provider list or the open provider's models.
+func (p *Picker) listView() giode.Element {
+	if p.providerID != "" {
+		return p.modelsView()
+	}
+	return p.providersView()
 }

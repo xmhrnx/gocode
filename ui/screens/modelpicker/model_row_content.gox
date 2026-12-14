@@ -12,9 +12,9 @@ func modelRowContent(model, detail string, s giode.PressState, selected bool) gi
 	if s.Hovered || s.Focused {
 		background = theme.Hover
 	}
-	check := giode.Element(giode.Box(giode.Styles{Width: 14}))
+	check := giode.Element(<box style={{Width: 14}} />)
 	if selected {
-		check = theme.Icon("check", 14, theme.Primary)
+		check = <theme.Icon props={"check", 14, theme.Primary} />
 	}
 	return <row style={{Width: -1, Gap: 10, Align: "center", Wrap: "nowrap", Padding: "7 10", BorderRadius: 8, Background: background}}>
 		       {check}

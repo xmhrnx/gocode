@@ -1,0 +1,88 @@
+package remoteui
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/remote/wire"
+	"gocode/ui/theme"
+)
+
+// rowView draws one transcript row.
+func rowView(r wire.Row) giode.Element {
+	switch r.Kind {
+	case wire.RowUser:
+		return <stack style={{Width: -1, Align: giode.AlignEnd, Padding: giode.Inset{Top: 10}}}>
+			       <box
+				       style={{Padding: giode.SymmetricInset(12, 9), BorderRadius: 14, Background: theme.Raised,
+					       BorderWidth: 1, BorderColor: theme.SoftBorder, MaxWidth: 520}}
+			       >
+				       <text text={r.Text} style={{Color: theme.Text}} />
+			       </box>
+		       </stack>
+	case wire.RowText:
+		return <markdown source={r.Text}>
+			       {giode.MarkdownOptions{Styles: theme.Body(), CodeFont: theme.CodeFont,
+				       CodeBackground: theme.CodeBack, Math: true}}
+		       </markdown>
+	case wire.RowReasoning:
+		reasoning := r.Text
+		if runes := []rune(reasoning); len(runes) > reasoningShown {
+			reasoning = "…" + string(runes[len(runes)-reasoningShown:])
+		}
+		return <row style={{Gap: 8, Wrap: giode.WrapNoWrap}}>
+			       <theme.Icon props={"brain", 14, theme.Faint} />
+			       <text text={reasoning} style={{Color: theme.Faint, FontSize: theme.Sizes.Small, FlexGrow: 1}} />
+		       </row>
+	case wire.RowTool:
+		return toolRow(r)
+	case wire.RowMedia:
+		return quietRow("image", r.Text+" (open it on the desktop)")
+	}
+	return quietRow("info", r.Text)
+}
+
+// toolRow shows a tool call with its state.
+func toolRow(r wire.Row) giode.Element {
+	state := giode.Element(<spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />)
+	switch r.State {
+	case wire.StateDone:
+		state = <theme.Icon props={"circle-check", 14, theme.Success} />
+	case wire.StateFailed:
+		state = <theme.Icon props={"circle-x", 14, theme.Danger} />
+	}
+	head := <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		        {state}
+		        <text text={r.Text} style={{Color: theme.Muted, FontSize: theme.Sizes.Small, FlexGrow: 1, MaxLines: 2}} />
+	        </row>
+	parts := []giode.Element{head}
+	if r.Progress != nil && r.State == wire.StateRunning {
+		detail := r.Detail
+		if *r.Progress >= 0 {
+			parts = append(parts, <progress
+				                      value={float32(*r.Progress)}
+				                      style={{Height: 6, BorderRadius: 3,
+					                      Color: theme.Primary, Background: theme.SoftBorder}}
+			                      />)
+			if !strings.Contains(detail, "%") {
+				detail = fmt.Sprintf("%.0f%%  %s", *r.Progress*100, detail)
+			}
+		}
+		parts = append(parts, <text text={detail} style={{Color: theme.Faint, FontSize: theme.Sizes.Tiny, MaxLines: 1}} />)
+	}
+	return <stack
+		       style={{Width: -1, Gap: 6, Padding: giode.SymmetricInset(10, 7), BorderRadius: 8,
+			       Background: theme.Panel}}
+	       >
+		       {...parts}
+	       </stack>
+}
+
+func quietRow(icon, message string) giode.Element {
+	return <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <theme.Icon props={icon, 14, theme.Muted} />
+		       <text text={message} style={{Color: theme.Muted, FontSize: theme.Sizes.Small, FlexGrow: 1}} />
+	       </row>
+}

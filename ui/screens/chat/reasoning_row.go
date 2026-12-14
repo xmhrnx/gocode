@@ -12,16 +12,6 @@ type reasoningRow struct {
 	toggle *giode.PressableElement
 }
 
-func newReasoningRow(tab *ChatTab, it item) *reasoningRow {
-	r := &reasoningRow{rowBase: rowBase{tab: tab, it: it}}
-	r.toggle = giode.Pressable(r.header).Label("Toggle reasoning").
-		OnClick(func(giode.ClickEvent) {
-			group := r.it.group
-			tab.toggledReasoning[group] = !tab.toggledReasoning[group]
-		})
-	return r
-}
-
 func (r *reasoningRow) collapsed() bool {
 	return r.tab.services.Settings.Chat.CollapseReasoning != r.tab.toggledReasoning[r.it.group]
 }

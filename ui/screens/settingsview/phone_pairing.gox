@@ -1,0 +1,68 @@
+package settingsview
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/kit"
+
+	"gocode/ui/core"
+	"gocode/ui/theme"
+)
+
+func newPairingControl(s *core.Services) *pairingControl {
+	p := &pairingControl{services: s}
+	p.start = <button
+		          label={"Pair a device"}
+		          style={{Background: theme.Primary, Color: theme.OnPrimary, BorderRadius: 8,
+			          FontSize: theme.Sizes.Small}}
+		          onClick={p.begin}
+	          />
+	p.cancel = <button
+		           label={"Cancel"}
+		           style={{BorderColor: theme.Border, Color: theme.Text, BorderRadius: 8,
+			           FontSize: theme.Sizes.Small}}
+		           variant={giode.VariantOutlined}
+		           onClick={p.end}
+	           />
+	p.copy = <copybutton text={func() string { return p.code }} style={{Color: theme.Muted}} />
+	return p
+}
+
+func (p *pairingControl) Layout(gtx giode.Context) giode.Dimensions {
+	switch {
+	case p.busy:
+		view := <row style={{Gap: 8, Align: giode.AlignCenter}}>
+			        <spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
+			        <text text={"Making a code…"} style={theme.Caption()} />
+		        </row>
+		return view.Layout(gtx)
+	case p.code == "":
+		view := <row>
+			        {p.start}
+		        </row>
+		return view.Layout(gtx)
+	}
+	left := time.Until(p.expires).Round(time.Second)
+	kit.RequestFrameAt(gtx, time.Now().Add(time.Second))
+	view := <stack style={{Gap: 8}}>
+		        <row style={{Gap: 10, Align: giode.AlignCenter}}>
+			        <text
+				        text={p.code}
+				        style={{Color: theme.Text, FontSize: theme.Sizes.Heading, FontWeight: giode.FontWeightSemiBold,
+					        FontFamily: theme.CodeFont}}
+			        />
+			        {p.copy}
+		        </row>
+		        <text
+			        text={"Type this code in GoCode on the other device, on the same network as this computer. It works for " +
+				        fmt.Sprintf("%d:%02d", int(left.Minutes()), int(left.Seconds())%60) + " more."}
+			        style={theme.Caption()}
+		        />
+		        <row>
+			        {p.cancel}
+		        </row>
+	        </stack>
+	return view.Layout(gtx)
+}

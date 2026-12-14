@@ -1,0 +1,108 @@
+package settingsview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
+
+	"gocode/internal/catalog"
+	"gocode/internal/providers"
+	"gocode/ui/theme"
+)
+
+// providerList shows each enabled provider with how many of its models
+// the picker shows.
+func (p *modelsPage) providerList() giode.Element {
+	var rows []giode.Element
+	for _, def := range catalog.Providers(p.services.Settings) {
+		if catalog.Enabled(p.services.Settings, def.ID) {
+			rows = append(rows, p.providerRow(def))
+		}
+	}
+	if len(rows) == 0 {
+		rows = append(rows, <text text={"Enable a provider to choose its models."} style={theme.Caption()} />)
+	}
+	return <stack style={{Width: -1, Gap: 2}}>
+		       {...rows}
+	       </stack>
+}
+
+func (p *modelsPage) providerRow(def providers.Definition) giode.Element {
+	row, ok := p.providers[def.ID]
+	if !ok {
+		row = <pressable
+			      content={func(s giode.PressState) giode.Element {
+				      return navRowContent(def.Name, p.visibleCount(def), s)
+			      }}
+			      label={def.Name}
+			      onClick={func(giode.ClickEvent) { p.open(def.ID) }}
+		      />
+		p.providers[def.ID] = row
+	}
+	return row
+}
+
+// modelList shows the open provider's models matching the search.
+func (p *modelsPage) modelList() giode.Element {
+	def, ok := catalog.Find(p.services.Settings, p.providerID)
+	if !ok {
+		p.providerID = ""
+		return p.providerList()
+	}
+	query := p.search.Text()
+	var boxes []giode.Element
+	for _, model := range p.services.Models.Models(def) {
+		if (entry{title: model.ID + " " + model.Name}).matches(query) {
+			boxes = append(boxes, <box style={{Width: 290}}>
+				                      {p.box(def.ID+"/"+model.ID, model.ID)}
+			                      </box>)
+		}
+	}
+	if len(boxes) == 0 {
+		boxes = append(boxes, <text text={"No models match."} style={theme.Caption()} />)
+	}
+	return <stack style={{Width: -1, Gap: 10}}>
+		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       {p.back}
+			       <box style={{FlexGrow: 1}}>
+				       {p.search}
+			       </box>
+			       {p.refresh}
+		       </row>
+		       {groupTitle(def.Name)}
+		       <row style={{Width: -1, Gap: 4}}>
+			       {...boxes}
+		       </row>
+	       </stack>
+}
+
+func (p *modelsPage) box(ref, label string) giode.Element {
+	models := &p.services.Settings.Models
+	return p.boxes.Get(ref, func() *checkbox.Checkbox {
+		return <giode.Input.Checkbox
+			       label={label}
+			       style={{Color: theme.Text, FontSize: theme.Sizes.Small}}
+			       setChecked={!models.IsHidden(ref)}
+			       onChange={func(visible bool) {
+				       models.SetHidden(ref, !visible)
+				       p.services.SettingsChanged()
+			       }}
+		       />
+	})
+}
+
+// navRowContent draws a row that opens a sub-page.
+func navRowContent(name, detail string, s giode.PressState) giode.Element {
+	background := ""
+	if s.Hovered {
+		background = theme.Hover
+	}
+	return <row
+		       style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+			       Padding: giode.SymmetricInset(10, 9), BorderRadius: 8, Background: background}}
+	       >
+		       <theme.Icon props={"plug", 15, theme.Muted} />
+		       <text text={name} style={{Color: theme.Text, FlexGrow: 1}} />
+		       <text text={detail} style={{Color: theme.Muted, FontSize: theme.Sizes.Small}} />
+		       <theme.Icon props={"chevron-right", 14, theme.Muted} />
+	       </row>
+}

@@ -5,28 +5,49 @@ import (
 
 	"github.com/xmhrnx/giode/v2"
 
+	"gocode/ui/core"
 	"gocode/ui/theme"
 )
 
 // Layout draws the skills page.
 func (p *skillsPage) Layout(gtx giode.Context) giode.Dimensions {
 	children := []giode.Element{
-		giode.Row(giode.Styles{Gap: 8}, p.fromFolder, p.fromZip),
-		giode.Row(giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},
-			giode.Box(giode.Styles{FlexGrow: 1}, p.url), p.fromURL),
+		<row style={{Gap: 8}}>
+			{p.fromFolder}
+			{p.fromZip}
+		</row>,
+		<row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			<box style={{FlexGrow: 1}}>
+				{p.url}
+			</box>
+			{p.fromURL}
+		</row>,
 		groupTitle(fmt.Sprintf("Available (%d)", len(p.found))),
 	}
 	for _, skill := range p.found {
 		children = append(children, p.row(skill))
 	}
 	if len(p.found) == 0 {
-		children = append(children, giode.Text("No skills found.", theme.Caption()))
+		children = append(children, <text text={"No skills found."} style={theme.Caption()} />)
 	}
 	for _, problem := range p.problems {
-		children = append(children, giode.Text(problem.Dir+": "+problem.Err.Error(),
-			giode.Styles{Color: theme.Danger, FontSize: theme.Sizes.Small}))
+		children = append(children, <text text={problem.Dir + ": " + problem.Err.Error()} style={{Color: theme.Danger, FontSize: theme.Sizes.Small}} />)
 	}
-	children = append(children, giode.Text("Installed in "+p.services.SkillsDir, theme.Caption()))
+	children = append(children, <text text={"Installed in " + p.services.SkillsDir} style={theme.Caption()} />)
 	view := <stack style={{Width: -1, Gap: 10}}>{...children}</stack>
 	return view.Layout(gtx)
+}
+
+func newSkillsPage(s *core.Services) *skillsPage {
+	p := &skillsPage{services: s, rows: map[string]*skillRow{}}
+	p.url = <input
+		        placeholder={"https://github.com/owner/repo or a .zip URL"}
+		        style={fieldStyle(-1)}
+		        submit={func(string) { p.installURL() }}
+	        />
+	p.fromFolder = <smallButton props={"Install from folder…", false} onClick={p.installFolder} />
+	p.fromZip = <smallButton props={"Install from .zip…", false} onClick={p.installZip} />
+	p.fromURL = <smallButton props={"Install", true} onClick={p.installURL} />
+	p.refresh()
+	return p
 }

@@ -1,0 +1,47 @@
+package settingsview
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/internal/providers"
+	"gocode/ui/theme"
+)
+
+func groupTitle(title string) giode.Element {
+	return <box style={{Padding: giode.Inset{Top: 10, Left: 4}}}>
+		       <text
+			       text={title}
+			       style={{Color: theme.Muted, FontSize: theme.Sizes.Tiny,
+				       FontWeight: giode.FontWeightSemiBold, TextTransform: giode.TextTransformUppercase}}
+		       />
+	       </box>
+}
+
+// keyBadge says whether the provider is ready to use.
+func (p *providersPage) keyBadge(def providers.Definition) giode.Element {
+	label, color := "No key", theme.Muted
+	switch {
+	case p.hasKey[def.ID]:
+		label, color = "Key saved", theme.Success
+	case def.KeyOptional:
+		label = "No key needed"
+	}
+	return <text text={label} style={{Color: color, FontSize: theme.Sizes.Tiny}} />
+}
+
+// testStatus reports the result of the last connection test.
+func (p *providersPage) testStatus(id string) giode.Element {
+	status := p.services.Models.Status(id)
+	text, color := "", theme.Muted
+	switch {
+	case status.Loading:
+		text = "Connecting…"
+	case status.Err != nil:
+		text, color = status.Err.Error(), theme.Danger
+	case p.testing[id]:
+		text, color = fmt.Sprintf("Connected · %d models", len(status.Models)), theme.Success
+	}
+	return <text text={text} style={{Color: color, FontSize: theme.Sizes.Small, MaxLines: 2}} />
+}

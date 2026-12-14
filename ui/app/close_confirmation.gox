@@ -17,3 +17,27 @@ func (c *closeConfirmation) content() giode.Element {
 		       </row>
 	       </stack>
 }
+
+func newCloseConfirmation(app *giode.App) *closeConfirmation {
+	c := &closeConfirmation{}
+	c.cancel = <button
+		           label={"Keep working"}
+		           style={{BorderColor: theme.Border, Color: theme.Text, BorderRadius: 8}}
+		           variant={giode.VariantOutlined}
+		           onClick={func() { c.open = false }}
+	           />
+	c.quit = <button
+		         label={"Quit"}
+		         style={{Background: theme.Danger, Color: "#ffffff", BorderRadius: 8}}
+		         onClick={app.Close}
+	         />
+	c.dialog = <dialog
+		           open={&c.open}
+		           content={c.content}
+		           style={{Background: theme.Panel, BorderRadius: 14,
+			           BorderWidth: 1, BorderColor: theme.Border}}
+	           />
+	return c
+}
+
+func (c *closeConfirmation) Layout(gtx giode.Context) giode.Dimensions { return c.dialog.Layout(gtx) }

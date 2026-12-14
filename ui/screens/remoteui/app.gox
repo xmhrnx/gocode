@@ -1,0 +1,40 @@
+package remoteui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"gocode/ui/theme"
+)
+
+// New builds the app on gapp; host is this computer's own remote access,
+// nil on phones.
+func New(gapp *giode.App, host HostAccess) *App {
+	a := &App{gapp: gapp, host: host, store: store{desktops: loadDesktops()}}
+	a.toasts = <toaster placement={giode.ToastBottomCenter} max={2} inset={giode.Inset{Bottom: 90}} />
+	a.home = newHomeScreen(a)
+	a.pairing = newPairScreen(a)
+	a.chats = newChatsScreen(a)
+	a.chat = newChatScreen(a)
+	a.newChat = newStartScreen(a)
+	a.hostPair = newHostPairScreen(a)
+	a.router = <newrouter>
+		           <route path={"/"}>{a.home}</route>
+		           <route path={"/pair"}>{a.pairing}</route>
+		           <route path={"/desktop"}>{a.chats}</route>
+		           <route path={"/chat"}>{a.chat}</route>
+		           <route path={"/new"}>{a.newChat}</route>
+		           <route path={"/host"}>{a.hostPair}</route>
+	           </newrouter>
+	a.initIdentity()
+	return a
+}
+
+// View is the whole window.
+func (a *App) View() giode.Element {
+	return <stack style={{Width: -1, Height: -1, Background: theme.Canvas}}>
+		       <box style={{Width: -1, FlexGrow: 1}}>
+			       {a.router}
+		       </box>
+		       {a.toasts}
+	       </stack>
+}

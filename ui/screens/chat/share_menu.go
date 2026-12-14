@@ -10,7 +10,6 @@ import (
 	"gocode/internal/remote/host"
 	"gocode/internal/session"
 	"gocode/ui/components"
-	"gocode/ui/theme"
 )
 
 // shareMenu picks who a chat is shared with through remote access: the
@@ -24,13 +23,6 @@ type shareMenu struct {
 	// devices is the paired devices the menu lists, to rebuild it when
 	// they change.
 	devices []host.Device
-}
-
-func newShareMenu(tab *ChatTab) *shareMenu {
-	m := &shareMenu{tab: tab, menu: giode.Menu(theme.MenuStyle())}
-	m.button = components.NewIconButton("share-2", "Remote access", func() {}).SetSize(15)
-	m.trigger = m.menu.Trigger(m.button)
-	return m
 }
 
 // visible reports whether the menu shows: while remote access is on.
@@ -108,23 +100,6 @@ func (m *shareMenu) hint() string {
 		}
 	}
 	return "Remote access: only " + strings.Join(names, ", ")
-}
-
-func (m *shareMenu) Layout(gtx giode.Context) giode.Dimensions {
-	if !m.visible() {
-		return giode.Dimensions{}
-	}
-	if devices := m.tab.services.Phone.Devices().List(); !m.built || !sameDevices(devices, m.devices) {
-		m.rebuild(devices)
-	}
-	s := m.sharing()
-	m.button.SetHint(m.hint()).SetActive(s != nil && !s.Off)
-	if s != nil && s.Off {
-		m.button.SetIcon("share-2").SetQuiet(true)
-	} else {
-		m.button.SetQuiet(false)
-	}
-	return giode.Stack(giode.Styles{}, m.trigger, m.menu).Layout(gtx)
 }
 
 func sameDevices(a, b []host.Device) bool {

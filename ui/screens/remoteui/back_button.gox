@@ -1,0 +1,8 @@
+package remoteui
+
+import "gocode/ui/components"
+
+// backButton goes to the previous screen.
+func backButton(a *App) *components.IconButton {
+	return <components.NewIconButton props={"chevron-left", "Back", func() { a.router.Back() }} setSize={20} />
+}

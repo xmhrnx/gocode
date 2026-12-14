@@ -2,7 +2,9 @@ package remoteui
 
 import (
 	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
 
+	"gocode/internal/remote/wire"
 	"gocode/ui/theme"
 )
 
@@ -19,15 +21,27 @@ func (p *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
 		p.preview.ScrollToX(0)
 	}
 	children := []giode.Element{
-		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter},
-			theme.Icon("shield-alert", 16, theme.Warning),
-			giode.Text("The agent asks to "+lowerFirst(req.Summary), giode.Styles{Color: theme.Text, FontWeight: giode.FontWeightMedium, FlexGrow: 1})),
+		<row style={{Gap: 8, Align: giode.AlignCenter}}>
+			<theme.Icon props={"shield-alert", 16, theme.Warning} />
+			<text
+				text={"The agent asks to " + lowerFirst(req.Summary)}
+				style={{Color: theme.Text, FontWeight: giode.FontWeightMedium, FlexGrow: 1}}
+			/>
+		</row>,
 	}
 	if p.detail != "" {
-		children = append(children, giode.Box(giode.Styles{Width: -1, MaxHeight: 180, Padding: giode.SymmetricInset(10, 8),
-			BorderRadius: 8, Background: theme.CodeBack}, p.preview))
+		children = append(children, <box
+			                            style={{Width: -1, MaxHeight: 180, Padding: giode.SymmetricInset(10, 8),
+				                            BorderRadius: 8, Background: theme.CodeBack}}
+		                            >
+			                            {p.preview}
+		                            </box>)
 	}
-	children = append(children, giode.Row(giode.Styles{Gap: 8}, p.allow, p.always, p.deny))
+	children = append(children, <row style={{Gap: 8}}>
+		                            {p.allow}
+		                            {p.always}
+		                            {p.deny}
+	                            </row>)
 	view := <box style={{Width: -1, Padding: "6 10"}}>
 		        <stack style={{Width: -1, Gap: 10, Padding: "12 14", BorderRadius: 12,
 			        Background: theme.WarningSoft, BorderWidth: 1, BorderColor: theme.Border}}>
@@ -35,4 +49,19 @@ func (p *permissionCard) Layout(gtx giode.Context) giode.Dimensions {
 		        </stack>
 	        </box>
 	return view.Layout(gtx)
+}
+
+func newPermissionCard(a *App) *permissionCard {
+	p := &permissionCard{app: a}
+	p.allow = <primaryButton props={"Allow", func() { p.answer(wire.DecisionAllow) }} />
+	p.always = <outlineButton props={"Always allow", func() { p.answer(wire.DecisionAlways) }} />
+	p.deny = <outlineButton props={"Deny", func() { p.answer(wire.DecisionDeny) }} />
+	p.preview = <scroll
+		            content={func() giode.Element {
+			            return <text text={p.detail} style={{Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont}} />
+		            }}
+		            axis={scroll.Vertical | scroll.Horizontal}
+		            fitContent={true}
+	            />
+	return p
 }

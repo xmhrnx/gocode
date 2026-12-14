@@ -21,7 +21,7 @@ func (r *statusRow) Layout(gtx giode.Context) giode.Dimensions {
 	}
 	kit.RequestFrameAt(gtx, time.Now().Add(time.Second-r.elapsed()%time.Second))
 	view := <row style={{Gap: 10, Align: "center", Padding: "10 0"}}>
-		        {giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary})}
+		        <spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
 		        <text style={{Color: theme.Muted, FontSize: theme.Sizes.Small}}>{label}</text>
 		        <text style={{Color: theme.Faint, FontSize: theme.Sizes.Small}}>{r.progress(run)}</text>
 		        <text style={{Color: theme.Faint, FontSize: theme.Sizes.Tiny}}>Esc to stop</text>
