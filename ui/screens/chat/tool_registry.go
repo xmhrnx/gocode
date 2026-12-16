@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"gocode/internal/browser"
 	"gocode/internal/integrations"
 	"gocode/internal/plugins"
 	"gocode/internal/secrets"
@@ -21,6 +22,9 @@ import (
 // browser and MCP tools are added to each request by LiveTools.
 func (c *ChatTab) toolRegistry() *tools.Registry {
 	all := c.builtinTools()
+	if show := c.services.ShowBrowser; show != nil {
+		all = append(all, browser.ResearchTool{Client: c.services.HTTP, Show: show})
+	}
 	if search, ok := c.webSearchTool(); ok {
 		all = append(all, search)
 	}

@@ -3,6 +3,7 @@
 package core
 
 import (
+	"context"
 	"net/http"
 	"sync"
 	"time"
@@ -37,6 +38,8 @@ type Services struct {
 	// Browser is the bridge to the browser extension; safe from any
 	// goroutine.
 	Browser *browser.Bridge
+	// ShowBrowser opens a page in the desktop browser panel from any goroutine.
+	ShowBrowser func(context.Context, string) error
 	// Apps starts the user's other Giode apps for the agent; safe from
 	// any goroutine.
 	Apps *integrations.Runner

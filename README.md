@@ -1,8 +1,8 @@
 # GoCode
 
 A native coding agent for the desktop. It's written in Go with
-[Giode](https://github.com/xmhrnx/giode) (on Gio), so there's no browser engine,
-webview or JavaScript runtime inside. The UI is drawn straight to the GPU.
+[Giode](https://github.com/xmhrnx/giode) on Gio. The main interface is drawn to
+the GPU. The browser panel loads the system webview when a page is opened.
 
 ## Features
 
@@ -58,7 +58,12 @@ webview or JavaScript runtime inside. The UI is drawn straight to the GPU.
   kill), `web_fetch`, `web_search`, `download_file`, `memory`,
   `session_search`, `lsp` (gopls definition/references/implementation/hover)
   and `todo_write`.
-- **Browser**: the `browser` tool drives your browser through the GoCode
+- **In-app browser**. The agent can search DuckDuckGo and open pages in a panel
+  beside the chat. Open the panel from the globe in the title bar. The toolbar
+  has back, forward, and a button to open the current page in your default
+  browser. Linux needs X11 or XWayland and WebKitGTK 4.1
+  (`libwebkit2gtk-4.1-0` on Debian or Ubuntu). Windows uses the WebView2 Runtime.
+- **Browser extension**: the `browser` tool drives your browser through the GoCode
   extension in `browser-extension/` (Chrome, Edge and other Chromium
   browsers). Click its toolbar button to open a new tab for the agent or share
   the one you're on; the agent can only use tabs you share and tabs it opens.
@@ -128,7 +133,7 @@ sudo apt install libwayland-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-m
 Install the matching Giode CLI and run the app.
 
 ```bash
-go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.22-alpha.1
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.24-alpha.1
 giode run
 ```
 

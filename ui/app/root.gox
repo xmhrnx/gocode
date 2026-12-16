@@ -13,6 +13,7 @@ func (r *Root) newTitleBar() *titlebar.TitleBar {
 	historyButton := <components.NewIconButton props={"history", "Chat history  ("+giode.FormatShortcut("Mod+H")+")", r.history.Open} />
 	remoteButton := <components.NewIconButton props={"monitor", "Control another computer", r.workspace.OpenRemote} />
 	settingsButton := <components.NewIconButton props={"settings", "Settings  ("+giode.FormatShortcut("Mod+,")+")", func() { r.workspace.OpenSettings("") }} />
+	browserButton := <components.NewIconButton props={"globe", "Open browser panel", r.browser.toggle} />
 	bar := <titlebar
 		       window={r.services.App}
 		       title={""}
@@ -25,7 +26,7 @@ func (r *Root) newTitleBar() *titlebar.TitleBar {
 		       leading={<titlebarflex min={0}>
 			                <workspace.NewTabStrip props={r.workspace} />
 		                </titlebarflex>}
-		       trailing={remoteButton, historyButton, settingsButton}
+		       trailing={browserButton, remoteButton, historyButton, settingsButton}
 		       variant={giode.TitleBarSystemVariant()}
 	       />
 	if !CustomFrame {

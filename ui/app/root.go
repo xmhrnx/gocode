@@ -25,6 +25,7 @@ type Root struct {
 	bar       *titlebar.TitleBar
 	history   *history.Dialog
 	closing   *closeConfirmation
+	browser   *browserPanel
 }
 
 // New builds the window for services and opens the first tab.
@@ -38,6 +39,8 @@ func New(services *core.Services) *Root {
 	services.SetOpenFactory(r.workspace)
 	r.history = history.New(services, func(sess *session.Session) { r.workspace.Open(chat.Open(services, sess)) })
 	r.closing = newCloseConfirmation(services.App)
+	r.browser = newBrowserPanel(services)
+	services.ShowBrowser = r.browser.showFromTool
 	r.bar = r.newTitleBar()
 	services.OnSettingsChanged(r.applyAppearance)
 	r.applyAppearance()

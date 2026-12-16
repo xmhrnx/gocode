@@ -5,6 +5,8 @@ version = "1.0.0"
 build = 1
 icon = "assets/icon.png"
 package = "."
+# On Linux the embedded WebView uses X11, including XWayland.
+tags = "nowayland"
 platforms = ["windows", "macos", "linux", "android", "ios"]
 publisher = "Mehran Zahiroddini"
 description = "A native, lightweight coding agent."
@@ -12,7 +14,7 @@ website = "https://xmhrnx.github.io/gocode/"
 
 # GitHub Actions: giode ci -f writes .github/workflows/release.yml from
 # this. After regenerating, redo two edits by hand: pin the CLI
-# (giode/v2/cli/cmd/giode@v2.0.22-alpha.1, not @latest) and use
+# (giode/v2/cli/cmd/giode@v2.0.24-alpha.1, not @latest) and use
 # go-version-file: go.mod instead of go-version: stable.
 [ci]
 trigger = "release"
@@ -102,7 +104,7 @@ identity_name = "MehranZahir.GoCode"
 
 [linux]
 categories = ["Development", "Utility"]
-description = "A coding agent and model chat for the desktop, drawn straight to the GPU with no browser engine inside. It works with over 200 providers, local models and custom endpoints."
+description = "A coding agent and model chat for the desktop, with a native interface and an optional browser panel. It works with over 200 providers, local models and custom endpoints."
 license = "Apache-2.0"
 
 # On a phone GoCode is the remote for a paired desktop (mobile_app.go):

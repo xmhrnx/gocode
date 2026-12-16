@@ -1,0 +1,63 @@
+package app
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+
+	"gocode/ui/components"
+	"gocode/ui/core"
+	"gocode/ui/theme"
+)
+
+func newBrowserPanel(services *core.Services) *browserPanel {
+	p := &browserPanel{services: services}
+	p.address = <input
+		            placeholder="Search or enter a URL"
+		            label="Browser address"
+		            submit={p.submit}
+		            style={{Width: "fill", Height: 32, BorderRadius: 7, Background: theme.Canvas, BorderColor: theme.Border, Color: theme.Text, FontSize: theme.Sizes.Small}}
+	            />
+	p.back = <components.NewIconButton props={"chevron-left", "Go back", func() { p.history(p.engine.Back) }} />
+	p.forward = <components.NewIconButton props={"chevron-right", "Go forward", func() { p.history(p.engine.Forward) }} />
+	p.external = <components.NewIconButton props={"external-link", "Open in default browser", p.openExternal} />
+	p.close = <components.NewIconButton props={"x", "Close browser panel", p.hide} />
+	p.slide = <transition kind={giode.CollapseWidth} duration={giode.TransitionNormal} easing={giode.EaseOut} hidden={}>
+		          <raw fn={p.layoutContent} />
+	          </transition>
+	return p
+}
+
+func (p *browserPanel) layoutContent(gtx giode.Context) giode.Dimensions {
+	width := giode.PxToDp(min(gtx.Dp(620), gtx.Constraints.Max.X*48/100))
+	mounted := p.slide.Visible() && !p.slide.Animating() && p.source != ""
+	p.back.SetDisabled(!mounted)
+	p.forward.SetDisabled(!mounted)
+	p.external.SetDisabled(p.current == "")
+	view := <stack style={{Width: properties.Width(width), Height: "fill", Background: theme.Panel, BorderWidth: 1, BorderColor: theme.Border}}>
+		        <row style={{Width: "fill", Align: "center", Wrap: "nowrap", Gap: 3, Padding: "7 8"}}>
+			        {p.back}
+			        {p.forward}
+			        <box style={{FlexGrow: 1}}>{p.address}</box>
+			        {p.external}
+			        {p.close}
+		        </row>
+		        <visible if={p.waiting && p.source != ""}>
+			        <text style={{Color: theme.Muted, Padding: "4 12", FontSize: theme.Sizes.Small}}>Loading page…</text>
+		        </visible>
+		        <visible if={p.loadError != ""}>
+			        <text style={{Color: theme.Danger, Wrap: "wrap", Padding: "8 12", FontSize: theme.Sizes.Small}}>{p.loadError}</text>
+		        </visible>
+		        <visible if={mounted}>
+			        <webview
+				        key={p.browserKey()}
+				        url={p.source}
+				        controller={&p.engine}
+				        onNavigate={p.navigated}
+				        onLoad={p.loaded}
+				        onError={p.failed}
+				        style={{Width: "fill", FlexGrow: 1}}
+			        />
+		        </visible>
+	        </stack>
+	return view.Layout(gtx)
+}
