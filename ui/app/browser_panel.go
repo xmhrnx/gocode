@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -43,7 +44,59 @@ func (p *browserPanel) showFromTool(ctx context.Context, address string) error {
 	})
 }
 
+// evaluate waits for the visible page to mount and finish navigation, then
+// hands the command to the native browser without blocking the UI goroutine.
+func (p *browserPanel) evaluate(ctx context.Context, script string) (string, error) {
+	type reply struct {
+		text string
+		err  error
+	}
+	result := make(chan reply, 1)
+	tick := time.NewTicker(100 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		var pending bool
+		err := p.services.App.RunOnUI(ctx, func() {
+			if ctx.Err() != nil {
+				return
+			}
+			switch {
+			case !p.slide.Visible() || p.source == "":
+				result <- reply{err: errors.New("open a page in the browser panel first")}
+			case p.loadError != "":
+				result <- reply{err: errors.New(p.loadError)}
+			case p.waiting || p.slide.Animating():
+				pending = true
+			default:
+				err := p.engine.Evaluate(script, func(text string, err error) { result <- reply{text, err} })
+				if err != nil {
+					result <- reply{err: err}
+				}
+			}
+		})
+		if err != nil {
+			return "", err
+		}
+		if !pending {
+			select {
+			case response := <-result:
+				return response.text, response.err
+			case <-ctx.Done():
+				return "", ctx.Err()
+			}
+		}
+		select {
+		case <-tick.C:
+		case <-ctx.Done():
+			return "", errors.New("the browser page did not finish loading before the timeout")
+		}
+	}
+}
+
 func (p *browserPanel) visit(address string) {
+	if p.slide.Visible() && p.source == address && p.current == address && p.loadError == "" {
+		return
+	}
 	if p.source == address && (p.current != address || p.loadError != "") {
 		// Giode preserves the native page when the source is unchanged.
 		// Recreate it to navigate back to that source explicitly.

@@ -3,41 +3,51 @@ package browser
 import (
 	"context"
 	"encoding/json"
-	"io"
-	"net/http"
 	"strings"
 	"testing"
 
 	"gocode/internal/tools"
 )
 
-type searchTransport func(*http.Request) (*http.Response, error)
-
-func (f searchTransport) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
-
-func TestResearchShowsTheSearchItReads(t *testing.T) {
+func TestResearchSearchReadsVisiblePage(t *testing.T) {
 	const query = "giode & webview"
-	const html = `
-		<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fdocs">Giode <b>WebView</b></a>
-		<a class="result__a" href="https://example.org/">Other result</a>
-		<a class="result__a" href="javascript:alert(1)">Invalid destination</a>`
 	var shown string
 	tool := ResearchTool{
 		Show: func(_ context.Context, address string) error {
 			shown = address
 			return nil
 		},
-		Client: &http.Client{Transport: searchTransport(func(req *http.Request) (*http.Response, error) {
-			if req.URL.String() != shown || req.URL.Query().Get("q") != query {
-				t.Fatalf("fetched %q after showing %q", req.URL, shown)
+		Evaluate: func(_ context.Context, script string) (string, error) {
+			if shown != SearchURL(query) || !strings.Contains(script, `"action":"snapshot"`) {
+				t.Fatalf("showed %q before evaluating %q", shown, script)
 			}
-			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(html))}, nil
-		})},
+			return `{"output":"The current DuckDuckGo page"}`, nil
+		},
 	}
 	out := tool.Run(t.Context(), tools.Env{}, json.RawMessage(`{"action":"search","query":"giode & webview"}`))
-	if out.IsError || !strings.Contains(out.Output, "Giode WebView\n   https://example.com/docs") ||
-		!strings.Contains(out.Output, "Other result\n   https://example.org/") || strings.Contains(out.Output, "Invalid destination") {
-		t.Fatalf("unexpected search result: %s", out.Output)
+	if out.IsError || out.Output != "The current DuckDuckGo page" {
+		t.Fatalf("unexpected search result: %+v", out)
+	}
+}
+
+func TestResearchPassesTypeCommandAsData(t *testing.T) {
+	text := "\"); alert(1); //"
+	args, err := json.Marshal(researchArgs{Action: "type", Ref: 7, Text: &text})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tool := ResearchTool{Evaluate: func(_ context.Context, script string) (string, error) {
+		prefix := "(" + pageScript + ")("
+		data, found := strings.CutPrefix(script, prefix)
+		var decoded researchArgs
+		if !found || json.Unmarshal([]byte(strings.TrimSuffix(data, ")")), &decoded) != nil ||
+			decoded.Text == nil || *decoded.Text != text || decoded.Ref != 7 {
+			t.Fatalf("command arguments were not encoded as data: %s", data)
+		}
+		return `{"output":"Typed into [7]."}`, nil
+	}}
+	if out := tool.Run(t.Context(), tools.Env{}, args); out.IsError || out.Output != "Typed into [7]." {
+		t.Fatalf("unexpected type result: %+v", out)
 	}
 }
 

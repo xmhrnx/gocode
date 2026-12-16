@@ -40,6 +40,8 @@ type Services struct {
 	Browser *browser.Bridge
 	// ShowBrowser opens a page in the desktop browser panel from any goroutine.
 	ShowBrowser func(context.Context, string) error
+	// EvaluateBrowser runs an app-owned command on the visible page.
+	EvaluateBrowser func(context.Context, string) (string, error)
 	// Apps starts the user's other Giode apps for the agent; safe from
 	// any goroutine.
 	Apps *integrations.Runner

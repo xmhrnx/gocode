@@ -41,6 +41,7 @@ func New(services *core.Services) *Root {
 	r.closing = newCloseConfirmation(services.App)
 	r.browser = newBrowserPanel(services)
 	services.ShowBrowser = r.browser.showFromTool
+	services.EvaluateBrowser = r.browser.evaluate
 	r.bar = r.newTitleBar()
 	services.OnSettingsChanged(r.applyAppearance)
 	r.applyAppearance()

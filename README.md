@@ -58,8 +58,8 @@ the GPU. The browser panel loads the system webview when a page is opened.
   kill), `web_fetch`, `web_search`, `download_file`, `memory`,
   `session_search`, `lsp` (gopls definition/references/implementation/hover)
   and `todo_write`.
-- **In-app browser**. The agent can search DuckDuckGo and open pages in a panel
-  beside the chat. Open the panel from the globe in the title bar. The toolbar
+- **In-app browser**. The agent can search DuckDuckGo, read the live page,
+  follow links and fill fields in a panel beside the chat. Open the panel from the globe in the title bar. The toolbar
   has back, forward, and a button to open the current page in your default
   browser. Linux needs X11 or XWayland and WebKitGTK 4.1
   (`libwebkit2gtk-4.1-0` on Debian or Ubuntu). Windows uses the WebView2 Runtime.

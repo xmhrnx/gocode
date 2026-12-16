@@ -47,8 +47,8 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/wailsapp/go-webview2 v1.0.23 h1:jmv8qhz1lHibCc79bMM/a/FqOnnzOGEisLav+a0b9P0=
 github.com/wailsapp/go-webview2 v1.0.23/go.mod h1:qJmWAmAmaniuKGZPWwne+uor3AHMB5PFhqiK0Bbj8kc=
-github.com/xmhrnx/giode/v2 v2.0.24-alpha.1 h1:QOPckxhGTfuwR5CZ10dKYhhoDf7WzMpZGZyPiuO439w=
-github.com/xmhrnx/giode/v2 v2.0.24-alpha.1/go.mod h1:xe0QojMlKisYP1m0KRy4d18PwXRa1CYcsFfkD1iUyNo=
+github.com/xmhrnx/giode/v2 v2.0.24-alpha.1.0.20261216193209-3e9def733bfe h1:pDcZGzllETQd651eu4mUdY35tR1mRjUHxq1ntXoCofA=
+github.com/xmhrnx/giode/v2 v2.0.24-alpha.1.0.20261216193209-3e9def733bfe/go.mod h1:xe0QojMlKisYP1m0KRy4d18PwXRa1CYcsFfkD1iUyNo=
 github.com/yuin/goldmark v1.4.13 h1:fVcFKWvrslecOb/tg+Cc05dkeYx540o0FuFt3nUVDoE=
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
 go.uber.org/mock v0.5.2 h1:LbtPTcP8A5k9WPXj54PPPbjcI4Y6lhyOZXn+VS7wNko=

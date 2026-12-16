@@ -23,7 +23,7 @@ import (
 func (c *ChatTab) toolRegistry() *tools.Registry {
 	all := c.builtinTools()
 	if show := c.services.ShowBrowser; show != nil {
-		all = append(all, browser.ResearchTool{Client: c.services.HTTP, Show: show})
+		all = append(all, browser.ResearchTool{Show: show, Evaluate: c.services.EvaluateBrowser})
 	}
 	if search, ok := c.webSearchTool(); ok {
 		all = append(all, search)
