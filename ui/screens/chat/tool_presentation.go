@@ -5,13 +5,14 @@ import (
 	"strings"
 
 	"gocode/internal/agent"
+	"gocode/internal/computer"
 )
 
 // toolIcons maps tool names to their icons; unknown tools get a wrench.
 var toolIcons = map[string]string{
 	"read_file": "file-text", "write_file": "file-plus", "edit_file": "file-pen-line",
 	"list_dir": "list-tree", "glob": "folder-open", "grep": "text-search",
-	"bash": "terminal", "web_fetch": "globe", "web_search": "search", "in_app_browser": "globe", "todo_write": "list-todo",
+	"bash": "terminal", "web_fetch": "globe", "web_search": "search", "in_app_browser": "globe", "computer": "monitor", "todo_write": "list-todo",
 	"download_file": "download", "open_app": "app-window", "task": "bot", "skill": "sparkles", "browser": "app-window",
 }
 
@@ -27,6 +28,9 @@ func toolIcon(name string) string {
 func (c *ChatTab) toolSummary(name string, args json.RawMessage) string {
 	if name == agent.TaskToolName {
 		return agent.TaskSummary(args) // added by the agent loop, not in the registry
+	}
+	if name == computer.ToolName {
+		return computer.Tool{}.Summary(args)
 	}
 	if tool, ok := c.registry.Lookup(name); ok {
 		return tool.Summary(args)

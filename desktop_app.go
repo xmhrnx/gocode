@@ -14,6 +14,7 @@ import (
 	"gocode/assets"
 	"gocode/internal/browser"
 	"gocode/internal/catalog"
+	"gocode/internal/computer"
 	"gocode/internal/integrations"
 	"gocode/internal/mcp"
 	"gocode/internal/plugins"
@@ -59,6 +60,8 @@ func run() error {
 		OnCloseRequest: func() bool { return root.CloseRequest() },
 	})
 	services.App = app
+	services.Computer = computer.New(app)
+	defer services.Computer.Disable()
 	services.Toasts = desktopToasts()
 	services.Models = catalog.NewModelStore(services.Keys, services.HTTP, func() { app.Post(func() {}) })
 	services.MCP.OnChange(func() { app.Post(func() {}) })

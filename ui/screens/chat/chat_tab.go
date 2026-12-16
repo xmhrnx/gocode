@@ -7,6 +7,7 @@ import (
 
 	"gocode/internal/agent"
 	"gocode/internal/catalog"
+	"gocode/internal/computer"
 	"gocode/internal/llm"
 	"gocode/internal/session"
 	"gocode/internal/tools"
@@ -26,6 +27,7 @@ type ChatTab struct {
 	saver    session.Saver
 	perms    *agent.Permissions
 	useTools bool
+	computer *computer.Session
 	// effort is this chat's reasoning effort; it starts at the default
 	// from the settings.
 	effort   string
@@ -76,7 +78,7 @@ func Open(services *core.Services, sess *session.Session) *ChatTab {
 
 func newTab(services *core.Services, sess *session.Session, prompt string) *ChatTab {
 	c := &ChatTab{
-		services: services, session: sess, useTools: true, effort: services.Settings.Agent.ReasoningEffort,
+		services: services, session: sess, computer: services.Computer.Session(), useTools: true, effort: services.Settings.Agent.ReasoningEffort,
 		model:    initialModel(services, sess),
 		perms:    agent.NewPermissions(agent.ModeFullAccess, services.Settings.Agent),
 		registry: toolset.Default(), toggledReasoning: map[string]bool{},

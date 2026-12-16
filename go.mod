@@ -5,6 +5,7 @@ go 1.26.11
 require (
 	gioui.org v0.10.2
 	github.com/flynn/noise v1.1.0
+	github.com/jezek/xgb v1.3.1
 	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
 	github.com/psanford/wormhole-william v1.0.8
 	github.com/quic-go/quic-go v0.66.0

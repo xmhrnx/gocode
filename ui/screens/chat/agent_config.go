@@ -6,6 +6,7 @@ import (
 
 	"gocode/internal/agent"
 	"gocode/internal/browser"
+	"gocode/internal/computer"
 	"gocode/internal/plugins"
 	"gocode/internal/prompts"
 	"gocode/internal/skills"
@@ -74,9 +75,12 @@ func (c *ChatTab) agentConfig() agent.Config {
 		listSkills := c.skillLister()
 		env := run.Env
 		browserSkill := !slices.Contains(c.services.Settings.Skills.Disabled, skills.BrowserVerificationName)
-		permissions := c.perms
+		permissions, desktop, textOnly := c.perms, c.computer, run.TextOnlyToolResults
 		run.LiveTools = func() []tools.Tool {
 			live := slices.Clone(mcpTools())
+			if tool, ok := desktop.Tool(); ok && !textOnly && !slices.Contains(disabled, computer.ToolName) && permissions.Offers(tool) {
+				live = append(live, tool)
+			}
 			inspect := false
 			if browserEnabled && bridge != nil && !slices.Contains(disabled, browser.ToolName) {
 				tool := browser.Tool{Bridge: bridge}

@@ -17,11 +17,13 @@ import (
 // header is the bar above the transcript showing the project folder,
 // which the user can change before the chat starts.
 type header struct {
-	tab     *ChatTab
-	folder  *components.PillButton
-	open    *components.IconButton
-	share   *shareMenu
-	compact *components.IconButton
+	tab        *ChatTab
+	folder     *components.PillButton
+	open       *components.IconButton
+	share      *shareMenu
+	compact    *components.IconButton
+	desktop    *giode.ButtonElement
+	desktopTip giode.Element
 }
 
 // openFolder shows the chat's folder in the file manager.
@@ -69,4 +71,12 @@ func shortPath(path string) string {
 		return "~" + strings.TrimPrefix(path, home)
 	}
 	return filepath.Clean(path)
+}
+
+func (h *header) toggleDesktop() {
+	if h.tab.computer.Enabled() {
+		h.tab.computer.Disable()
+	} else {
+		h.tab.computer.Enable()
+	}
 }

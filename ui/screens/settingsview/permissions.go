@@ -3,6 +3,7 @@ package settingsview
 import (
 	"gocode/internal/agent"
 	"gocode/internal/browser"
+	"gocode/internal/computer"
 	"gocode/internal/settings"
 	"gocode/internal/tools"
 	"gocode/ui/core"
@@ -37,7 +38,7 @@ func permissionEntries(s *core.Services) []entry {
 			keywords: "tools toolchain compilers sdk path find installed program files usr local homebrew go node python", wide: true,
 			control: pathListEditor(s, &a.ToolPaths, tools.DefaultToolPaths())},
 	}
-	for _, spec := range append(toolset.Default().Specs(nil), browser.ResearchTool{}.Spec(), agent.TaskSpec()) {
+	for _, spec := range append(toolset.Default().Specs(nil), browser.ResearchTool{}.Spec(), computer.Tool{}.Spec(), agent.TaskSpec()) {
 		entries = append(entries, entry{
 			title: "Tool: " + spec.Name, description: firstSentence(spec.Description),
 			keywords: "tool enable disable " + spec.Name, control: toolSwitch(s, spec.Name),

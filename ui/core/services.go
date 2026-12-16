@@ -13,6 +13,7 @@ import (
 
 	"gocode/internal/browser"
 	"gocode/internal/catalog"
+	"gocode/internal/computer"
 	"gocode/internal/integrations"
 	"gocode/internal/mcp"
 	"gocode/internal/plugins"
@@ -35,6 +36,8 @@ type Services struct {
 	HTTP     *http.Client
 	// MCP connects to the user's MCP servers; safe from any goroutine.
 	MCP *mcp.Manager
+	// Computer grants local desktop access to one chat at a time.
+	Computer *computer.Controller
 	// Browser is the bridge to the browser extension; safe from any
 	// goroutine.
 	Browser *browser.Bridge

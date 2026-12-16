@@ -85,6 +85,7 @@ func (c *ChatTab) startRun() {
 
 // stop cancels the run in progress.
 func (c *ChatTab) stop() {
+	c.computer.Disable()
 	if c.run != nil {
 		c.run.cancel()
 	}

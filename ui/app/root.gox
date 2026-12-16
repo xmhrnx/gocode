@@ -26,11 +26,21 @@ func (r *Root) newTitleBar() *titlebar.TitleBar {
 		       leading={<titlebarflex min={0}>
 			                <workspace.NewTabStrip props={r.workspace} />
 		                </titlebarflex>}
-		       trailing={browserButton, remoteButton, historyButton, settingsButton}
+		       trailing={r.desktopStopButton(), browserButton, remoteButton, historyButton, settingsButton}
 		       variant={giode.TitleBarSystemVariant()}
 	       />
 	if !CustomFrame {
 		bar.NativeButtons() // the system's own window buttons
 	}
 	return bar
+}
+
+func (r *Root) desktopStopButton() giode.Element {
+	button := <components.NewIconButton props={"shield-alert", "Stop desktop control", r.services.Computer.Disable} setActive={true} />
+	return <raw fn={func(gtx giode.Context) giode.Dimensions {
+		       if !r.services.Computer.Enabled() {
+			       return giode.Dimensions{}
+		       }
+		       return button.Layout(gtx)
+	       }} />
 }

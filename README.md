@@ -63,6 +63,13 @@ the GPU. The browser panel loads the system webview when a page is opened.
   has back, forward, and a button to open the current page in your default
   browser. Linux needs X11 or XWayland and WebKitGTK 4.1
   (`libwebkit2gtk-4.1-0` on Debian or Ubuntu). Windows uses the WebView2 Runtime.
+- **Desktop control**. Click **Desktop off** in a chat header to let the model
+  see the desktop and use the mouse and keyboard. This needs a model with
+  image input. Screenshots are sent to the model and saved in the chat. Control starts off in each chat and only one
+  chat can hold it at a time. Turn it off in the header, use the title-bar
+  stop button, or stop the run to revoke it. macOS requires Screen Recording
+  and Accessibility access. On Linux, control covers X11 and XWayland
+  windows. Typing replaces the Linux clipboard with the text it pastes.
 - **Browser extension**: the `browser` tool drives your browser through the GoCode
   extension in `browser-extension/` (Chrome, Edge and other Chromium
   browsers). Click its toolbar button to open a new tab for the agent or share

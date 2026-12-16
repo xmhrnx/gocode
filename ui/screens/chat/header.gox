@@ -4,15 +4,24 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"gocode/ui/components"
+	"gocode/ui/theme"
 )
 
 // Layout draws the bar above the transcript.
 func (h *header) Layout(gtx giode.Context) giode.Dimensions {
+	if h.desktop != nil {
+		label := "Desktop off"
+		if h.tab.computer.Enabled() {
+			label = "Desktop on"
+		}
+		h.desktop.Label(label)
+	}
 	h.folder.SetLabel(h.tab.folderLabel())
 	view := <row style={{Width: -1, Align: "center", Wrap: "nowrap", Padding: "6 12 2 12"}}>
 		        {h.folder}
 		        {h.openButton()}
 		        <box style={{FlexGrow: 1}} />
+		        <visible if={h.desktop != nil}>{h.desktopTip}</visible>
 		        {contextLabel(h.tab)}
 		        {h.share}
 		        {usageLabel(h.tab)}
@@ -29,6 +38,19 @@ func newHeader(tab *ChatTab) *header {
 		         props={"folder-open", "Open the folder in the file manager", h.openFolder}
 		         setSize={15}
 	         />
+	if tab.computer != nil {
+		h.desktop = <button
+			            label="Desktop off"
+			            icon={<theme.Icon props={"monitor", 14, theme.Muted} />}
+			            variant={giode.VariantGhost}
+			            style={{FontSize: theme.Sizes.Small, Padding: "5 7"}}
+			            onClick={h.toggleDesktop}
+		            />
+		h.desktopTip = <tooltip
+			               trigger={h.desktop}
+			               content="Let this chat send screenshots to the model and use your mouse and keyboard. Click again to stop."
+		               />
+	}
 	h.share = newShareMenu(tab)
 	h.compact = <components.NewIconButton
 		            props={"layers", "Compact the conversation: summarize it so the model has room again", tab.compactNow}
