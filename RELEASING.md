@@ -37,6 +37,15 @@ rest of the release still builds.
 | `MACOS_PROFILE_BASE64` | The Mac App Store provisioning profile (`.provisionprofile`) |
 | `WINDOWS_CERT_BASE64`, `GIODE_WINDOWS_CERT_PASS` | An Authenticode `.pfx` and its password: signs the Windows installer (optional) |
 
+## iOS signing
+
+Set `IOS_CERT_BASE64` and `IOS_CERT_PASS` to the iOS signing certificate
+and its password. Set `IOS_PROFILE_BASE64` to an unexpired iOS provisioning
+profile for `dev.gocode.app` that authorizes that certificate. The release
+workflow checks the profile before signing and reports any mismatch.
+A manual validation run checks the simulator build when device signing is
+unavailable. A signed device package requires the matching profile.
+
 ## Mac App Store
 
 1. Join the Apple Developer Program.

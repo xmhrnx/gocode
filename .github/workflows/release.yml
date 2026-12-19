@@ -222,8 +222,41 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@"$GIODE_CLI_VERSION"
-      - name: Signing certificate and profile
+      - name: Validate iOS provisioning profile
         if: env.IOS_CERT_BASE64 != '' && env.IOS_PROFILE_BASE64 != ''
+        run: |
+          profile="$RUNNER_TEMP/app.mobileprovision"
+          plist="$RUNNER_TEMP/ios-profile.plist"
+          bundle_id=$(awk -F '"' '/^id = "/ {print $2; exit}' giode.toml)
+          echo "$IOS_PROFILE_BASE64" | base64 -d > "$profile"
+          if security cms -D -i "$profile" -o "$plist" &&
+            python3 - "$plist" "$bundle_id" <<'PYPROFILE'
+          import datetime
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as file:
+              profile = plistlib.load(file)
+          bundle_id = sys.argv[2]
+          app_id = profile.get("Entitlements", {}).get("application-identifier", "")
+          prefixes = profile.get("ApplicationIdentifierPrefix", [])
+          expires = profile.get("ExpirationDate")
+          valid_ids = {f"{prefix}.{bundle_id}" for prefix in prefixes}
+          now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+          sys.exit(0 if app_id in valid_ids and expires and expires > now else 1)
+          PYPROFILE
+          then
+            echo "GIODE_IOS_PROFILE=$profile" >> "$GITHUB_ENV"
+          else
+            message="IOS_PROFILE_BASE64 must contain an unexpired iOS provisioning profile for $bundle_id."
+            if [ "$GITHUB_EVENT_NAME" = release ]; then
+              echo "::error::$message"
+              exit 1
+            fi
+            echo "::warning::$message Testing the simulator build instead."
+          fi
+      - name: Import iOS signing certificate
+        if: env.GIODE_IOS_PROFILE != ''
         env:
           IOS_CERT_PASS: ${{ secrets.IOS_CERT_PASS }}
         run: |
@@ -234,8 +267,6 @@ jobs:
           security import cert.p12 -k build.keychain -P "$IOS_CERT_PASS" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
           rm cert.p12
-          echo "$IOS_PROFILE_BASE64" | base64 -d > "$RUNNER_TEMP/app.mobileprovision"
-          echo "GIODE_IOS_PROFILE=$RUNNER_TEMP/app.mobileprovision" >> "$GITHUB_ENV"
       - name: Build
         env:
           GIODE_IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
