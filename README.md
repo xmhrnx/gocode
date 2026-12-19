@@ -140,7 +140,7 @@ sudo apt install libwayland-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-m
 Install the matching Giode CLI and run the app.
 
 ```bash
-go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.24-alpha.1
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.26-alpha.1.0.20261219060544-bd423c8004c8
 giode run
 ```
 
