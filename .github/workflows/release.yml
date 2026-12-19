@@ -1,19 +1,19 @@
-# Written by giode ci from giode.toml; rerun giode ci -f after changing
-# [ci] there rather than editing this file.
-# Builds when a GitHub release is published and adds the files to it.
+# Based on giode ci. Platform jobs and partial publication are maintained here.
 name: release
 
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   # A four-part tag (v1.4.2.7) also sets the build number.
   GIODE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
   GIODE_BUILD: ${{ github.run_number }}
+  GIODE_CLI_VERSION: v2.0.26-alpha.1.0.20261219060544-bd423c8004c8
 
 jobs:
   test:
@@ -29,21 +29,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libvulkan-dev
       - name: Install the giode CLI
-        run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.24-alpha.1
+        run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@"$GIODE_CLI_VERSION"
       - name: Test (giode.toml ci.test)
         run: giode test ./...
 
   linux:
     needs: test
     strategy:
+      fail-fast: false
       matrix:
         include:
           - arch: amd64
             runner: ubuntu-latest
-            primary: true
           - arch: arm64
             runner: ubuntu-24.04-arm
-            primary: false
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
@@ -54,45 +53,92 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libvulkan-dev nsis osslsigncode
-          go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.24-alpha.1
-      - name: Signing keys
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
-        run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore; fi
-          if [ -n "$WINDOWS_CERT_BASE64" ]; then echo "$WINDOWS_CERT_BASE64" | base64 -d > codesign.pfx; fi
+          sudo apt-get install -y gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libvulkan-dev
+          go install github.com/xmhrnx/giode/v2/cli/cmd/giode@"$GIODE_CLI_VERSION"
       - name: Build Linux packages
-        run: giode build deb rpm
-      - name: Build Windows Android
-        if: matrix.primary
-        env:
-          GIODE_KEYSTORE_PASS: ${{ secrets.GIODE_KEYSTORE_PASS }}
-          GIODE_WINDOWS_CERT_PASS: ${{ secrets.GIODE_WINDOWS_CERT_PASS }}
-        run: |
-          # Signed when the repository has the certificate or keystore.
-          win=""; if [ -n "$GIODE_WINDOWS_CERT_PASS" ]; then win="-release"; fi
-          giode build $win -arch amd64 windows-installer msix
-          giode build $win -arch arm64 windows-installer msix
-          apk=""; if [ -n "$GIODE_KEYSTORE_PASS" ]; then apk="-release"; fi
-          giode build $apk android aab
+        run: bash scripts/ci-build.sh deb rpm
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: linux-${{ matrix.arch }}
           if-no-files-found: ignore
           path: |
             dist/linux/*.deb
             dist/linux/*.rpm
-            dist/windows/*.exe
+
+  windows:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nsis osslsigncode
+          go install github.com/xmhrnx/giode/v2/cli/cmd/giode@"$GIODE_CLI_VERSION"
+      - name: Build Windows packages
+        env:
+          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+          GIODE_WINDOWS_CERT_PASS: ${{ secrets.GIODE_WINDOWS_CERT_PASS }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          signing=()
+          if [ -n "$WINDOWS_CERT_BASE64" ]; then
+            echo "$WINDOWS_CERT_BASE64" | base64 -d > codesign.pfx
+            signing=(-release)
+          fi
+          bash scripts/ci-build.sh "${signing[@]}" -arch "$ARCH" windows-installer msix
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-${{ matrix.arch }}
+          if-no-files-found: ignore
+          path: |
+            dist/windows/*-setup.exe
             dist/windows/*.msix
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@"$GIODE_CLI_VERSION"
+      - name: Build Android packages
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GIODE_KEYSTORE_PASS: ${{ secrets.GIODE_KEYSTORE_PASS }}
+        run: |
+          signing=()
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$GIODE_KEYSTORE_PASS" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
+            signing=(-release)
+          fi
+          bash scripts/ci-build.sh "${signing[@]}" android aab
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: android
+          if-no-files-found: ignore
+          path: |
             dist/android/*.apk
             dist/android/*.aab
             dist/android/native-debug-symbols.zip
 
   macos:
     needs: test
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     # A hung signing step fails in an hour rather than GitHub's six.
     timeout-minutes: 60
     env:
@@ -105,7 +151,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.24-alpha.1
+      - run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@"$GIODE_CLI_VERSION"
       - name: Signing certificate
         if: env.MACOS_CERT_BASE64 != ''
         env:
@@ -129,7 +175,7 @@ jobs:
         run: |
           release=""
           if [ -n "$MACOS_CERT_BASE64" ]; then release="-release"; fi
-          giode build $release dmg
+          bash scripts/ci-build.sh $release dmg
       - name: Mac App Store certificates and profile
         if: env.MACOS_STORE_CERT_BASE64 != '' && env.MACOS_INSTALLER_CERT_BASE64 != '' && env.MACOS_PROFILE_BASE64 != ''
         env:
@@ -152,8 +198,9 @@ jobs:
           echo "GIODE_MACOS_STORE_PROFILE=$RUNNER_TEMP/store.provisionprofile" >> "$GITHUB_ENV"
       - name: Build for the Mac App Store
         if: env.GIODE_MACOS_STORE_PROFILE != ''
-        run: giode build mas
+        run: bash scripts/ci-build.sh mas
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: macos
           if-no-files-found: ignore
@@ -163,7 +210,7 @@ jobs:
 
   ios:
     needs: test
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     # A hung signing step fails in an hour rather than GitHub's six.
     timeout-minutes: 60
     env:
@@ -174,7 +221,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.24-alpha.1
+      - run: go install github.com/xmhrnx/giode/v2/cli/cmd/giode@"$GIODE_CLI_VERSION"
       - name: Signing certificate and profile
         if: env.IOS_CERT_BASE64 != '' && env.IOS_PROFILE_BASE64 != ''
         env:
@@ -195,7 +242,7 @@ jobs:
         run: |
           # A device build needs the certificate and profile; without
           # them, check that the app builds for the simulator.
-          if [ -n "$GIODE_IOS_PROFILE" ]; then giode build ios; else giode build ios-sim; fi
+          if [ -n "$GIODE_IOS_PROFILE" ]; then bash scripts/ci-build.sh ios; else bash scripts/ci-build.sh ios-sim; fi
       - uses: actions/upload-artifact@v4
         with:
           name: ios
@@ -203,8 +250,10 @@ jobs:
           path: dist/ios/*.ipa
 
   publish:
-    needs: [linux, macos, ios]
-    if: github.ref_type == 'tag'
+    needs: [test, linux, windows, android, macos, ios]
+    if: ${{ always() && !cancelled() && needs.test.result == 'success' && github.event_name == 'release' }}
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -213,5 +262,6 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: true
           files: artifacts/**/*
           tag_name: ${{ github.ref_name }}

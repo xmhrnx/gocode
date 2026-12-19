@@ -1,6 +1,6 @@
 [app]
 name = "GoCode"
-id = "app.gocode"
+id = "dev.gocode.app"
 version = "1.0.0"
 build = 1
 icon = "assets/icon.png"
@@ -12,10 +12,7 @@ publisher = "Mehran Zahiroddini"
 description = "A native, lightweight coding agent."
 website = "https://xmhrnx.github.io/gocode/"
 
-# GitHub Actions: giode ci -f writes .github/workflows/release.yml from
-# this. After regenerating, redo two edits by hand: pin the CLI
-# (giode/v2/cli/cmd/giode@v2.0.24-alpha.1, not @latest) and use
-# go-version-file: go.mod instead of go-version: stable.
+# The release workflow maintains its own platform jobs and publication rules.
 [ci]
 trigger = "release"
 arch = ["amd64", "arm64"]

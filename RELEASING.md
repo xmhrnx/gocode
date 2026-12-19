@@ -1,12 +1,15 @@
 # Releasing GoCode
 
 Publishing a GitHub release with a tag like `v1.0.0` runs
-`.github/workflows/release.yml`. The tag sets the version. The workflow tests,
-builds every package and attaches them to the release. The workflow is written
-by the Giode CLI from `giode.toml`: after changing `[ci]` or a store section,
-run `giode ci -f` instead of editing it, then redo the two pins by hand (the
-CLI at `giode/v2/cli/cmd/giode@v2.0.24-alpha.1` instead of `@latest`, and
-`go-version-file: go.mod` instead of `go-version: stable`).
+`.github/workflows/release.yml`. The tag sets the version. The workflow tests
+GoCode, builds packages in separate platform jobs, and attaches the packages
+that built successfully. A failed platform job still fails the run. Run the
+workflow manually from a branch to validate packaging and download build
+artifacts before publishing a release.
+
+The workflow started from `giode ci` and now maintains separate jobs and
+publication rules in `.github/workflows/release.yml`. Pin the Giode CLI in
+that workflow when updating it.
 
 | Where | What the release gets | Needs |
 | --- | --- | --- |
