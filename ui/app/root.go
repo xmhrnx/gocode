@@ -3,8 +3,10 @@
 package app
 
 import (
+	"gioui.org/op/clip"
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/titlebar"
+	"github.com/xmhrnx/giode/v2/ui/elements"
 
 	"gocode/internal/catalog"
 	"gocode/internal/session"
@@ -26,6 +28,23 @@ type Root struct {
 	history   *history.Dialog
 	closing   *closeConfirmation
 	browser   *browserPanel
+}
+
+func (r *Root) layoutChatPane(gtx giode.Context, content giode.Element, fullWidth int) giode.Dimensions {
+	// The browser is laid out first and may have just reached the end of
+	// its slide. During the slide, keep the transcript's layout width
+	// steady and clip it at the browser edge, including pointer input.
+	pane := gtx.Constraints
+	if !r.browser.slide.Animating() || pane.Max.X == fullWidth {
+		return content.Layout(gtx)
+	}
+
+	defer clip.Rect{Max: pane.Max}.Push(gtx.Ops).Pop()
+	defer elements.PushVisibleClip(&elements.VisibleClip{Size: pane.Max})()
+	gtx.Constraints.Min.X, gtx.Constraints.Max.X = fullWidth, fullWidth
+	dims := content.Layout(gtx)
+	dims.Size = pane.Constrain(dims.Size)
+	return dims
 }
 
 // New builds the window for services and opens the first tab.

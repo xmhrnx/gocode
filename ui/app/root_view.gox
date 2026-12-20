@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"gocode/ui/screens/chat"
 	"gocode/ui/theme"
 )
 
@@ -13,17 +14,38 @@ func (r *Root) View() giode.Element {
 		r.services.Phone.SetWorking(r.workspace.AnyBusy())
 	}
 	content := giode.Element(<box />)
+	var isChat bool
 	if tab := r.workspace.Active(); tab != nil {
 		content = tab.View()
+		_, isChat = tab.(*chat.ChatTab)
 	}
 	return <stack style={{Width: -1, Height: -1}}>
 		       {r.bar}
-		       <row style={{Width: "fill", FlexGrow: 1, Wrap: "nowrap"}}>
-			       <box style={{Height: "fill", FlexGrow: 1, Background: theme.Canvas}}>{content}</box>
-			       {r.browser.slide}
-		       </row>
+		       {r.workspacePane(content, isChat)}
 		       {r.history}
 		       {r.closing}
 		       {r.services.Toasts}
 	       </stack>
+}
+
+func (r *Root) workspacePane(content giode.Element, isChat bool) giode.Element {
+	if !isChat || !r.browser.slide.Animating() {
+		return r.browserSplit(content)
+	}
+	return <box style={{Width: "fill", FlexGrow: 1}}>
+		       <raw fn={func(gtx giode.Context) giode.Dimensions {
+			       fullWidth := gtx.Constraints.Max.X
+			       pane := <raw fn={func(gtx giode.Context) giode.Dimensions {
+				               return r.layoutChatPane(gtx, content, fullWidth)
+			               }} />
+			       return r.browserSplit(pane).Layout(gtx)
+		       }} />
+	       </box>
+}
+
+func (r *Root) browserSplit(content giode.Element) giode.Element {
+	return <row style={{Width: "fill", FlexGrow: 1, Wrap: "nowrap"}}>
+		       <box style={{Height: "fill", FlexGrow: 1, Background: theme.Canvas}}>{content}</box>
+		       {r.browser.slide}
+	       </row>
 }
