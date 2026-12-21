@@ -56,6 +56,7 @@ func New(services *core.Services) *Root {
 		Remote:   func() core.Tab { return remoteui.NewTab(services.App, hostAccess{services}) },
 	})
 	services.SetOpenFactory(r.workspace)
+	services.InstallUpdate = r.installUpdate
 	r.history = history.New(services, func(sess *session.Session) { r.workspace.Open(chat.Open(services, sess)) })
 	r.closing = newCloseConfirmation(services.App)
 	r.browser = newBrowserPanel(services)

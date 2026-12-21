@@ -157,3 +157,22 @@ func TestMigrateDropsSystemFoldersFromProtectedPaths(t *testing.T) {
 		t.Errorf("protected paths = %s", got)
 	}
 }
+
+func TestAutomaticUpdatesDefaultAndOptOut(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	if err := os.WriteFile(path, []byte(`{"general":{"auto_title":false}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Load(path)
+	if err != nil || !s.General.AutoUpdate {
+		t.Fatalf("older settings should enable updates by default, got %v, %v", s.General, err)
+	}
+	s.General.AutoUpdate = false
+	if err := Save(path, s); err != nil {
+		t.Fatal(err)
+	}
+	s, err = Load(path)
+	if err != nil || s.General.AutoUpdate {
+		t.Fatalf("lost opt-out, got %v, %v", s.General, err)
+	}
+}

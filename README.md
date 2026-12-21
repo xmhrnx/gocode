@@ -164,11 +164,18 @@ dropping files onto the window on Linux.
 
 ## Releases and website
 
-Publishing a GitHub release (tag `vX.Y.Z`) runs `.github/workflows/release.yml`,
-written by `giode ci` from the `[ci]` section of `giode.toml`; rerun `giode ci -f`
-after changing it. It tests, then builds Windows installers and MSIX packages
-(x64 and ARM64), Linux `.deb` and `.rpm` packages (x64 and ARM64) and a universal
-macOS `.dmg`, and attaches them to the release.
+Direct desktop releases check for updates at startup and every six hours.
+GoCode downloads the matching installer in the background and checks its
+SHA-256 digest. Click **Update ready** → **Quit and install** when your tasks
+are done, then finish the update in the system installer. On macOS, drag
+GoCode from the disk image to Applications and replace the old copy.
+
+Use **Settings → About** to check manually or turn automatic updates off.
+Store installations receive updates through their store. If your version
+predates the updater, install a current release once to enable it.
+
+Publishing a GitHub release (tag `vX.Y.Z`) runs `.github/workflows/release.yml`.
+See [Releasing GoCode](RELEASING.md) for packaging and update details.
 
 The [GoCode website](https://gocode.giode.dev/) lives in `website/`. Its download
 button picks the file for the visitor's OS and CPU from the latest release.

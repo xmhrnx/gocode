@@ -38,6 +38,7 @@ type General struct {
 	RestoreTabs      bool   `json:"restore_tabs"`
 	ConfirmCloseBusy bool   `json:"confirm_close_busy"`
 	AutoTitle        bool   `json:"auto_title"`
+	AutoUpdate       bool   `json:"auto_update"`
 }
 
 // Appearance holds the look of the app.

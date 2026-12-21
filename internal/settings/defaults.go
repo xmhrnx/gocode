@@ -6,7 +6,7 @@ import "gocode/internal/tools"
 func Default() Settings {
 	return Settings{
 		Version: currentVersion,
-		General: General{RestoreTabs: true, ConfirmCloseBusy: true, AutoTitle: true},
+		General: General{RestoreTabs: true, ConfirmCloseBusy: true, AutoTitle: true, AutoUpdate: true},
 		Appearance: Appearance{
 			Theme: "system", UIFontSize: 14, CodeFontSize: 13, ChatWidth: 820,
 			MaxFPS: 60,

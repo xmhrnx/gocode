@@ -21,6 +21,22 @@ that workflow when updating it.
 
 There is no Snap Store package: Linux users download from the GitHub release.
 
+## Desktop updates
+
+For direct desktop builds, `scripts/ci-build.sh` embeds the stable release tag
+from `GIODE_VERSION` (for example `v1.4.2` or `v1.4.2.7`). Use a higher tag for
+each update. Replacing the assets of an existing tag won't trigger an update.
+Development, branch, mobile and Mac App Store builds omit the tag. Windows
+installations under WindowsApps leave updates to the store.
+
+GoCode queries the public GitHub Releases API for the latest stable release.
+It selects the matching Windows setup program, universal macOS disk image,
+or Linux DEB or RPM. Keep the file names in sync with
+`internal/updates/release.go`. The updater waits for a matching asset with
+a size and GitHub SHA-256 digest. It checks both before caching the file and
+again before opening it. This integrity check relies on GitHub's metadata.
+Platform signing and notarization are separate steps.
+
 ## Repository secrets
 
 Set these in GitHub under Settings → Secrets and variables → Actions. Each

@@ -23,6 +23,7 @@ import (
 	"gocode/internal/secrets"
 	"gocode/internal/session"
 	"gocode/internal/settings"
+	"gocode/internal/updates"
 	uiapp "gocode/ui/app"
 	"gocode/ui/core"
 	"gocode/ui/phone"
@@ -65,9 +66,15 @@ func run() error {
 	defer services.Computer.Disable()
 	services.Toasts = desktopToasts()
 	services.Models = catalog.NewModelStore(services.Keys, services.HTTP, func() { app.Post(func() {}) })
-	priceCtx, stopPrices := context.WithCancel(context.Background())
-	defer stopPrices()
-	go services.Models.RunPriceUpdates(priceCtx, filepath.Join(dir, "cache", "model-prices-v1.json"))
+	background, stopBackground := context.WithCancel(context.Background())
+	defer stopBackground()
+	go services.Models.RunPriceUpdates(background, filepath.Join(dir, "cache", "model-prices-v1.json"))
+	services.Updates = updates.New(background, services.HTTP, filepath.Join(dir, "cache", "updates"), app.Post)
+	if services.Updates != nil {
+		syncUpdates := func() { services.Updates.SetAutomatic(services.Settings.General.AutoUpdate) }
+		services.OnSettingsChanged(syncUpdates)
+		syncUpdates()
+	}
 	services.MCP.OnChange(func() { app.Post(func() {}) })
 	syncMCP := func() {
 		servers := append(slices.Clone(services.Settings.MCPServers), services.Apps.Servers()...)

@@ -12,15 +12,39 @@ func aboutEntries(s *core.Services) []entry {
 	if version == "" {
 		version = "development build"
 	}
-	return []entry{
-		{title: "GoCode", description: "A native coding agent, built with Go and Giode. No browser engine inside.",
+	entries := []entry{
+		{title: "GoCode", description: "A native coding agent built with Go and Giode.",
 			keywords: "version about", control: <text text={version} style={theme.Caption()} />},
-		{title: "Settings file", description: "Settings are plain JSON. API keys are kept in the system keychain, not here.",
-			keywords: "config path file json location", control: <text
-				                                                     text={s.SettingsPath}
-				                                                     style={{
-					                                                     Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont}}
-				                                                     selectable={"settings-path"}
-			                                                     />},
 	}
+	if s.Updates != nil {
+		entries = append(entries,
+			entry{title: "Automatic updates", description: "Check for new releases on startup and every six hours. Download updates in the background and ask before installing.",
+				keywords: "upgrade download", control: switchControl(s, &s.Settings.General.AutoUpdate)},
+			entry{title: "Software update", keywords: "check install download version", wide: true, control: updateControl(s)},
+		)
+	}
+	return append(entries, entry{title: "Settings file", description: "Settings are plain JSON. API keys are kept in the system keychain, not here.",
+		keywords: "config path file json location", control: <text
+			                                                     text={s.SettingsPath}
+			                                                     style={{Color: theme.Muted, FontSize: theme.Sizes.Small, FontFamily: theme.CodeFont}}
+			                                                     selectable={"settings-path"}
+		                                                     />})
+}
+
+func updateControl(s *core.Services) giode.Element {
+	u := s.Updates
+	check := <smallButton props={"Check for updates", false} onClick={u.Check} />
+	install := <smallButton props={"Quit and install", true} onClick={s.InstallUpdate} />
+	return <raw fn={func(gtx giode.Context) giode.Dimensions {
+		       status := u.Status
+		       if status == "" && u.Version != "" {
+			       status = "GoCode " + u.Version + " is ready. Finish installation in the system installer."
+		       }
+		       view := <row style={{Width: "fill", Gap: 10, Align: "center"}}>
+			               <visible if={u.Version != "" && !u.Busy}>{install}</visible>
+			               <visible if={u.Version == "" && !u.Busy}>{check}</visible>
+			               <text style={theme.Caption()}>{status}</text>
+		               </row>
+		       return view.Layout(gtx)
+	       }} />
 }
