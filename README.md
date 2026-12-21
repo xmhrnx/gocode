@@ -88,8 +88,9 @@ the GPU. The browser panel loads the system webview when a page is opened.
   for new chats; switch to **Ask before changes** for a review on every action.
   [Tool permissions and limits](docs/tool-permissions.md)
 - **Chat cost**: the upper-right header tracks model API spend for the chat.
-  It uses provider-reported charges when available, then published text-token
-  prices for estimates. A `+` marks a partial total. This is not an invoice.
+  It uses provider-reported charges when available and estimates other calls
+  from published text-token prices. GoCode checks models.dev every five
+  minutes and caches prices for offline use. A `+` marks a partial total.
 - **Providers**: 218 built-in, plus any custom endpoint. Settings → Providers
   groups them into labs, hosts, local servers and custom ones, and searches
   them all. Besides the ones below, 184 come from the models.dev directory

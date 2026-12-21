@@ -39,16 +39,22 @@ func (s *Spend) Add(call Spend) {
 // Meter wraps any provider client and records the latest cumulative usage
 // once per request, including titles, compaction and child agent requests.
 func Meter(client Client, rates *TokenRates, record func(Spend)) Client {
+	return MeterWithRates(client, func() *TokenRates { return rates }, record)
+}
+
+// MeterWithRates snapshots rates per call so a long tool loop sees new prices.
+func MeterWithRates(client Client, rates func() *TokenRates, record func(Spend)) Client {
 	return meteredClient{Client: client, rates: rates, record: record}
 }
 
 type meteredClient struct {
 	Client
-	rates  *TokenRates
+	rates  func() *TokenRates
 	record func(Spend)
 }
 
 func (c meteredClient) Stream(ctx context.Context, req Request, emit func(Event)) error {
+	rates := c.rates()
 	var usage Usage
 	var received bool
 	err := c.Client.Stream(ctx, req, func(ev Event) {
@@ -63,7 +69,11 @@ func (c meteredClient) Stream(ctx context.Context, req Request, emit func(Event)
 		emit(ev)
 	})
 	if received || err == nil {
-		c.record(priceCall(usage, c.rates))
+		// The first catalog download may have completed during this stream.
+		if rates == nil && usage.CostUSD == nil {
+			rates = c.rates()
+		}
+		c.record(priceCall(usage, rates))
 	}
 	return err
 }

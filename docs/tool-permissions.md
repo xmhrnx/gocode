@@ -40,7 +40,7 @@ can check status, diffs and recent commits without asking to run a shell.
 
 The chat corner prefers the charge reported by the provider, including an
 explicit zero. When GoCode receives token usage but no charge, it can estimate
-with the endpoint's listing or bundled models.dev text-token prices for the
+with the endpoint's listing or models.dev text-token prices for the
 exact provider and model. Custom entries use the catalog when their API URL
 and protocol identify a provider. Estimates include available cache rates
 and context tiers. For cache writes with multiple TTL prices and a single
@@ -49,5 +49,11 @@ account for additional modalities, tools, subscriptions, and time-dependent
 rates. Missing usage or pricing appears as unavailable. The label tracks model
 requests in the chat, including chat titles, sub-agents, and compaction.
 
-The snapshot can be refreshed with `python3 scripts/update-model-prices.py /path/to/models.dev`.
+The desktop app checks the public [models.dev catalog](https://models.dev/api.json)
+in the background every five minutes. It reuses cached prices across restarts
+and falls back to bundled rates for missing entries. Each request uses the
+rates available when it starts, with a second lookup at completion if pricing
+was missing. Refreshes leave recorded chat totals intact.
+
+Maintainers can refresh the bundled fallback with `python3 scripts/update-model-prices.py /path/to/models.dev`.
 [OpenCode cost calculation](https://github.com/anomalyco/opencode/blob/d7bf439309c52ae005b3a88e211ed4da4aea0773/packages/core/src/session/usage.ts) · [models.dev source snapshot](https://github.com/anomalyco/models.dev/tree/b1ab34cc41fa51f8232c772bdc8f94cee89c24a4)

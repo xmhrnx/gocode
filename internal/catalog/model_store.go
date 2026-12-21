@@ -32,6 +32,7 @@ type ModelStore struct {
 	keys       secrets.Store
 	httpClient *http.Client
 	onChange   func()
+	prices     providers.PriceStore
 
 	mu         sync.Mutex
 	byProvider map[string]ModelStatus
@@ -89,7 +90,12 @@ func (s *ModelStore) Rates(def providers.Definition, model string) *llm.TokenRat
 			}
 		}
 	}
-	return providers.Pricing(def, model)
+	return s.prices.Rates(def, model)
+}
+
+// RunPriceUpdates refreshes public prices independently of provider discovery.
+func (s *ModelStore) RunPriceUpdates(ctx context.Context, cachePath string) {
+	s.prices.Run(ctx, s.httpClient, cachePath)
 }
 
 // Refresh fetches the provider's model list in the background.

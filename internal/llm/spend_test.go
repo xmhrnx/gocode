@@ -32,6 +32,26 @@ func TestMeterLatestUsageAndTier(t *testing.T) {
 	}
 }
 
+func TestMeterPicksUpPricesDuringToolLoop(t *testing.T) {
+	var rates *TokenRates
+	var total Spend
+	client := MeterWithRates(billingClient{usage: []Usage{{InputTokens: 1_000_000}}},
+		func() *TokenRates { return rates }, total.Add)
+	for _, price := range []float64{1, 2, 3} {
+		err := client.Stream(t.Context(), Request{}, func(Event) {
+			rates = &TokenRates{Input: price}
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The first call gains its missing rate mid-stream. Later calls keep
+	// the rate known at the beginning of each request.
+	if total != (Spend{Estimated: 3, USD: 1 + 1 + 2}) {
+		t.Fatalf("unexpected spend after refresh: %+v", total)
+	}
+}
+
 func TestMeterPrefersReportedZeroAndDistinguishesAbsentPricing(t *testing.T) {
 	var total Spend
 	rate := &TokenRates{Input: 100, Output: 99}

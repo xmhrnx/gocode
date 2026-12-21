@@ -7,14 +7,15 @@ import (
 	"gocode/internal/providers"
 )
 
-// costMeter snapshots the requested model's rates so changing the selection
-// cannot reprice calls already in flight. Only the UI goroutine mutates spend.
+// Keep the requested model fixed even when the user switches the selection.
+// Only the UI goroutine mutates spend.
 func (c *ChatTab) costMeter(def providers.Definition, model string, saveImmediately bool) func(llm.Client) llm.Client {
-	rates := c.services.Models.Rates(def, model)
+	models := c.services.Models
+	rates := func() *llm.TokenRates { return models.Rates(def, model) }
 	app := c.services.App
 	priorUnpriced := c.session.Spend == (llm.Spend{}) && c.session.Usage != (llm.Usage{})
 	return func(client llm.Client) llm.Client {
-		return llm.Meter(client, rates, func(call llm.Spend) {
+		return llm.MeterWithRates(client, rates, func(call llm.Spend) {
 			app.Post(func() {
 				if priorUnpriced && c.session.Spend == (llm.Spend{}) {
 					c.session.Spend.Unknown++

@@ -31,7 +31,10 @@ var providerPrices sync.Map // GoCode provider ID -> map[string]llm.TokenRates
 // Pricing returns a catalog estimate for an exact provider/model pair. Custom
 // entries can use public prices when their API endpoint identifies the provider.
 func Pricing(def Definition, model string) *llm.TokenRates {
-	provider := pricingProvider(def)
+	return bundledPrice(pricingProvider(def, nil), model)
+}
+
+func bundledPrice(provider, model string) *llm.TokenRates {
 	if provider == "" {
 		return nil
 	}
@@ -53,7 +56,7 @@ func Pricing(def Definition, model string) *llm.TokenRates {
 	return nil
 }
 
-func pricingProvider(def Definition) string {
+func pricingProvider(def Definition, endpoints map[Style]map[string]string) string {
 	endpoint := strings.TrimRight(def.BaseURL, "/")
 	switch def.Category {
 	case CategoryCloud, CategoryRouter:
@@ -61,6 +64,9 @@ func pricingProvider(def Definition) string {
 			return def.ID
 		}
 	case CategoryCustom:
+		if provider, known := endpoints[def.Style][endpoint]; known {
+			return provider
+		}
 		if provider, known := loadPrices().Endpoints[def.Style][endpoint]; known {
 			return provider
 		}

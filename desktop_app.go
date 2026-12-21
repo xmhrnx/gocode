@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"image"
 	"path/filepath"
 	"slices"
@@ -64,6 +65,9 @@ func run() error {
 	defer services.Computer.Disable()
 	services.Toasts = desktopToasts()
 	services.Models = catalog.NewModelStore(services.Keys, services.HTTP, func() { app.Post(func() {}) })
+	priceCtx, stopPrices := context.WithCancel(context.Background())
+	defer stopPrices()
+	go services.Models.RunPriceUpdates(priceCtx, filepath.Join(dir, "cache", "model-prices-v1.json"))
 	services.MCP.OnChange(func() { app.Post(func() {}) })
 	syncMCP := func() {
 		servers := append(slices.Clone(services.Settings.MCPServers), services.Apps.Servers()...)
