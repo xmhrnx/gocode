@@ -1,3 +1,4 @@
+// Modified to restrict release links to the project.
 "use strict";
 
 const REPO = "xmhrnx/gocode";
@@ -229,7 +230,7 @@ async function setupDownload() {
     return;
   }
 
-  const assets = release.assets || [];
+  const assets = (release.assets || []).filter(a=>a.browser_download_url.startsWith('https://github.com/xmhrnx/gocode/releases/download/'));
   const best = pickAsset(assets, target);
   if (best) {
     buttons.forEach((b) => { b.href = best.browser_download_url; });
