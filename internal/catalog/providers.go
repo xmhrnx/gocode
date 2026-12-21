@@ -63,7 +63,7 @@ func customDefinition(ps settings.ProviderSettings) providers.Definition {
 		style = providers.StyleOpenAI
 	}
 	return providers.Definition{
-		ID: ps.ID, Name: ps.Name, Style: style, BaseURL: ps.BaseURL, Category: "custom",
+		ID: ps.ID, Name: ps.Name, Style: style, BaseURL: ps.BaseURL, Category: providers.CategoryCustom,
 		KeyOptional: true, Headers: ps.Headers, MaxTokensField: "max_tokens",
 		SuggestedModels: ps.ExtraModels,
 	}

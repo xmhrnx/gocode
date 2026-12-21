@@ -52,4 +52,5 @@ const (
 	CategoryCloud  = "cloud"  // model labs' own APIs
 	CategoryRouter = "router" // routers and inference hosts
 	CategoryLocal  = "local"  // servers running on this machine
+	CategoryCustom = "custom" // providers configured by the user
 )

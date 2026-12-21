@@ -40,12 +40,14 @@ can check status, diffs and recent commits without asking to run a shell.
 
 The chat corner prefers the charge reported by the provider, including an
 explicit zero. When GoCode receives token usage but no charge, it can estimate
-with the endpoint's listing or the bundled text-token prices for the exact
-built-in provider and model. Cache categories and context tiers are included
-when available. An estimate does not include all modality, tool, subscription
-or time-dependent pricing. Missing usage or pricing stays unknown rather than
-becoming a zero. The label counts model requests, including chat titles,
-sub-agents and compaction. It doesn't count bills from unrelated external tools.
+with the endpoint's listing or bundled models.dev text-token prices for the
+exact provider and model. Custom entries use the catalog when their API URL
+and protocol identify a provider. Estimates include available cache rates
+and context tiers. For cache writes with multiple TTL prices and a single
+usage count, GoCode uses the first published rate. Provider-reported charges can
+account for additional modalities, tools, subscriptions, and time-dependent
+rates. Missing usage or pricing appears as unavailable. The label tracks model
+requests in the chat, including chat titles, sub-agents, and compaction.
 
 The snapshot can be refreshed with `python3 scripts/update-model-prices.py /path/to/models.dev`.
-[OpenCode cost calculation](https://github.com/anomalyco/opencode/blob/7cfe71d1c33f861f7819e6d691dc93f15b213f9d/packages/core/src/session/usage.ts) · [models.dev source snapshot](https://github.com/anomalyco/models.dev/tree/839f916138b013b1b1d91050ede9190e11331275)
+[OpenCode cost calculation](https://github.com/anomalyco/opencode/blob/d7bf439309c52ae005b3a88e211ed4da4aea0773/packages/core/src/session/usage.ts) · [models.dev source snapshot](https://github.com/anomalyco/models.dev/tree/b1ab34cc41fa51f8232c772bdc8f94cee89c24a4)
