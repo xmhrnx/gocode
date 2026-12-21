@@ -169,9 +169,8 @@ after changing it. It tests, then builds Windows installers and MSIX packages
 (x64 and ARM64), Linux `.deb` and `.rpm` packages (x64 and ARM64) and a universal
 macOS `.dmg`, and attaches them to the release.
 
-The website in `website/` is published to GitHub Pages by the `website` workflow,
-run by hand from the Actions tab. Its download button picks the file for the
-visitor's OS and CPU from the latest release.
+The [GoCode website](https://gocode.giode.dev/) lives in `website/`. Its download
+button picks the file for the visitor's OS and CPU from the latest release.
 
 ## Layout
 
