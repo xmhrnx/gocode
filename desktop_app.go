@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"gocode/internal/selfupdate"
 	"image"
 	"path/filepath"
 	"slices"
@@ -70,11 +71,10 @@ func run() error {
 	defer stopBackground()
 	go services.Models.RunPriceUpdates(background, filepath.Join(dir, "cache", "model-prices-v1.json"))
 	services.Updates = updates.New(background, services.HTTP, filepath.Join(dir, "cache", "updates"), app.Post)
-	if services.Updates != nil {
-		syncUpdates := func() { services.Updates.SetAutomatic(services.Settings.General.AutoUpdate) }
-		services.OnSettingsChanged(syncUpdates)
-		syncUpdates()
-	}
+	syncUpdates := func() { selfupdate.SetEnabled(services.Settings.General.AutoUpdate) }
+	services.OnSettingsChanged(syncUpdates)
+	syncUpdates()
+	defer selfupdate.SetEnabled(false)
 	services.MCP.OnChange(func() { app.Post(func() {}) })
 	syncMCP := func() {
 		servers := append(slices.Clone(services.Settings.MCPServers), services.Apps.Servers()...)

@@ -6,6 +6,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/securestore"
 	_ "github.com/xmhrnx/giode/v2/ui/formula" // typesets the math in replies
+	"gocode/internal/selfupdate"
 
 	"gocode/assets"
 	"gocode/ui/screens/remoteui"
@@ -23,5 +24,6 @@ func run() error {
 	theme.Apply(theme.SystemID)
 	theme.SetBaseSize(15, 13)
 	app := giode.New(giode.Config{Title: "GoCode", Background: "theme.background", Icon: assets.AppIcon})
+	defer selfupdate.Config().Start().Stop()
 	return app.Run(remoteui.New(app, nil).View)
 }

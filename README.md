@@ -164,11 +164,10 @@ dropping files onto the window on Linux.
 
 ## Releases and website
 
-Direct desktop releases check for updates at startup and every six hours.
-GoCode downloads the matching installer in the background and checks its
-SHA-256 digest. Click **Update ready** → **Quit and install** when your tasks
-are done, then finish the update in the system installer. On macOS, drag
-GoCode from the disk image to Applications and replace the old copy.
+GoCode checks for stable releases at startup and every six hours. Direct
+builds download the matching package, verify its size and SHA-256 digest,
+and install it automatically. Desktop changes take effect on the next launch.
+Linux and Android may ask for approval. Store copies only check for updates.
 
 Use **Settings → About** to check manually or turn automatic updates off.
 Store installations receive updates through their store. If your version

@@ -3,8 +3,8 @@ set -uo pipefail
 
 log=$(mktemp) || exit
 trap 'rm -f "$log"' EXIT
-# Only direct desktop release packages should poll GitHub. Keep the full
-# release tag, including an optional fourth version component.
+# Enable the manual installer controls for direct desktop releases.
+# The workflow embeds the automatic check tag separately for all targets.
 if [[ ${GIODE_VERSION:-} =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
     case " $* " in
         *" windows-installer "*|*" dmg "*|*" deb "*|*" rpm "*)

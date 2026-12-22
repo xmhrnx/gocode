@@ -18,7 +18,7 @@ func aboutEntries(s *core.Services) []entry {
 	}
 	if s.Updates != nil {
 		entries = append(entries,
-			entry{title: "Automatic updates", description: "Check for new releases on startup and every six hours. Download updates in the background and ask before installing.",
+			entry{title: "Automatic updates", description: "Check for new releases on startup and every six hours. Download and install automatically for the next launch.",
 				keywords: "upgrade download", control: switchControl(s, &s.Settings.General.AutoUpdate)},
 			entry{title: "Software update", keywords: "check install download version", wide: true, control: updateControl(s)},
 		)

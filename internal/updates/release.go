@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/xmhrnx/giode/autoupdate"
 	"io"
 	"net/http"
 	"os"
@@ -58,6 +59,9 @@ func version(tag string) (v [4]int, ok bool) {
 }
 
 func packageType() string {
+	if autoupdate.Managed() {
+		return ""
+	}
 	switch runtime.GOOS {
 	case "windows":
 		exe, err := os.Executable()

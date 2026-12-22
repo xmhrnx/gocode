@@ -47,6 +47,11 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Embed release tag for automatic updates
+        shell: bash
+        env:
+          UPDATE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: printf '%s\n' "$UPDATE_TAG" > internal/selfupdate/release.txt
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -76,6 +81,11 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Embed release tag for automatic updates
+        shell: bash
+        env:
+          UPDATE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: printf '%s\n' "$UPDATE_TAG" > internal/selfupdate/release.txt
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -102,7 +112,7 @@ jobs:
           name: windows-${{ matrix.arch }}
           if-no-files-found: ignore
           path: |
-            dist/windows/*-setup.exe
+            dist/windows/*.exe
             dist/windows/*.msix
 
   android:
@@ -111,6 +121,11 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Embed release tag for automatic updates
+        shell: bash
+        env:
+          UPDATE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: printf '%s\n' "$UPDATE_TAG" > internal/selfupdate/release.txt
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -125,7 +140,8 @@ jobs:
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
             signing=(-release)
           fi
-          bash scripts/ci-build.sh "${signing[@]}" android aab
+          go run github.com/xmhrnx/giode/autoupdate/cmd/directapk bash scripts/ci-build.sh "${signing[@]}" android
+          bash scripts/ci-build.sh "${signing[@]}" aab
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -148,6 +164,11 @@ jobs:
       MACOS_PROFILE_BASE64: ${{ secrets.MACOS_PROFILE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
+      - name: Embed release tag for automatic updates
+        shell: bash
+        env:
+          UPDATE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: printf '%s\n' "$UPDATE_TAG" > internal/selfupdate/release.txt
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -218,6 +239,11 @@ jobs:
       IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
+      - name: Embed release tag for automatic updates
+        shell: bash
+        env:
+          UPDATE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: printf '%s\n' "$UPDATE_TAG" > internal/selfupdate/release.txt
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
