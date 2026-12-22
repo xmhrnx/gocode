@@ -27,8 +27,8 @@ The release workflow embeds the full tag in `internal/selfupdate/release.txt`.
 Use a higher version for each release, including optional fourth components.
 The automatic updater uses GitHub asset sizes and SHA-256 digests. Keep the
 Windows program alongside the custom installer, the universal macOS DMG,
-Linux DEB and RPM packages, and the standalone APK. The existing manual
-desktop check still uses the installer. Signing and notarization remain
+Linux DEB and RPM packages, and the standalone APK. Manual and automatic checks
+share the same updater. Signing and notarization remain
 separate steps. Store builds check metadata only. Development builds skip
 automatic updates.
 

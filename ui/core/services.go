@@ -21,7 +21,6 @@ import (
 	"gocode/internal/secrets"
 	"gocode/internal/session"
 	"gocode/internal/settings"
-	"gocode/internal/updates"
 )
 
 // Services is shared by every screen. Its fields are read and changed on
@@ -31,12 +30,10 @@ type Services struct {
 	Settings     *settings.Settings
 	SettingsPath string
 	// Keys, Sessions, Models and HTTP are safe from any goroutine.
-	Keys          secrets.Store
-	Sessions      session.Store
-	Models        *catalog.ModelStore
-	HTTP          *http.Client
-	Updates       *updates.Manager
-	InstallUpdate func()
+	Keys     secrets.Store
+	Sessions session.Store
+	Models   *catalog.ModelStore
+	HTTP     *http.Client
 	// MCP connects to the user's MCP servers; safe from any goroutine.
 	MCP *mcp.Manager
 	// Computer grants local desktop access to one chat at a time.

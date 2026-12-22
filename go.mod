@@ -9,7 +9,7 @@ require (
 	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
 	github.com/psanford/wormhole-william v1.0.8
 	github.com/quic-go/quic-go v0.66.0
-	github.com/xmhrnx/giode/autoupdate v0.0.0-20261222103513-89cf79e36fe4
+	github.com/xmhrnx/giode/autoupdate v0.0.0-20261222191039-7c8752d5f83e
 	github.com/xmhrnx/giode/v2 v2.0.24-alpha.1.0.20261216193209-3e9def733bfe
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.63.0

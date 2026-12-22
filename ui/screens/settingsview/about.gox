@@ -1,7 +1,9 @@
 package settingsview
 
 import (
+	"context"
 	"github.com/xmhrnx/giode/v2"
+	"gocode/internal/selfupdate"
 
 	"gocode/ui/core"
 	"gocode/ui/theme"
@@ -16,13 +18,11 @@ func aboutEntries(s *core.Services) []entry {
 		{title: "GoCode", description: "A native coding agent built with Go and Giode.",
 			keywords: "version about", control: <text text={version} style={theme.Caption()} />},
 	}
-	if s.Updates != nil {
-		entries = append(entries,
-			entry{title: "Automatic updates", description: "Check for new releases on startup and every six hours. Download and install automatically for the next launch.",
-				keywords: "upgrade download", control: switchControl(s, &s.Settings.General.AutoUpdate)},
-			entry{title: "Software update", keywords: "check install download version", wide: true, control: updateControl(s)},
-		)
-	}
+	entries = append(entries,
+		entry{title: "Automatic updates", description: "Check for new releases on startup and every six hours. Direct installs update automatically. Store installs only check for new releases.",
+			keywords: "upgrade download", control: switchControl(s, &s.Settings.General.AutoUpdate)},
+		entry{title: "Software update", keywords: "check install download version", wide: true, control: updateControl(s)},
+	)
 	return append(entries, entry{title: "Settings file", description: "Settings are plain JSON. API keys are kept in the system keychain, not here.",
 		keywords: "config path file json location", control: <text
 			                                                     text={s.SettingsPath}
@@ -32,17 +32,22 @@ func aboutEntries(s *core.Services) []entry {
 }
 
 func updateControl(s *core.Services) giode.Element {
-	u := s.Updates
-	check := <smallButton props={"Check for updates", false} onClick={u.Check} />
-	install := <smallButton props={"Quit and install", true} onClick={s.InstallUpdate} />
+	var busy bool
+	var status string
+	check := <smallButton props={"Check for updates", false} onClick={func() {
+		         if busy {
+			         return
+		         }
+		         busy = true
+		         status = "Checking for updates…"
+		         go func() {
+			         message, _ := selfupdate.Updates.Check(context.Background())
+			         s.App.Post(func() { busy = false; status = message })
+		         }()
+	         }} />
 	return <raw fn={func(gtx giode.Context) giode.Dimensions {
-		       status := u.Status
-		       if status == "" && u.Version != "" {
-			       status = "GoCode " + u.Version + " is ready. Finish installation in the system installer."
-		       }
 		       view := <row style={{Width: "fill", Gap: 10, Align: "center"}}>
-			               <visible if={u.Version != "" && !u.Busy}>{install}</visible>
-			               <visible if={u.Version == "" && !u.Busy}>{check}</visible>
+			               <visible if={!busy}>{check}</visible>
 			               <text style={theme.Caption()}>{status}</text>
 		               </row>
 		       return view.Layout(gtx)

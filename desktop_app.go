@@ -24,7 +24,6 @@ import (
 	"gocode/internal/secrets"
 	"gocode/internal/session"
 	"gocode/internal/settings"
-	"gocode/internal/updates"
 	uiapp "gocode/ui/app"
 	"gocode/ui/core"
 	"gocode/ui/phone"
@@ -70,11 +69,10 @@ func run() error {
 	background, stopBackground := context.WithCancel(context.Background())
 	defer stopBackground()
 	go services.Models.RunPriceUpdates(background, filepath.Join(dir, "cache", "model-prices-v1.json"))
-	services.Updates = updates.New(background, services.HTTP, filepath.Join(dir, "cache", "updates"), app.Post)
-	syncUpdates := func() { selfupdate.SetEnabled(services.Settings.General.AutoUpdate) }
+	syncUpdates := func() { selfupdate.Updates.SetEnabled(services.Settings.General.AutoUpdate) }
 	services.OnSettingsChanged(syncUpdates)
 	syncUpdates()
-	defer selfupdate.SetEnabled(false)
+	defer selfupdate.Updates.SetEnabled(false)
 	services.MCP.OnChange(func() { app.Post(func() {}) })
 	syncMCP := func() {
 		servers := append(slices.Clone(services.Settings.MCPServers), services.Apps.Servers()...)
