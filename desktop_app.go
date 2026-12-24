@@ -4,7 +4,6 @@ package main
 
 import (
 	"context"
-	"gocode/internal/selfupdate"
 	"image"
 	"path/filepath"
 	"slices"
@@ -22,6 +21,7 @@ import (
 	"gocode/internal/plugins"
 	"gocode/internal/remote/host"
 	"gocode/internal/secrets"
+	"gocode/internal/selfupdate"
 	"gocode/internal/session"
 	"gocode/internal/settings"
 	uiapp "gocode/ui/app"
@@ -72,7 +72,7 @@ func run() error {
 	syncUpdates := func() { selfupdate.Updates.SetEnabled(services.Settings.General.AutoUpdate) }
 	services.OnSettingsChanged(syncUpdates)
 	syncUpdates()
-	defer selfupdate.Updates.SetEnabled(false)
+	defer selfupdate.Updates.Stop()
 	services.MCP.OnChange(func() { app.Post(func() {}) })
 	syncMCP := func() {
 		servers := append(slices.Clone(services.Settings.MCPServers), services.Apps.Servers()...)
@@ -102,7 +102,7 @@ func run() error {
 	if settingsErr != nil {
 		services.Error(settingsErr.Error() + " Using defaults.")
 	}
-	err = app.Run(root.View)
+	err = app.Run(selfupdate.Updates.Wrap(app, root.View))
 	session.Wait() // the last changes to open chats
 	services.FlushSettings()
 	if err != nil {

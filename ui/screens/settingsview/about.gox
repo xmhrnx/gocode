@@ -1,10 +1,10 @@
 package settingsview
 
 import (
-	"context"
+	"github.com/xmhrnx/giode/autoupdate"
 	"github.com/xmhrnx/giode/v2"
-	"gocode/internal/selfupdate"
 
+	"gocode/internal/selfupdate"
 	"gocode/ui/core"
 	"gocode/ui/theme"
 )
@@ -19,9 +19,9 @@ func aboutEntries(s *core.Services) []entry {
 			keywords: "version about", control: <text text={version} style={theme.Caption()} />},
 	}
 	entries = append(entries,
-		entry{title: "Automatic updates", description: "Check for new releases on startup and every six hours. Direct installs update automatically. Store installs only check for new releases.",
+		entry{title: "Automatic updates", description: "Check for new releases on startup and every six hours. Direct installs ask before downloading and installing. Store installs only check for new releases.",
 			keywords: "upgrade download", control: switchControl(s, &s.Settings.General.AutoUpdate)},
-		entry{title: "Software update", keywords: "check install download version", wide: true, control: updateControl(s)},
+		entry{title: "Software update", keywords: "check install download version", wide: true, control: updateControl()},
 	)
 	return append(entries, entry{title: "Settings file", description: "Settings are plain JSON. API keys are kept in the system keychain, not here.",
 		keywords: "config path file json location", control: <text
@@ -31,24 +31,17 @@ func aboutEntries(s *core.Services) []entry {
 		                                                     />})
 }
 
-func updateControl(s *core.Services) giode.Element {
-	var busy bool
-	var status string
-	check := <smallButton props={"Check for updates", false} onClick={func() {
-		         if busy {
-			         return
-		         }
-		         busy = true
-		         status = "Checking for updates…"
-		         go func() {
-			         message, _ := selfupdate.Updates.Check(context.Background())
-			         s.App.Post(func() { busy = false; status = message })
-		         }()
-	         }} />
+func updateControl() giode.Element {
+	steps := map[autoupdate.Action]giode.Element{}
+	for _, a := range []autoupdate.Action{autoupdate.Check, autoupdate.Download, autoupdate.Install} {
+		steps[a] = <smallButton props={a.Label(), a != autoupdate.Check} onClick={func() { selfupdate.Updates.Begin(a) }} />
+	}
 	return <raw fn={func(gtx giode.Context) giode.Dimensions {
+		       state := selfupdate.Updates.Status()
+		       step := steps[state.Action]
 		       view := <row style={{Width: "fill", Gap: 10, Align: "center"}}>
-			               <visible if={!busy}>{check}</visible>
-			               <text style={theme.Caption()}>{status}</text>
+			               <visible if={!state.Busy && step != nil}>{step}</visible>
+			               <text style={theme.Caption()}>{state.Message}</text>
 		               </row>
 		       return view.Layout(gtx)
 	       }} />

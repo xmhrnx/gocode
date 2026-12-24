@@ -165,8 +165,8 @@ dropping files onto the window on Linux.
 ## Releases and website
 
 GoCode checks for stable releases at startup and every six hours. Direct
-builds download the matching package, verify its size and SHA-256 digest,
-and install it automatically. Desktop changes take effect on the next launch.
+builds ask before downloading the matching package, verify its size and
+SHA-256 digest, and ask again before installing it. Desktop changes take effect on the next launch.
 Linux and Android may ask for approval. Store copies only check for updates.
 
 Use **Settings → About** to check manually or turn automatic updates off.
